@@ -1,2 +1,11 @@
+# 后端运行时数据
 server/data.json
 server/server.log
+# 素材源文件与旧版留档（体积大，不入仓）
+assets-src/
+# 验收截图
+screenshots/
+# 系统/编辑器
+.DS_Store
+*.log
+node_modules/
