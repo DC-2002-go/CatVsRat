@@ -52,3 +52,8 @@ node server.js        # 监听 :8893，GET /api/health 验证
 - 账号：注册/登录/游客，每用户独立存档，见 `docs/账号与数据存储.md`。
 - 素材规范：`docs/素材规范与清单.md`；9-slice 边距：`client/assets/model/ui/nine-slice.json`。
 - 小程序迁移：`client/src` 逻辑层与数据表可迁移 Cocos，素材进图集，后端 API 不变。
+
+## 数据库与管理员
+- 后端当前 JSON 文件存储（`server/data.json`），选型理由与 SQLite 升级路径见 `docs/账号与数据存储.md`。
+- 本地只启动前端即可完整体验（本地存档）；首次进入是登录页，可注册、登录或游客进入。
+- 预置管理员账号 `admin`（初始密码见交付汇报，不在仓库明文），账号页可重置存档从头开始、发放资源。

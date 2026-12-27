@@ -42,6 +42,11 @@ const CloudStore={ // 自建后端（server/server.js，部署在 Altare）：�
 };
 let DB=LocalStore.load()||{accounts:{},saves:{},session:null};
 if(!DB.accounts)DB={accounts:{},saves:{},session:null};
+// 预置管理员账号 admin（只存加盐哈希，明文不在仓库；初始密码由交付汇报告知，改密见 docs/账号与数据存储.md）
+if(!DB.accounts.admin)DB.accounts.admin={salt:'e3a50fbbc9aa',hash:'056bbc86eb23261e7dd6fb7d2a85b095cf5ec94272d9dcc00468c5e84e6db5d0',created:Date.now(),openid:null,role:'admin'};
+const isAdmin=()=>CUR.uid==='admin'||(DB.accounts[CUR.uid]&&DB.accounts[CUR.uid].role==='admin');
+function adminResetSave(){if(!isAdmin())return;S=defaultSave(true);DB.saves[CUR.uid]=S;seedBag();save()}
+function adminGrant(){if(!isAdmin())return;S.fish+=10000;S.coin+=10000;S.ticket+=100;S.gem+=100;save()}
 // 旧版单存档迁移为游客存档
 if(!DB.saves.guest){let old=null;try{old=JSON.parse(localStorage.getItem('catvsrat-v3'))}catch(e){}
  DB.saves.guest=(old&&old.cats)?old:defaultSave();}

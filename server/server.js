@@ -9,6 +9,10 @@ let saveTimer=null;
 function persist(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>{
   fs.writeFileSync(DB_FILE+'.tmp',JSON.stringify(db));fs.renameSync(DB_FILE+'.tmp',DB_FILE)},200)}
 const hashPw=(pw,salt)=>crypto.scryptSync(pw,salt,32).toString('hex');
+// 预置管理员：启动时设环境变量 ADMIN_PASSWORD=<密码>，不存在则创建、已存在则重置密码（改密方式）；明文不入仓
+if(process.env.ADMIN_PASSWORD){const s=crypto.randomBytes(8).toString('hex');
+  db.users.admin={salt:s,hash:hashPw(process.env.ADMIN_PASSWORD,s),
+    created:(db.users.admin&&db.users.admin.created)||Date.now(),openid:null,role:'admin'};persist()}
 function send(res,code,obj){const b=JSON.stringify(obj);
   res.writeHead(code,{'Content-Type':'application/json','Access-Control-Allow-Origin':'*',
   'Access-Control-Allow-Headers':'Content-Type,Authorization','Access-Control-Allow-Methods':'GET,POST,OPTIONS'});

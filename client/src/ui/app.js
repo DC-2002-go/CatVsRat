@@ -308,9 +308,13 @@ function showAccount(){const names=Object.keys(DB.accounts);
     :btn('退出登录（切回游客）','btn-secondary','doLogout()','style="width:440px"')}
    ${btn('切换账号','btn-secondary',"showLogin('login')",'style="width:440px"')}
    ${btn('回主界面','btn-secondary','showHome()','style="width:440px"')}
+   ${isAdmin()?btn('管理员：重置存档（从头开始）','btn-primary','doAdminReset()','style="width:440px"')
+    +btn('管理员：发放资源','btn-secondary','doAdminGrant()','style="width:440px"'):''}
   </div>
   ${names.length?`<div style="margin-top:26px;font-size:24px;font-weight:800;color:#b98d55">本机已注册账号：${names.join('、')}</div>`:''}
  </div>`)}
 function doLogout(){logoutAccount();toast('已退出，当前为游客存档');showHome()}
+function doAdminReset(){if(confirm('重置管理员存档，从第1关重新开始？')){adminResetSave();toast('存档已重置，从头开始');showHome()}}
+function doAdminGrant(){adminGrant();toast('已发放鱼干/金币各10000、招募券/钻石各100');showAccount()}
 // 启动：有登录会话直接进主界面，否则先登录页（可游客进入）
 if(DB.session&&DB.accounts[DB.session])showHome();else showLogin('login');
