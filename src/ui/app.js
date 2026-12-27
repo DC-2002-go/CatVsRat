@@ -3,7 +3,8 @@ const stage=$('#stage');
 function fit(){const s=Math.min(innerWidth/750,innerHeight/1334);stage.style.transform=`translate(-50%,-50%) scale(${s})`}
 addEventListener('resize',fit);fit();
 const img=(src,cls,style)=>`<img ${cls?`class="${cls}"`:''} src="${src}" ${style?`style="${style}"`:''} draggable="false">`;
-function resBar(){return `<div class="avatarTop">${img(A+'avatars/avatar-daju.png')}<span>18级</span></div>
+function resBar(){return `<div class="avatarTop" onclick="showAccount()">${img(A+'avatars/avatar-daju.png')}<span>18级</span></div>
+ <div class="accountPill" onclick="showAccount()">${CUR.uid==='guest'?'游客 · 登录':CUR.name}</div>
  <div class="resbar">
   <div class="respill">${img(A+'icons/icon-res-fish.png')}${S.fish}<span class="plus">+</span></div>
   <div class="respill">${img(A+'icons/icon-res-coin.png')}${S.coin}<span class="plus">+</span></div>
@@ -255,4 +256,61 @@ function toggleLineup(id){if(!S.cats[id].owned){toast('尚未招募到这只猫�
  if(S.lineup.includes(id)){if(S.lineup.length<=1){toast('至少上阵 1 只');return}S.lineup=S.lineup.filter(x=>x!==id)}
  else{if(S.lineup.length>=3)S.lineup.shift();S.lineup.push(id)}
  S.selCat=id;save();SFX.click();showLineup()}
-showHome();
+/* ---------- 登录 / 注册 / 账号（每用户独立存档） ---------- */
+let loginMode='login';
+function showLogin(mode){loginMode=mode||loginMode;
+ screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}
+ <div style="position:absolute;inset:0;background:linear-gradient(rgba(60,32,4,.18),rgba(60,32,4,.5))"></div>
+ <div style="position:relative;text-align:center;padding-top:120px">
+  ${img(A+'decor/decor-wheat.png','','position:absolute;left:118px;top:126px;width:86px;transform:scaleX(-1)')}
+  ${img(A+'decor/decor-wheat.png','','position:absolute;right:118px;top:126px;width:86px')}
+  <div class="title" style="font-size:94px">灭鼠行动</div>
+  <div style="display:inline-block;background:rgba(255,243,214,.92);border:3px solid #a86a24;border-radius:18px;padding:2px 26px;font-weight:900;color:#8a4b12;font-size:28px">守粮仓 · 挡鼠潮</div>
+  <div style="display:flex;justify-content:center;align-items:flex-end;margin-top:6px">
+   ${['daju','tuantuan','yeying'].map(id=>img(A+'cats/cat-'+id+'.png','','width:190px;height:190px;object-fit:contain;filter:drop-shadow(0 6px 6px rgba(60,35,0,.45))')).join('')}
+  </div>
+ </div>
+ <div class="creamPanel" style="position:absolute;left:70px;right:70px;bottom:56px;padding:0 40px 36px;overflow:hidden">
+  <div style="display:flex;margin:0 -40px 26px">
+   <div class="loginTab ${loginMode==='login'?'on':''}" onclick="showLogin('login')">登录</div>
+   <div class="loginTab ${loginMode==='register'?'on':''}" onclick="showLogin('register')">注册新账号</div>
+  </div>
+  <input id="accName" class="loginInput" placeholder="账号（2-16位中文/字母/数字）" maxlength="16" autocomplete="username">
+  <input id="accPw" class="loginInput" type="password" placeholder="密码（至少6位）" style="margin-top:18px" autocomplete="current-password">
+  <div style="display:flex;justify-content:center;margin-top:28px">
+   ${btn(loginMode==='login'?'🐾 登录进入':'🐾 注册并进入','btn-primary','submitLogin()','style="width:460px"')}
+  </div>
+  <div style="text-align:center;margin-top:18px;color:#a86a24;font-weight:800;font-size:26px">
+   <span style="text-decoration:underline;cursor:pointer" onclick="guestEnter()">游客进入（进度单独保存）</span>
+  </div>
+  <div style="text-align:center;margin-top:10px;color:#b98d55;font-size:21px;font-weight:700">每个账号进度独立 · 密码加密存储</div>
+ </div>`)}
+async function submitLogin(){const name=$('#accName').value,pw=$('#accPw').value;
+ try{if(loginMode==='register'){await registerAccount(name,pw);toast('注册成功，欢迎 '+CUR.name)}
+  else{await loginAccount(name,pw);toast('欢迎回来，'+CUR.name)}
+  SFX.gacha();showHome()}
+ catch(e){toast(e.message)}}
+function guestEnter(){if(CUR.uid!=='guest')logoutAccount();SFX.click();showHome()}
+function showAccount(){const names=Object.keys(DB.accounts);
+ screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}${resBar()}
+ <div class="backBtn" onclick="showHome()">${img(U+'ui-btn-icon.png')}<b>‹</b></div>
+ <div style="position:relative;text-align:center;padding-top:96px">
+  <div class="title" style="font-size:76px">我的账号</div>
+ </div>
+ <div class="creamPanel" style="margin:36px 60px 0;padding:36px 44px;text-align:center">
+  ${img(A+'avatars/avatar-daju.png','','width:150px;height:150px;border-radius:50%;border:5px solid #f5a623;object-fit:cover;box-shadow:0 0 24px rgba(245,166,35,.6)')}
+  <div style="font-size:42px;font-weight:900;color:#6b3d10;margin-top:14px">${CUR.name}</div>
+  <div style="font-size:27px;font-weight:800;color:#a86a24;line-height:1.7">
+   ${CUR.uid==='guest'?'游客模式 · 进度保存在本机游客存档':'正式账号 · 进度独立保存'}<br>
+   关卡进度 第1-${S.progress}关 · 战力 ${teamPower()} · 通关 ${S.wins} 次</div>
+  <div style="display:grid;gap:18px;margin-top:30px;justify-items:center">
+   ${CUR.uid==='guest'?btn('登录 / 注册账号','btn-primary',"showLogin('login')",'style="width:440px"')
+    :btn('退出登录（切回游客）','btn-secondary','doLogout()','style="width:440px"')}
+   ${btn('切换账号','btn-secondary',"showLogin('login')",'style="width:440px"')}
+   ${btn('回主界面','btn-secondary','showHome()','style="width:440px"')}
+  </div>
+  ${names.length?`<div style="margin-top:26px;font-size:24px;font-weight:800;color:#b98d55">本机已注册账号：${names.join('、')}</div>`:''}
+ </div>`)}
+function doLogout(){logoutAccount();toast('已退出，当前为游客存档');showHome()}
+// 启动：有登录会话直接进主界面，否则先登录页（可游客进入）
+if(DB.session&&DB.accounts[DB.session])showHome();else showLogin('login');

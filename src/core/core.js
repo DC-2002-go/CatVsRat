@@ -2,16 +2,74 @@
 const $=s=>document.querySelector(s), el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), rnd=(a,b)=>a+Math.random()*(b-a), ri=(a,b)=>Math.floor(rnd(a,b+1));
 const catById=id=>CATS.find(c=>c.id===id);
-function defaultSave(){return{
- fish:1280,coin:3560,ticket:13,gem:8,progress:4,stars:{1:3,2:3,3:2},selLevel:4,
+function defaultSave(fresh){return{
+ fish:1280,coin:3560,ticket:13,gem:8,progress:fresh?1:4,stars:fresh?{}:{1:3,2:3,3:2},selLevel:fresh?1:4,
  cats:Object.fromEntries(CATS.map((c,i)=>[c.id,{owned:i<6,lv:[20,18,22,16,15,14,1,1][i],star:[3,3,3,2,2,2,1,1][i],shard:0}])),
  lineup:['daju','yeying','tuantuan'],selCat:'daju',pity:18,sinceSSR:12,sound:true,
- equip:{},bag:[],uid:1,claimed:{},wins:0,
+ equip:{},bag:[],uid:1,claimed:{},wins:0,ver:4,
 }}
-let S;
-try{S=JSON.parse(localStorage.getItem('catvsrat-v3'))||defaultSave()}catch(e){S=defaultSave()}
-if(!S.cats)S=defaultSave();
-function save(){try{localStorage.setItem('catvsrat-v3',JSON.stringify(S))}catch(e){}}
+/* ============ 用户数据层（账号 + 每用户独立存档） ============
+   接口抽象 SaveStore：本地实现 LocalStore（localStorage）与云端实现 CloudStore（预留）。
+   植入微信/抖音小程序时二选一（详见 docs/账号与数据存储.md）：
+   A. 微信云开发：云函数 login 拿 openid 建 users 集合，存档存 saves 集合（_openid 隔离）；
+   B. 自建后端：CloudStore.baseUrl 指向自己的 API（注册/登录/拉存档/推存档），
+      小程序端 wx.login code 换 openid 绑定账号，进度以服务器为准。
+   密码只存加盐 SHA-256 哈希，绝不明文。 */
+const DB_KEY='catvsrat-db-v1';
+const LocalStore={
+ load(){try{return JSON.parse(localStorage.getItem(DB_KEY))||null}catch(e){return null}},
+ write(db){try{localStorage.setItem(DB_KEY,JSON.stringify(db))}catch(e){}},
+};
+const CloudStore={ // 云端接口预留：配置 baseUrl 后启用，接口约定见 docs/账号与数据存储.md
+ baseUrl:'',token:'',
+ async req(path,body){const r=await fetch(this.baseUrl+path,{method:'POST',
+  headers:{'Content-Type':'application/json',...(this.token?{Authorization:'Bearer '+this.token}:{})},
+  body:JSON.stringify(body)});if(!r.ok)throw new Error('cloud '+r.status);return r.json()},
+ register:(name,hash,salt)=>CloudStore.req('/api/register',{name,hash,salt}),
+ login:(name,hash)=>CloudStore.req('/api/login',{name,hash}),
+ wxLogin:code=>CloudStore.req('/api/wx-login',{code}), // 小程序 wx.login code -> openid 绑定
+ pullSave:()=>CloudStore.req('/api/save/pull',{}),
+ pushSave:data=>CloudStore.req('/api/save/push',{data,ver:data.ver||4}),
+};
+let DB=LocalStore.load()||{accounts:{},saves:{},session:null};
+if(!DB.accounts)DB={accounts:{},saves:{},session:null};
+// 旧版单存档迁移为游客存档
+if(!DB.saves.guest){let old=null;try{old=JSON.parse(localStorage.getItem('catvsrat-v3'))}catch(e){}
+ DB.saves.guest=(old&&old.cats)?old:defaultSave();}
+let CUR={uid:DB.session&&DB.accounts[DB.session]?DB.session:'guest',
+ name:DB.session&&DB.accounts[DB.session]?DB.session:'游客'};
+let S=DB.saves[CUR.uid]||defaultSave(CUR.uid!=='guest');
+if(!S.cats)S=defaultSave(CUR.uid!=='guest');
+DB.saves[CUR.uid]=S;
+function save(){DB.saves[CUR.uid]=S;LocalStore.write(DB);
+ if(CloudStore.baseUrl&&CUR.uid!=='guest')CloudStore.pushSave(S).catch(()=>{})}
+async function hashPw(pw,salt){
+ const txt=salt+':'+pw;
+ if(window.crypto&&crypto.subtle){const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(txt));
+  return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('')}
+ let h1=0x811c9dc5;for(let i=0;i<txt.length;i++){h1^=txt.charCodeAt(i);h1=Math.imul(h1,0x01000193)}
+ return 'fnv'+(h1>>>0).toString(16)}
+function switchUser(uid){save();CUR={uid,name:uid==='guest'?'游客':uid};
+ DB.session=uid==='guest'?null:uid;
+ S=DB.saves[uid]||defaultSave(uid!=='guest');if(!S.cats)S=defaultSave(uid!=='guest');
+ DB.saves[uid]=S;seedBag();save()}
+async function registerAccount(name,pw){
+ name=(name||'').trim();
+ if(!/^[\w\u4e00-\u9fa5]{2,16}$/.test(name))throw new Error('账号需 2-16 位中文/字母/数字');
+ if(!pw||pw.length<6)throw new Error('密码至少 6 位');
+ if(DB.accounts[name])throw new Error('账号已存在，请直接登录');
+ const salt=Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+ const hash=await hashPw(pw,salt);
+ DB.accounts[name]={salt,hash,created:Date.now(),openid:null};
+ DB.saves[name]=defaultSave(true);
+ if(CloudStore.baseUrl)await CloudStore.register(name,hash,salt).catch(()=>{});
+ switchUser(name);return name}
+async function loginAccount(name,pw){
+ name=(name||'').trim();const acc=DB.accounts[name];
+ if(!acc)throw new Error('账号不存在，请先注册');
+ if(await hashPw(pw||'',acc.salt)!==acc.hash)throw new Error('密码错误');
+ switchUser(name);return name}
+function logoutAccount(){switchUser('guest')}
 function seedBag(){if(S.bag.length)return;
  const qs=['purple','blue','gold','blue','green','purple','blue','green','gold','blue'];
  SLOTS.forEach((s,i)=>{const q=qs[i%qs.length];S.bag.push(mkEquip(s.id,q,14+((i*3)%9)))});
