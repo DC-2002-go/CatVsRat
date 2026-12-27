@@ -10,12 +10,19 @@ const CATS=[
  {id:'huahua',name:'花花',role:'元素',rarity:'SSR',q:'gold',atk:402,hp:2180,spd:1.25,crit:20,elem:'fire',ult:'花火法球',desc:'元素爆发，范围伤害'},
  {id:'chuanzhang',name:'船长',role:'召唤',rarity:'SSR',q:'gold',atk:318,hp:2320,spd:1.6,crit:22,elem:'bolt',ult:'舰炮支援',desc:'双枪船长，火力支援'},
 ];
+// 关卡难度随玩家成长提升：前期适配 1 猫，后期需 2-3 猫+等级+装备；5 小门槛 / 6 谷底 / 10 BOSS
+// rec=推荐战力 total=总怪数 dur=时长秒 hp=普通鼠基础血 dmg=鼠攻倍率 spd=鼠速倍率
 const LEVELS=[
- {n:1,name:'粮仓门口',rec:1000,x:190,y:798},{n:2,name:'麦田小路',rec:1250,x:350,y:732},
- {n:3,name:'池塘边',rec:1500,x:228,y:662},{n:4,name:'村口防线',rec:1750,x:412,y:606},
- {n:5,name:'铁桶关口',rec:2050,x:240,y:532,gate:'小门槛'},{n:6,name:'丰收谷底',rec:1900,x:430,y:466,valley:1},
- {n:7,name:'旧磨坊',rec:2400,x:282,y:402},{n:8,name:'鼠洞外围',rec:2850,x:472,y:344},
- {n:9,name:'巢穴通道',rec:3300,x:348,y:292},{n:10,name:'鼠王巢穴',rec:4200,x:566,y:268,gate:'BOSS'},
+ {n:1,name:'粮仓门口',rec:180,total:130,dur:170,hp:380,dmg:.7,spd:.92,x:190,y:798},
+ {n:2,name:'麦田小路',rec:260,total:160,dur:180,hp:520,dmg:.85,spd:.96,x:350,y:732},
+ {n:3,name:'池塘边',rec:360,total:190,dur:190,hp:700,dmg:1,spd:1,x:228,y:662},
+ {n:4,name:'村口防线',rec:480,total:220,dur:200,hp:920,dmg:1.15,spd:1.03,x:412,y:606},
+ {n:5,name:'铁桶关口',rec:680,total:260,dur:210,hp:1180,dmg:1.35,spd:1.06,x:240,y:532,gate:'小门槛'},
+ {n:6,name:'丰收谷底',rec:620,total:250,dur:205,hp:1100,dmg:1.25,spd:1.05,x:430,y:466,valley:1},
+ {n:7,name:'旧磨坊',rec:860,total:290,dur:215,hp:1500,dmg:1.5,spd:1.09,x:282,y:402},
+ {n:8,name:'鼠洞外围',rec:1080,total:320,dur:225,hp:1950,dmg:1.7,spd:1.12,x:472,y:344},
+ {n:9,name:'巢穴通道',rec:1320,total:350,dur:235,hp:2500,dmg:1.95,spd:1.15,x:348,y:292},
+ {n:10,name:'鼠王巢穴',rec:1750,total:380,dur:245,hp:3200,dmg:2.3,spd:1.18,x:566,y:268,gate:'BOSS'},
 ];
 const SKILLS=[
  {id:'atk',name:'火力强化',elem:'fire',icon:'icon-elem-fire',desc:'全队攻击 +18%',tag:'火系'},
@@ -44,9 +51,9 @@ const BONDS=[
  {ids:['shandian','ahui'],name:'疾风铁壁',desc:'攻速与防线提升'},
 ];
 const RATS={
- normal:{img:'rat-normal',hp:1,spd:46,dmg:60,exp:1,scale:92},
+ normal:{img:'rat-normal',hp:1,spd:46,dmg:60,exp:2,scale:92},
  baby:{img:'rat-baby',hp:.55,spd:62,dmg:35,exp:1,scale:70},
- fast:{img:'rat-fast',hp:.8,spd:88,dmg:55,exp:2,scale:88},
+ fast:{img:'rat-fast',hp:.8,spd:88,dmg:55,exp:3,scale:88},
  tank:{img:'rat-tank',hp:6,spd:30,dmg:160,exp:6,scale:128},
  shield:{img:'rat-shield',hp:3.2,spd:38,dmg:110,exp:4,scale:112,armor:.45},
  bomber:{img:'rat-bomber',hp:1.4,spd:58,dmg:260,exp:3,scale:96},

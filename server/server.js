@@ -12,16 +12,25 @@ const hashPw=(pw,salt)=>crypto.scryptSync(pw,salt,32).toString('hex');
 // 预置管理员：启动时设环境变量 ADMIN_PASSWORD=<密码>，不存在则创建、已存在则重置密码（改密方式）；明文不入仓
 if(process.env.ADMIN_PASSWORD){const s=crypto.randomBytes(8).toString('hex');
   db.users.admin={salt:s,hash:hashPw(process.env.ADMIN_PASSWORD,s),
-    created:(db.users.admin&&db.users.admin.created)||Date.now(),openid:null,role:'admin'};persist()}
+    created:(db.users.admin&&db.users.admin.created)||Date.now(),openid:null,role:'admin'};
+  for(const[t,v]of Object.entries(db.tokens))if((typeof v==='string'?v:v.name)==='admin')delete db.tokens[t];persist()}
 function send(res,code,obj){const b=JSON.stringify(obj);
   res.writeHead(code,{'Content-Type':'application/json','Access-Control-Allow-Origin':'*',
   'Access-Control-Allow-Headers':'Content-Type,Authorization','Access-Control-Allow-Methods':'GET,POST,OPTIONS'});
   res.end(b)}
 function body(req){return new Promise(r=>{let s='';req.on('data',c=>{s+=c;if(s.length>2e6)req.destroy()});
   req.on('end',()=>{try{r(JSON.parse(s||'{}'))}catch(e){r({})}})})}
+const TOKEN_TTL=30*24*3600*1000; // token 有效期 30 天，过期需重新登录
+// 旧版 token（纯字符串）迁移为带过期时间，重启服务不失效、到期才失效
+for(const[t,v]of Object.entries(db.tokens))if(typeof v==='string')db.tokens[t]={name:v,exp:Date.now()+TOKEN_TTL};
 function auth(req){const t=(req.headers.authorization||'').replace('Bearer ','');
-  const name=db.tokens[t];return name&&db.users[name]?name:null}
-function issueToken(name){const t=crypto.randomBytes(24).toString('hex');db.tokens[t]=name;persist();return t}
+  const tk=db.tokens[t];
+  if(!tk||!db.users[tk.name])return null;
+  if(tk.exp<Date.now()){delete db.tokens[t];persist();return null}
+  return tk.name}
+function issueToken(name){const t=crypto.randomBytes(24).toString('hex');
+  db.tokens[t]={name,exp:Date.now()+TOKEN_TTL};persist();return t}
+function revokeTokens(name){for(const[t,v]of Object.entries(db.tokens))if(v.name===name)delete db.tokens[t];persist()}
 const server=http.createServer(async(req,res)=>{
   if(req.method==='OPTIONS')return send(res,204,{});
   const url=req.url.split('?')[0];
@@ -40,6 +49,8 @@ const server=http.createServer(async(req,res)=>{
       const pw=password||hash;
       if(!pw||hashPw(String(pw),u.salt)!==u.hash)return send(res,401,{error:'密码错误'});
       return send(res,200,{token:issueToken(name),name})}
+    if(url==='/api/logout'&&req.method==='POST'){const n=auth(req);
+      if(n)revokeTokens(n);return send(res,200,{ok:true})}
     if(url==='/api/wx-login'&&req.method==='POST')return send(res,501,{error:'wx-login 需配置微信 appid/secret 后启用'});
     const name=auth(req);
     if(url==='/api/save/pull'&&req.method==='POST'){if(!name)return send(res,401,{error:'未登录'});

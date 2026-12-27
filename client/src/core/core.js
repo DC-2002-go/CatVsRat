@@ -3,10 +3,12 @@ const $=s=>document.querySelector(s), el=(t,c,h)=>{const e=document.createElemen
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), rnd=(a,b)=>a+Math.random()*(b-a), ri=(a,b)=>Math.floor(rnd(a,b+1));
 const catById=id=>CATS.find(c=>c.id===id);
 function defaultSave(fresh){return{
- fish:1280,coin:3560,ticket:13,gem:8,progress:fresh?1:4,stars:fresh?{}:{1:3,2:3,3:2},selLevel:fresh?1:4,
- cats:Object.fromEntries(CATS.map((c,i)=>[c.id,{owned:i<6,lv:[20,18,22,16,15,14,1,1][i],star:[3,3,3,2,2,2,1,1][i],shard:0}])),
- lineup:['daju','yeying','tuantuan'],selCat:'daju',pity:18,sinceSSR:12,sound:true,
- equip:{},bag:[],uid:1,claimed:{},wins:0,ver:4,
+ // 新号开局：只有 1 只大橘 Lv.1、无装备无背包、基础资源；其余猫靠抽猫、装备靠关卡掉落
+ fish:300,coin:800,ticket:1,gem:0,progress:1,stars:{},selLevel:1,
+ cats:Object.fromEntries(CATS.map(c=>[c.id,{owned:c.id==='daju',lv:1,star:1,shard:0}])),
+ lineup:['daju'],selCat:'daju',pity:0,sinceSSR:0,sound:true,
+ equip:{},bag:[],uid:1,claimed:{},sign:{start:null,signed:[]},wins:0,ver:5,
+ stats:{kills:0,battles:0,gacha:0,upgrades:0,equips:0,signs:0},daily:null,tasksClaimed:{},
 }}
 /* ============ 用户数据层（账号 + 每用户独立存档） ============
    接口抽象 SaveStore：本地实现 LocalStore（localStorage）与云端实现 CloudStore（预留）。
@@ -28,7 +30,7 @@ const CloudStore={ // 自建后端（server/server.js，部署在 Altare）：�
   try{const r=await fetch(this.baseUrl+path,{method:'POST',signal:ctl.signal,
    headers:{'Content-Type':'application/json',...(this.token?{Authorization:'Bearer '+this.token}:{})},
    body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));
-   if(!r.ok)throw new Error(j.error||('cloud '+r.status));this.online=true;return j}
+   if(!r.ok){const e=new Error(j.error||('cloud '+r.status));e.status=r.status;throw e}this.online=true;return j}
   catch(e){this.online=false;throw e}finally{clearTimeout(tm)}},
  setBase(u){this.baseUrl=(u||'').replace(/\/$/,'');
   try{localStorage.setItem('catvsrat-api',this.baseUrl)}catch(e){}},
@@ -45,18 +47,24 @@ if(!DB.accounts)DB={accounts:{},saves:{},session:null};
 // 预置管理员账号 admin（只存加盐哈希，明文不在仓库；初始密码由交付汇报告知，改密见 docs/账号与数据存储.md）
 if(!DB.accounts.admin)DB.accounts.admin={salt:'e3a50fbbc9aa',hash:'056bbc86eb23261e7dd6fb7d2a85b095cf5ec94272d9dcc00468c5e84e6db5d0',created:Date.now(),openid:null,role:'admin'};
 const isAdmin=()=>CUR.uid==='admin'||(DB.accounts[CUR.uid]&&DB.accounts[CUR.uid].role==='admin');
-function adminResetSave(){if(!isAdmin())return;S=defaultSave(true);DB.saves[CUR.uid]=S;seedBag();save()}
+function resetSave(){S=defaultSave(true);DB.saves[CUR.uid]=S;save()}
+function adminResetSave(){if(!isAdmin())return;resetSave()}
 function adminGrant(){if(!isAdmin())return;S.fish+=10000;S.coin+=10000;S.ticket+=100;S.gem+=100;save()}
 // 旧版单存档迁移为游客存档
 if(!DB.saves.guest){let old=null;try{old=JSON.parse(localStorage.getItem('catvsrat-v3'))}catch(e){}
- DB.saves.guest=(old&&old.cats)?old:defaultSave();}
+ DB.saves.guest=(old&&old.cats)?old:defaultSave(true);}
 let CUR={uid:DB.session&&DB.accounts[DB.session]?DB.session:'guest',
  name:DB.session&&DB.accounts[DB.session]?DB.session:'游客'};
-let S=DB.saves[CUR.uid]||defaultSave(CUR.uid!=='guest');
-if(!S.cats)S=defaultSave(CUR.uid!=='guest');
+let S=DB.saves[CUR.uid]||defaultSave(true);
+if(!S.cats)S=defaultSave(true);
 DB.saves[CUR.uid]=S;
 function save(){DB.saves[CUR.uid]=S;LocalStore.write(DB);
- if(CloudStore.baseUrl&&CUR.uid!=='guest')CloudStore.pushSave(S).catch(()=>{})}
+ if(CloudStore.baseUrl&&CUR.uid!=='guest'&&CloudStore.token)CloudStore.pushSave(S).catch(e=>{
+  if(e.status===401)cloudSessionExpired()})}
+function cloudSessionExpired(){ // token 过期/被撤销：清 token 并提示重新登录，不假装云端已登录
+ CloudStore.setToken('');CUR.cloudExpired=true;
+ if(typeof toast==='function')toast('登录已过期，云端同步暂停，请重新登录');
+ if(typeof showLogin==='function'&&!B)showLogin('login')}
 async function hashPw(pw,salt){
  const txt=salt+':'+pw;
  if(window.crypto&&crypto.subtle){const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(txt));
@@ -65,8 +73,8 @@ async function hashPw(pw,salt){
  return 'fnv'+(h1>>>0).toString(16)}
 function switchUser(uid){save();CUR={uid,name:uid==='guest'?'游客':uid};
  DB.session=uid==='guest'?null:uid;
- S=DB.saves[uid]||defaultSave(uid!=='guest');if(!S.cats)S=defaultSave(uid!=='guest');
- DB.saves[uid]=S;seedBag();save()}
+ S=DB.saves[uid]||defaultSave(true);if(!S.cats)S=defaultSave(true);
+ DB.saves[uid]=S;save()}
 async function registerAccount(name,pw){
  name=(name||'').trim();
  if(!/^[\w\u4e00-\u9fa5]{2,16}$/.test(name))throw new Error('账号需 2-16 位中文/字母/数字');
@@ -86,18 +94,13 @@ async function loginAccount(name,pw){
    const r=await CloudStore.login(name,hash);CloudStore.setToken(r.token);
    const pulled=await CloudStore.pullSave();
    if(pulled.data&&pulled.data.cats)DB.saves[name]=pulled.data;
-   switchUser(name);return name}catch(e){console.warn('云端登录失败，降级本地',e.message)}}
+   switchUser(name);return name}catch(e){if(e.status===401)throw new Error('密码错误');console.warn('云端不可达，降级本地登录',e.message)}}
  if(!acc)throw new Error('账号不存在，请先注册');
  if(await hashPw(pw||'',acc.salt)!==acc.hash)throw new Error('密码错误');
  switchUser(name);return name}
-function logoutAccount(){switchUser('guest')}
-function seedBag(){if(S.bag.length)return;
- const qs=['purple','blue','gold','blue','green','purple','blue','green','gold','blue'];
- SLOTS.forEach((s,i)=>{const q=qs[i%qs.length];S.bag.push(mkEquip(s.id,q,14+((i*3)%9)))});
- S.bag.push(mkEquip('claw','gold',20),mkEquip('vest','purple',18),mkEquip('boots','blue',17),mkEquip('goggles','purple',15));
- // 初始穿戴一部分，留一键穿戴提升空间
- ['collar','vest','boots'].forEach(slot=>{const it=S.bag.find(b=>b.slot===slot);if(it){S.equip[slot]=it.uid}});
- save();}
+function logoutAccount(){if(CloudStore.baseUrl&&CloudStore.token)
+  CloudStore.req('/api/logout',{}).catch(()=>{});
+ CloudStore.setToken('');switchUser('guest')}
 function mkEquip(slot,q,lv){const base={collar:22,claw:38,vest:30,goggles:18,boots:16,tail:20}[slot];
  const m=QUALITY.find(x=>x.q===q).mul;return{uid:S.uid++,slot,q,lv,atk:Math.round(base*m*(0.7+lv*0.045)*0.45),crit:slot==='claw'||slot==='goggles'?Math.round(3*m):0}}
 function equipPower(){let p=0;for(const slot in S.equip){const it=S.bag.find(b=>b.uid===S.equip[slot]);if(it)p+=it.atk*1.1+it.crit*8}return p}
@@ -123,4 +126,10 @@ let bgmTimer=null;
 function bgm(){if(bgmTimer||!S.sound)return;const notes=[523,587,659,784,659,587,523,440];let i=0;
  bgmTimer=setInterval(()=>{if(S.sound)tone(notes[i++%notes.length],.32,'triangle',.028)},420)}
 document.addEventListener('pointerdown',()=>{audio();bgm()},{once:true});
-seedBag();
+
+// 任务统计：累计 + 每日（跨天重置）
+function trackStat(key,n=1){if(!S.stats)S.stats={kills:0,battles:0,gacha:0,upgrades:0,equips:0,signs:0};
+ S.stats[key]=(S.stats[key]||0)+n;
+ const today=new Date().toDateString();
+ if(!S.daily||S.daily.date!==today)S.daily={date:today,prog:{},claimed:[]};
+ S.daily.prog[key]=(S.daily.prog[key]||0)+n;save()}

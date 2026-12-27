@@ -24,27 +24,32 @@ const CAT_SHOT={
 let B=null;
 function startBattle(level,ui){
  const power=teamPower(), ratio=power/level.rec;
- const total=Math.round(330+level.n*30), dur=185+level.n*9; // 单局约3-4分钟
- B={level,ui,t:0,spawned:0,total,dur,kills:0,defMax:8500,def:8500,exp:0,expNeed:20,lv:1,
+ const total=level.total, dur=level.dur; // 难度表见 config LEVELS：随玩家成长提升
+ B={level,ui,t:0,spawned:0,total,dur,kills:0,defMax:8500,def:8500,exp:0,expNeed:8,lv:1,
   rats:[],bullets:[],texts:[],parts:[],rings:[],zaps:[],flashes:[],speed:1,paused:false,over:false,refresh:2,stacks:{},
   mods:{atk:1,spd:1,crit:0,critDmg:1.8,multi:0,pierce:0,splash:48,burn:0,ice:0,chain:0,poison:0,ultRate:1,expMul:1,eliteMul:1,freezeT:0},
   cats:S.lineup.map((id,i)=>{const c=catById(id),st=S.cats[id];
-   return{id,c,x:150+i*225,y:1112,cd:rnd(0,.4),ult:rnd(15,35),atkAnim:0,ultAnim:0,phase:rnd(0,6.28),
+   const xs=S.lineup.length===1?[375]:S.lineup.length===2?[260,490]:[150,375,600];
+   return{id,c,x:xs[i],y:1112,cd:rnd(0,.4),ult:rnd(15,35),atkAnim:0,ultAnim:0,phase:rnd(0,6.28),
     atk:c.atk*(1+(st.lv-1)*.055)*(.36+Math.min(ratio,1.7)*.24),spd:c.spd,crit:c.crit}}),
   bannerShown:{},shake:0,last:performance.now(),raf:0,freezeCd:20};
  if(activeBonds().length)B.mods.atk*=1.08;
- ui.buildBattle(B);for(let i=0;i<12;i++){spawnRat();B.rats[i].y=96+i*36;B.rats[i].x=130+(i*97)%490}
+ ui.buildBattle(B);const initN=level.n<=2?6:12;for(let i=0;i<initN;i++){spawnRat();B.rats[i].y=96+i*36;B.rats[i].x=130+(i*97)%490}
  B.raf=requestAnimationFrame(loop);
 }
 function spawnRat(){
  const n=B.level.n,p=B.spawned/B.total;let type='normal';const r=Math.random();
+ // 敌人随关卡逐步解锁：1 幼/普通 → 2 疾风 → 3 盾牌 → 4 自爆 → 5 铁桶 → 7 精英 → 10 鼠王
  if(B.spawned===B.total-1&&n===10)type='boss';
- else if(p>.93&&n>=5&&B.spawned%37===0)type='elite';
- else if(r<.10+n*.006)type='fast';else if(r<.16+n*.008)type='tank';
- else if(r<.22+n*.006)type='shield';else if(r<.27+n*.005)type='bomber';else if(r<.42)type='baby';
- const d=RATS[type],hpMul=B.level.gate?1.3:1;
- const hp=(type==='boss'?1750*Math.pow(1.2,9)*16:1750*Math.pow(1.20,n-1)*(n<=3?.7:1))*d.hp*(type==='boss'?1:hpMul)*(0.85+p*.5);
- B.rats.push({type,d,x:rnd(115,635),y:rnd(80,290),hp,maxHp:hp,spd:d.spd*1.22*rnd(.85,1.15)*(1+n*.03),
+ else if(p>.93&&n>=7&&B.spawned%37===0)type='elite';
+ else if(n>=5&&r<.08+n*.005)type='tank';
+ else if(n>=4&&r<.15+n*.005)type='bomber';
+ else if(n>=3&&r<.22+n*.005)type='shield';
+ else if(n>=2&&r<.34)type='fast';
+ else if(r<.62)type='baby';
+ const d=RATS[type],hpMul=B.level.gate?1.18:1;
+ const hp=(type==='boss'?B.level.hp*46:B.level.hp)*d.hp*hpMul*(0.85+p*.5);
+ B.rats.push({type,d,x:rnd(115,635),y:rnd(80,290),hp,maxHp:hp,spd:d.spd*1.22*B.level.spd*rnd(.85,1.15),
   slow:0,slowT:0,burnT:0,burnDps:0,poisonT:0,poisonDps:0,frozen:0,wob:rnd(0,6.28),flash:0,
   phase:rnd(0,6.28),fxAcc:0,dotAcc:0,dotShow:0,knockV:0});
  B.spawned++;
@@ -76,7 +81,7 @@ function tick(dt){
    const shot=CAT_SHOT[cat.id]||CAT_SHOT.daju;
    cat.cd=1/(cat.spd*B.mods.spd);
    cat.atkAnim=1; // 触发后坐/前扑动作
-   const targets=[...B.rats].sort((a,b)=>b.y-a.y).slice(0,1+B.mods.multi);
+   const targets=[...B.rats].sort((a,b)=>(b.y-Math.min(b.hp,3200)*.12)-(a.y-Math.min(a.hp,3200)*.12)).slice(0,1+B.mods.multi); // 优先打靠前且能打死的，避免被铁桶鼠堵枪
    const shots=shot.shots||1;
    targets.forEach((t,ti)=>{for(let k=0;k<shots;k++)
     B.bullets.push({x:cat.x+(k-(shots-1)/2)*34,y:cat.y-105,tgt:t,spd:shot.spd,cat,shot,
@@ -123,8 +128,8 @@ function tick(dt){
   r.phase+=dt*(4.2+vy*.055);
   if(Math.sin(r.phase)>0.96&&Math.random()<.5) // 落脚尘土
    B.parts.push({x:r.x+rnd(-22,22),y:r.y+10,vx:rnd(-30,30),vy:rnd(-16,6),life:rnd(.25,.45),color:'rgba(196,160,105,.8)',r:rnd(3,6),grav:30});
-  if(r.y>1035){r.hp=0;r.escaped=1;B.def-=r.d.dmg*(S.lineup.includes('ahui')?.82:1);B.shake=8;SFX.hurt();
-   addText(r.x,1010,'-'+r.d.dmg,'#ff5040',40);
+  if(r.y>1035){r.hp=0;r.escaped=1;B.def-=r.d.dmg*B.level.dmg*(S.lineup.includes('ahui')?.82:1);B.shake=8;SFX.hurt();
+   addText(r.x,1010,'-'+Math.round(r.d.dmg*B.level.dmg),'#ff5040',40);
    if(B.def<=0){B.def=0;endBattle(false)}}
  }
  B.rats=B.rats.filter(r=>r.hp>0);
@@ -202,11 +207,14 @@ function damage(r,dmg,color,silent,crit){
   gainExp(r.d.exp);B.cats.forEach(c=>c.ult=clamp(c.ult+1.1*B.mods.ultRate,0,100))}
 }
 function gainExp(n){B.exp+=n*B.mods.expMul;
- if(B.exp>=B.expNeed&&!B.over){B.exp-=B.expNeed;B.lv++;B.expNeed=Math.round(B.expNeed*1.16+2);SFX.level();B.ui.showChoice(B)}}
+ if(B.exp>=B.expNeed&&!B.over){B.exp-=B.expNeed;B.lv++;B.expNeed=Math.round(B.expNeed*1.22+2);SFX.level();B.ui.showChoice(B)}}
 function addText(x,y,txt,color,size){B.texts.push({x,y,txt,color,size,life:.85})}
 function burst(x,y,color,n){for(let i=0;i<n;i++)B.parts.push({x,y,vx:rnd(-190,190),vy:rnd(-260,40),life:rnd(.3,.65),color,r:rnd(3,7)})}
 function castUlt(i){const cat=B.cats[i];if(!cat||cat.ult<100||B.paused||B.over)return;cat.ult=0;cat.ultAnim=1;SFX.ult();
  B.ui.banner(cat.c.ult+'！');B.rings.push({x:cat.x,y:cat.y-40,r:30,life:.6,color:'255,220,100'});B.ultFlash=.35;
+ const shot0=CAT_SHOT[cat.id]||CAT_SHOT.daju;
+ for(let k=0;k<34;k++){const aa=k/34*6.283;B.parts.push({x:cat.x,y:cat.y-30,vx:Math.cos(aa)*rnd(160,380),vy:Math.sin(aa)*rnd(160,380)-90,life:rnd(.45,.85),color:shot0.color,r:rnd(4,9),grav:120})}
+ B.rings.push({x:cat.x,y:cat.y-30,r:16,life:.55,color:'255,220,100',grow:640});
  if(cat.id==='tuantuan'){B.def=clamp(B.def+B.defMax*.22,0,B.defMax);addText(375,950,'防线修复','#7dff8a',44);
   for(let k=0;k<26;k++)B.parts.push({x:rnd(60,690),y:rnd(760,1020),vx:rnd(-20,20),vy:rnd(-120,-60),life:rnd(.5,1),color:'#7dff8a',r:rnd(3,7),grav:-80})}
  else if(cat.id==='xueqiu'){B.rats.forEach(r=>{r.frozen=Math.max(r.frozen,2.6);iceBurst(r);damage(r,cat.atk*2.2*B.mods.atk,'#aee9ff')})}
@@ -237,11 +245,11 @@ function endBattle(win){if(B.over)return;B.over=true;cancelAnimationFrame(B.raf)
  const rewards={fish:Math.round((260+lv*90)*mul),coin:Math.round((420+lv*130)*mul),
   ticket:win&&lv%2===0?2:1,gem:tier===3?3:tier===2?1:0};
  let drop=null;
- if(win){const q=lv>=10?'purple':lv>=9?'blue':lv>=5?'green':'green';
-  drop=mkEquip(SLOTS[ri(0,5)].id,Math.random()<.25?'purple':q,10+lv);S.bag.push(drop)}
+ if(win){const q=lv>=10?'purple':lv>=5?'blue':'green',up=lv>=10?'gold':lv>=5?'purple':'blue';
+  drop=mkEquip(SLOTS[ri(0,5)].id,Math.random()<.25?up:q,1+lv*2);S.bag.push(drop)}
  S.fish+=rewards.fish;S.coin+=rewards.coin;S.ticket+=rewards.ticket;S.gem+=rewards.gem;
  if(win){S.wins++;S.stars[lv]=Math.max(S.stars[lv]||0,tier);S.progress=Math.max(S.progress,Math.min(10,lv+1));S.selLevel=Math.min(10,lv+1)}
- save();win?SFX.win():SFX.lose();
+ trackStat('battles');trackStat('kills',B.kills);save();win?SFX.win():SFX.lose();
  B.ui.showResult({win,tier,rewards,drop,kills:B.kills,total:B.total,defRatio:ratio,level:B.level,time:B.t,choices:Object.values(B.stacks).reduce((a,b)=>a+b,0)});
 }
 function draw(){
@@ -321,19 +329,44 @@ function draw(){
    if(shot.kind==='fireball'){ctx.rotate(b.spin);ctx.strokeStyle='rgba(255,160,60,.8)';ctx.lineWidth=3;
     ctx.beginPath();ctx.arc(0,0,shot.size*.72,.4,2.4);ctx.stroke();ctx.beginPath();ctx.arc(0,0,shot.size*.72,3.6,5.6);ctx.stroke()}}
   ctx.restore();ctx.shadowBlur=0}
- // 猫：待机呼吸 + 攻击后坐/前扑 + 大招跃起
- for(const cat of B.cats){const img=IMG['cat-'+cat.id],s=196;
+ // 猫：2D 攻击起手式（蓄力下蹲→前扑/后坐+倾斜旋转+伪3D缩放→回位），每只猫动作不同
+ const ATK_STYLE={ // lunge前扑量 recoil后坐量 tilt倾斜 spin旋转 hop跳跃
+  daju:{lunge:6,recoil:30,tilt:-.14,spin:0,hop:0},      // 重炮：蓄力后强后坐
+  yeying:{lunge:34,recoil:8,tilt:.2,spin:.5,hop:10},     // 刺客：前扑旋身
+  tuantuan:{lunge:10,recoil:6,tilt:-.1,spin:0,hop:30},   // 治疗：小跳挥杖
+  shandian:{lunge:16,recoil:14,tilt:.24,spin:0,hop:6},   // 速射：左右摇摆双枪
+  xueqiu:{lunge:12,recoil:10,tilt:-.18,spin:-.3,hop:8},  // 冰控：摆身挥杖
+  ahui:{lunge:38,recoil:4,tilt:.08,spin:0,hop:0},        // 坦克：举盾前顶放大
+  huahua:{lunge:14,recoil:10,tilt:.16,spin:.8,hop:18},   // 元素：旋转跳跃
+  chuanzhang:{lunge:8,recoil:24,tilt:-.2,spin:0,hop:4},  // 船长：舰炮后坐侧倾
+ };
+ for(const cat of B.cats){const img=IMG['cat-'+cat.id],s=196,st=ATK_STYLE[cat.id]||ATK_STYLE.daju;
   const idle=Math.sin(B.t*2.6+cat.phase)*3.5;
-  const a=cat.atkAnim, recoil=a*a*16, lunge=Math.sin((1-a)*Math.PI)*10; // 先前扑后后坐
-  const ultJump=cat.ultAnim>0?Math.sin(cat.ultAnim*Math.PI)*46:0;
-  const cy=cat.y+idle+recoil-lunge*.4-ultJump;
-  const sq=1+Math.sin(B.t*2.6+cat.phase)*.012-a*.05;
-  ctx.fillStyle='rgba(60,35,0,.35)';ctx.beginPath();ctx.ellipse(cat.x,cat.y+86,74,17,0,0,7);ctx.fill();
-  if(cat.ult>=100){const pr=86+Math.sin(B.t*7)*7;const hg=ctx.createRadialGradient(cat.x,cat.y,10,cat.x,cat.y,pr+34);
+  const a=cat.atkAnim; // 1=刚出手 → 0=回位
+  // 三段式：a>0.78 蓄力下蹲；0.78~0.35 出手前扑/后坐；<0.35 回位
+  let dy=0,dx=0,rot=0,scX=1,scY=1;
+  if(a>0){const t=1-a;
+   if(t<.22){const k=t/.22;dy=14*k;scY=1-.13*k;scX=1+.09*k;rot=st.tilt*.5*k}
+   else if(t<.65){const k=(t-.22)/.43,e=Math.sin(k*Math.PI);
+    dy=14*(1-k)-st.lunge*e-st.hop*e+st.recoil*k*k;
+    dx=Math.sin(k*Math.PI)*(cat.id==='shandian'?(Math.sin(B.t*30)>0?12:-12):st.tilt*46);
+    rot=st.tilt*e+st.spin*Math.sin(k*Math.PI);
+    scX=1+.1*e;scY=1+.13*e} // 伪3D：出手瞬间放大逼近
+   else{const k=(t-.65)/.35;dy=st.recoil*(1-k)*(1-k);rot=st.tilt*(1-k);scX=scY=1+.05*(1-k)}}
+  const u=cat.ultAnim,ultJump=u>0?Math.sin(u*Math.PI)*92:0; // 大招跃起
+  const ultScale=u>0?1+Math.sin(u*Math.PI)*.38:1;           // 大招放大
+  const ultSpin=u>0&&(cat.id==='huahua'||cat.id==='yeying'||cat.id==='tuantuan')?Math.sin(u*Math.PI)*.9:0;
+  const cy=cat.y+idle+dy-ultJump;
+  const sq=1+Math.sin(B.t*2.6+cat.phase)*.012;
+  ctx.fillStyle='rgba(60,35,0,.35)';ctx.beginPath();
+  ctx.ellipse(cat.x,cat.y+86,74*(1-ultJump*.003),17,0,0,7);ctx.fill(); // 阴影随跃起缩小
+  if(cat.ult>=100||u>0){const pr=(86+Math.sin(B.t*7)*7)*(u>0?1.5:1);
+   const hg=ctx.createRadialGradient(cat.x,cat.y,10,cat.x,cat.y,pr+34);
    hg.addColorStop(0,'rgba(255,220,110,.5)');hg.addColorStop(1,'rgba(255,220,110,0)');ctx.fillStyle=hg;
    ctx.beginPath();ctx.arc(cat.x,cat.y,pr+34,0,7);ctx.fill();
    ctx.strokeStyle='rgba(255,215,90,.9)';ctx.lineWidth=5;ctx.beginPath();ctx.arc(cat.x,cat.y,pr,0,7);ctx.stroke()}
-  ctx.save();ctx.translate(cat.x,cy+70);ctx.rotate(-a*.07);ctx.scale(2-sq,sq);
+  ctx.save();ctx.translate(cat.x+dx,cy+70);ctx.rotate(rot+ultSpin);
+  ctx.scale(scX*ultScale*(2-sq),scY*ultScale*sq);
   if(img)ctx.drawImage(img,-s/2,-s/2-70,s,s);
   ctx.restore()}
  // 枪口闪光
