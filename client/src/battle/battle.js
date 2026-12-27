@@ -30,7 +30,7 @@ function startBattle(level,ui){
   mods:{atk:1,spd:1,crit:0,critDmg:1.8,multi:0,pierce:0,splash:48,burn:0,ice:0,chain:0,poison:0,ultRate:1,expMul:1,eliteMul:1,freezeT:0},
   cats:S.lineup.map((id,i)=>{const c=catById(id),st=S.cats[id];
    const xs=S.lineup.length===1?[375]:S.lineup.length===2?[260,490]:[150,375,600];
-   return{id,c,x:xs[i],y:1112,cd:rnd(0,.4),ult:rnd(15,35),atkAnim:0,ultAnim:0,phase:rnd(0,6.28),
+   return{id,c,x:xs[i],y:VIEW_H-222,cd:rnd(0,.4),ult:rnd(15,35),atkAnim:0,ultAnim:0,phase:rnd(0,6.28),
     atk:(c.atk*(1+(st.lv-1)*.055)+equipStatsFor(id).atk*.9)*(.36+Math.min(ratio,1.7)*.24),
     spd:c.spd,crit:c.crit+equipStatsFor(id).crit,healBonus:equipStatsFor(id).heal}}),
   bannerShown:{},shake:0,last:performance.now(),raf:0,freezeCd:20};
@@ -130,7 +130,7 @@ function tick(dt){
   r.phase+=dt*(4.2+vy*.055);
   if(Math.sin(r.phase)>0.96&&Math.random()<.5) // 落脚尘土
    B.parts.push({x:r.x+rnd(-22,22),y:r.y+10,vx:rnd(-30,30),vy:rnd(-16,6),life:rnd(.25,.45),color:'rgba(196,160,105,.8)',r:rnd(3,6),grav:30});
-  if(r.y>1035){r.hp=0;r.escaped=1;B.def-=r.d.dmg*B.level.dmg*(S.lineup.includes('ahui')?.82:1);B.shake=8;SFX.hurt();
+  if(r.y>VIEW_H-299){r.hp=0;r.escaped=1;B.def-=r.d.dmg*B.level.dmg*(S.lineup.includes('ahui')?.82:1);B.shake=8;SFX.hurt();
    addText(r.x,1010,'-'+Math.round(r.d.dmg*B.level.dmg),'#ff5040',40);
    if(B.def<=0){B.def=0;endBattle(false)}}
  }
@@ -217,7 +217,7 @@ function castUlt(i){const cat=B.cats[i];if(!cat||cat.ult<100||B.paused||B.over)r
  const shot0=CAT_SHOT[cat.id]||CAT_SHOT.daju;
  for(let k=0;k<34;k++){const aa=k/34*6.283;B.parts.push({x:cat.x,y:cat.y-30,vx:Math.cos(aa)*rnd(160,380),vy:Math.sin(aa)*rnd(160,380)-90,life:rnd(.45,.85),color:shot0.color,r:rnd(4,9),grav:120})}
  B.rings.push({x:cat.x,y:cat.y-30,r:16,life:.55,color:'255,220,100',grow:640});
- if(cat.id==='tuantuan'){B.def=clamp(B.def+B.defMax*.22,0,B.defMax);addText(375,950,'防线修复','#7dff8a',44);
+ if(cat.id==='tuantuan'){B.def=clamp(B.def+B.defMax*.22,0,B.defMax);addText(375,VIEW_H-384,'防线修复','#7dff8a',44);
   for(let k=0;k<26;k++)B.parts.push({x:rnd(60,690),y:rnd(760,1020),vx:rnd(-20,20),vy:rnd(-120,-60),life:rnd(.5,1),color:'#7dff8a',r:rnd(3,7),grav:-80})}
  else if(cat.id==='xueqiu'){B.rats.forEach(r=>{r.frozen=Math.max(r.frozen,2.6);iceBurst(r);damage(r,cat.atk*2.2*B.mods.atk,'#aee9ff')})}
  else if(cat.id==='ahui'){B.def=clamp(B.def+B.defMax*.15,0,B.defMax);
@@ -263,10 +263,10 @@ function endBattle(win){if(B.over)return;B.over=true;cancelAnimationFrame(B.raf)
 function draw(){
  const cv=$('#battleCanvas');if(!cv)return;const ctx=cv.getContext('2d');
  ctx.save();if(B.shake>0){ctx.translate(rnd(-B.shake,B.shake),rnd(-B.shake,B.shake));B.shake*=.82;if(B.shake<.4)B.shake=0}
- ctx.filter='saturate(1.18) brightness(1.06) contrast(1.04)';if(IMG.bg)ctx.drawImage(IMG.bg,0,0,750,1334);ctx.filter='none';
- {const g=ctx.createRadialGradient(375,300,80,375,560,780);g.addColorStop(0,'rgba(255,205,110,.20)');g.addColorStop(.55,'rgba(255,180,80,0)');g.addColorStop(1,'rgba(50,25,0,.30)');ctx.fillStyle=g;ctx.fillRect(0,0,750,1334)}
- if(B.ultFlash>0){ctx.fillStyle=`rgba(255,220,130,${B.ultFlash*.55})`;ctx.fillRect(0,0,750,1334)}
- ctx.fillStyle='rgba(70,38,8,.28)';ctx.fillRect(0,1028,750,14);
+ ctx.filter='saturate(1.18) brightness(1.06) contrast(1.04)';if(IMG.bg){const iw=IMG.bg.width,ih=IMG.bg.height,sc=Math.max(750/iw,VIEW_H/ih),dw=iw*sc,dh=ih*sc;ctx.drawImage(IMG.bg,(750-dw)/2,(VIEW_H-dh)/2,dw,dh)}ctx.filter='none';
+ {const g=ctx.createRadialGradient(375,300,80,375,560,780);g.addColorStop(0,'rgba(255,205,110,.20)');g.addColorStop(.55,'rgba(255,180,80,0)');g.addColorStop(1,'rgba(50,25,0,.30)');ctx.fillStyle=g;ctx.fillRect(0,0,750,VIEW_H)}
+ if(B.ultFlash>0){ctx.fillStyle=`rgba(255,220,130,${B.ultFlash*.55})`;ctx.fillRect(0,0,750,VIEW_H)}
+ ctx.fillStyle='rgba(70,38,8,.28)';ctx.fillRect(0,VIEW_H-306,750,14);
  const sorted=[...B.rats].sort((a,b)=>a.y-b.y);
  for(const r of sorted){const img=IMG['rat-'+r.type],s=r.d.scale;
   // 走动动画：起伏 + 左右摇摆倾斜 + 挤压拉伸（冻结时静止）

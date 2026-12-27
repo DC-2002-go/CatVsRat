@@ -1,14 +1,15 @@
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
-body{background:#2a1a0e;font-family:"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden}
-#stage{position:absolute;left:50%;top:50%;width:750px;height:1334px;transform-origin:center;overflow:hidden;background:#7ec850;box-shadow:0 0 60px #000}
+html{--sat-px:env(safe-area-inset-top,0px);--sab-px:env(safe-area-inset-bottom,0px)}
+body{background:#5d8f3e;font-family:"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden}
+#stage{position:absolute;left:50%;top:50%;width:750px;height:1334px;transform-origin:center;overflow:hidden;background:#7ec850}
 .screen{position:absolute;inset:0;overflow:hidden}
 .bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .title{font-weight:900;color:#fff3d6;text-shadow:3px 3px 0 #8a4b12,-2px -2px 0 #8a4b12,2px -2px 0 #8a4b12,-2px 2px 0 #8a4b12,0 6px 0 rgba(90,45,5,.55);letter-spacing:4px}
-.resbar{position:absolute;top:14px;left:118px;right:16px;display:flex;gap:14px;z-index:30}
-.respill{flex:1;height:52px;background:rgba(255,248,225,.94);border:3px solid #a86a24;border-radius:26px;display:flex;align-items:center;gap:6px;padding:0 8px 0 4px;font-weight:900;color:#6b3d10;font-size:27px;box-shadow:0 3px 0 rgba(90,45,5,.4)}
+.resbar{position:absolute;top:calc(var(--sat,0px) + 14px);left:118px;right:16px;display:flex;gap:14px;z-index:30}
+.respill{flex:1;height:52px;background:rgba(255,248,225,.94);border:3px solid #a86a24;border-radius:26px;display:flex;align-items:center;gap:6px;padding:0 8px 0 4px;font-weight:900;color:#6b3d10;font-size:25px;box-shadow:0 3px 0 rgba(90,45,5,.4)}
 .respill img{width:44px;height:44px;object-fit:contain}
 .respill .plus{margin-left:auto;width:34px;height:34px;border-radius:50%;background:#58b62e;color:#fff;display:grid;place-items:center;font-size:28px;line-height:1}
-.avatarTop{position:absolute;top:10px;left:14px;width:92px;height:92px;border-radius:50%;border:4px solid #f5a623;overflow:hidden;z-index:31;background:#ffe9bd;box-shadow:0 4px 0 rgba(90,45,5,.45)}
+.avatarTop{position:absolute;top:calc(var(--sat,0px) + 10px);left:14px;width:92px;height:92px;border-radius:50%;border:4px solid #f5a623;overflow:hidden;z-index:31;background:#ffe9bd;box-shadow:0 4px 0 rgba(90,45,5,.45)}
 .avatarTop img{width:100%;height:100%;object-fit:cover}
 .avatarTop span{position:absolute;bottom:0;left:0;right:0;background:rgba(107,61,16,.85);color:#ffe9a8;font-size:19px;font-weight:800;text-align:center}
 .btn{margin:0 auto;position:relative;border:none;background:none;cursor:pointer;font-family:inherit;font-weight:900;color:#fff;
@@ -16,19 +17,19 @@ body{background:#2a1a0e;font-family:"PingFang SC","Microsoft YaHei",sans-serif;o
 .btn img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
 .btn span{position:relative;z-index:2}
 .btn:active{transform:translateY(3px)}
-.btn-primary{width:520px;height:104px;font-size:44px;letter-spacing:6px}
-.btn-secondary{width:300px;height:84px;font-size:32px;color:#7a4a12;text-shadow:none}
+.btn-primary{width:500px;height:92px;font-size:36px;letter-spacing:4px}
+.btn-secondary{width:290px;height:76px;font-size:28px;color:#7a4a12;text-shadow:none}
 .panel9{border-style:solid;border-color:transparent;background-clip:padding-box}
-.backBtn{position:absolute;top:16px;left:16px;width:84px;height:84px;z-index:40}
+.backBtn{position:absolute;top:calc(var(--sat,0px) + 16px);left:16px;width:84px;height:84px;z-index:40}
 .backBtn img{width:100%;height:100%}
 .backBtn b{position:absolute;inset:0;display:grid;place-items:center;font-size:46px;color:#7a3a00}
 .sideBtn{position:absolute;left:12px;width:104px;height:128px;z-index:25;cursor:pointer}
 .sideBtn img{width:100%;height:76%;object-fit:contain}
-.sideBtn label{position:absolute;bottom:2px;left:6px;right:6px;text-align:center;font-weight:900;color:#6b3d10;font-size:25px;cursor:pointer;background:rgba(255,243,214,.94);border:2px solid #a86a24;border-radius:12px;line-height:1.25}
+.sideBtn label{position:absolute;bottom:2px;left:6px;right:6px;text-align:center;font-weight:900;color:#6b3d10;font-size:23px;cursor:pointer;background:rgba(255,243,214,.94);border:2px solid #a86a24;border-radius:12px;line-height:1.25}
 .sideBtn .dot{position:absolute;top:-4px;right:2px;width:30px;height:30px;border-radius:50%;background:#e83a2a;color:#fff;font-weight:900;display:grid;place-items:center;border:2px solid #fff;z-index:2}
 .node{position:absolute;width:104px;height:104px;transform:translate(-50%,-50%);cursor:pointer;z-index:12}
 .node img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 5px 3px rgba(60,35,0,.45))}
-.node b{position:absolute;inset:0;display:grid;place-items:center;font-size:40px;color:#fff;text-shadow:2px 2px 0 #8a4b12;padding-bottom:14px}
+.node b{position:absolute;inset:0;display:grid;place-items:center;font-size:34px;color:#fff;text-shadow:2px 2px 0 #8a4b12;padding-bottom:14px}
 .node .stars{position:absolute;top:-26px;left:0;right:0;text-align:center;font-size:24px;color:#ffd23e;text-shadow:1px 1px 0 #8a4b12;letter-spacing:2px}
 .node .tag{position:absolute;bottom:-24px;left:50%;transform:translateX(-50%);background:#e83a2a;color:#fff;font-weight:900;font-size:22px;padding:2px 14px;border-radius:14px;white-space:nowrap;border:2px solid #fff}
 .node.sel{animation:bob .7s ease-in-out infinite alternate}
@@ -36,8 +37,8 @@ body{background:#2a1a0e;font-family:"PingFang SC","Microsoft YaHei",sans-serif;o
 .catcard{position:relative;border-radius:18px;overflow:hidden;cursor:pointer;background:#bfe3ff}
 .catcard img.frame{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;z-index:3;pointer-events:none}
 .catcard img.cat{position:absolute;inset:5% 3% 19% 3%;width:94%;height:76%;object-fit:contain;z-index:4}
-.catcard .nm{z-index:5;position:absolute;bottom:34px;left:0;right:0;text-align:center;font-weight:900;color:#fff;font-size:27px;text-shadow:2px 2px 0 rgba(60,35,0,.8);z-index:5}
-.catcard .lv{position:absolute;bottom:5px;left:18%;right:18%;text-align:center;background:rgba(47,128,237,.92);color:#fff;font-weight:800;font-size:22px;border-radius:12px;z-index:4;padding:1px 0}
+.catcard .nm{z-index:5;position:absolute;bottom:32px;left:0;right:0;text-align:center;font-weight:900;color:#fff;font-size:24px;text-shadow:2px 2px 0 rgba(60,35,0,.8);z-index:5}
+.catcard .lv{position:absolute;bottom:5px;left:18%;right:18%;text-align:center;background:rgba(47,128,237,.92);color:#fff;font-weight:800;font-size:20px;border-radius:12px;z-index:4;padding:1px 0}
 .catcard .role{position:absolute;top:8px;left:8px;z-index:4;background:rgba(107,61,16,.85);color:#ffe9a8;font-size:20px;font-weight:800;padding:2px 10px;border-radius:10px}
 .catcard .check{position:absolute;top:6px;right:8px;z-index:5;width:38px;height:38px;border-radius:50%;background:#58b62e;color:#fff;display:grid;place-items:center;font-weight:900;font-size:26px;border:3px solid #fff}
 .catcard.locked img.cat{filter:grayscale(1) brightness(.75)}
@@ -88,9 +89,9 @@ body{background:#2a1a0e;font-family:"PingFang SC","Microsoft YaHei",sans-serif;o
 .slotBox img.frame{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
 .slotBox img.it{position:absolute;inset:13%;width:74%;height:74%;object-fit:contain}
 .slotBox label{position:absolute;bottom:2px;background:rgba(255,246,220,.85);border-radius:8px;left:0;right:0;text-align:center;font-weight:900;color:#6b3d10;font-size:23px}
-.statRow{white-space:nowrap;display:flex;align-items:center;gap:14px;padding:13px 6px;border-bottom:2px dashed rgba(168,106,36,.4);font-size:29px;color:#6b3d10;font-weight:800}
+.statRow{white-space:nowrap;display:flex;align-items:center;gap:14px;padding:13px 6px;border-bottom:2px dashed rgba(168,106,36,.4);font-size:26px;color:#6b3d10;font-weight:800}
 .statRow img{width:48px;height:48px;object-fit:contain}
-.statRow .v{margin-left:auto;font-size:34px}
+.statRow .v{margin-left:auto;font-size:30px}
 .statRow .up{color:#3d9b1f;font-size:26px}
 
 .btn-primary:active img.bg{content:url(../../assets/runtime/ui/ui-btn-primary-pressed.png)}
@@ -221,3 +222,19 @@ body{background:#2a1a0e;font-family:"PingFang SC","Microsoft YaHei",sans-serif;o
  box-shadow:0 0 24px rgba(255,210,62,.95)}
 .slotBox .fitTag{position:absolute;top:-14px;right:-10px;z-index:6;color:#fff;font-weight:900;
  font-size:18px;border:2px solid #fff;border-radius:12px;padding:0 10px}
+
+/* 全屏自适应：高屏额外高度分布到中间元素，背景 cover 铺满无黑边 */
+.node{margin-top:calc(var(--extra,0px)*.30)}
+.sideBtn{margin-top:calc(var(--extra,0px)*.22)}
+.slotBox{margin-top:calc(var(--extra,0px)*.30)}
+.woodPanel{margin-bottom:var(--sab,0px)}
+#battleCanvas{position:absolute;left:50%;transform:translateX(-50%);top:0}
+
+/* 字号层级规范（反馈10，设计像素@750宽，手机实际约×0.53）
+   主标题72 / 页标题56 / 区块标题36 / 正文26 / 次级23 / 说明20
+   主按钮36 / 次按钮28 / 资源数字25 / 卡牌名24 / 标签20-23
+   原则：标题不超过屏宽1/2，正文与组件高度比≤0.55，数字等宽防跳动 */
+:root{--fs-display:72px;--fs-page:56px;--fs-section:36px;--fs-body:26px;
+ --fs-sub:23px;--fs-cap:20px;--fs-btn:36px;--fs-btn2:28px}
+.title{font-size:var(--fs-page)}
+.respill,.barWrap .txt,.statRow .v{font-variant-numeric:tabular-nums}
