@@ -10,17 +10,9 @@ async function preload(){const jobs=[];
  ['fire','ice','bolt','poison'].forEach(e=>jobs.push(loadImg('icon-'+e,A+'icons/icon-elem-'+e+'.png')));
  jobs.push(loadImg('bg',A+'bg/bg-battle-2x.webp'));
  await Promise.all(jobs)}
-// 每只猫的攻击形态：弹道种类/颜色/速度/固有效果
-const CAT_SHOT={
- daju:{kind:'shell',color:'#ff8a2a',core:'#fff3c8',spd:760,size:15,splash:86,muzzle:'#ffb03a'},      // 重炮榴弹溅射
- yeying:{kind:'boltArrow',color:'#b45aff',core:'#f3e2ff',spd:1280,size:8,pierce:1,muzzle:'#c98aff'}, // 穿透弩箭
- tuantuan:{kind:'star',color:'#ffd23e',core:'#fffbe8',spd:880,size:11,heal:.35,muzzle:'#ffe98a'},    // 星光弹回防线
- shandian:{kind:'tracer',color:'#ffe23e',core:'#ffffff',spd:1420,size:6,shots:2,muzzle:'#fff06a'},   // 双枪连射
- xueqiu:{kind:'shard',color:'#5ac8ff',core:'#eaf9ff',spd:920,size:10,slow:.32,muzzle:'#aee9ff'},     // 冰晶减速
- ahui:{kind:'disc',color:'#ffb03a',core:'#fff3c8',spd:820,size:14,knock:46,muzzle:'#ffd23e'},        // 锅盖盾击退
- huahua:{kind:'fireball',color:'#ff5a3a',core:'#ffe9a8',spd:840,size:14,burn:1.2,splash:64,muzzle:'#ff8a5a'}, // 花火法球点燃
- chuanzhang:{kind:'cannon',color:'#3a9aff',core:'#e2f2ff',spd:900,size:13,splash:58,muzzle:'#7ec2ff'}, // 舰炮水花溅射
-};
+// 攻击形态/动作由猫配置派生（data/cats.js 的 shot/atkStyle），加新猫不改这里
+const CAT_SHOT=Object.fromEntries(CATS.map(c=>[c.id,c.shot]));
+const ATK_STYLE=Object.fromEntries(CATS.map(c=>[c.id,c.atkStyle]));
 let B=null;
 function startBattle(level,ui){
  const power=teamPower(), ratio=power/level.rec;
@@ -28,7 +20,7 @@ function startBattle(level,ui){
  B={level,ui,t:0,spawned:0,total,dur,kills:0,defMax:8500,def:8500,exp:0,expNeed:8,lv:1,
   rats:[],bullets:[],texts:[],parts:[],rings:[],zaps:[],flashes:[],speed:1,paused:false,over:false,refresh:2,stacks:{},
   mods:{atk:1,spd:1,crit:0,critDmg:1.8,multi:0,pierce:0,splash:48,burn:0,ice:0,chain:0,poison:0,ultRate:1,expMul:1,eliteMul:1,freezeT:0},
-  cats:S.lineup.map((id,i)=>{const c=catById(id),st=S.cats[id];
+  lineup:S.lineup.slice(),cats:S.lineup.map((id,i)=>{const c=catById(id),st=S.cats[id];
    const xs=S.lineup.length===1?[375]:S.lineup.length===2?[260,490]:[150,375,600];
    return{id,c,x:xs[i],y:VIEW_H-222,cd:rnd(0,.4),ult:rnd(15,35),atkAnim:0,ultAnim:0,phase:rnd(0,6.28),
     atk:(c.atk*(1+(st.lv-1)*.055)+equipStatsFor(id).atk*.9)*(.36+Math.min(ratio,1.7)*.24),
@@ -40,17 +32,15 @@ function startBattle(level,ui){
  B.raf=requestAnimationFrame(loop);
 }
 function spawnRat(){
- const n=B.level.n,p=B.spawned/B.total;let type='normal';const r=Math.random();
- // 敌人随关卡逐步解锁：1 幼/普通 → 2 疾风 → 3 盾牌 → 4 自爆 → 5 铁桶 → 7 精英 → 10 鼠王
- if(B.spawned===B.total-1&&n===10)type='boss';
- else if(p>.93&&n>=7&&B.spawned%37===0)type='elite';
- else if(n>=5&&r<.08+n*.005)type='tank';
- else if(n>=4&&r<.15+n*.005)type='bomber';
- else if(n>=3&&r<.22+n*.005)type='shield';
- else if(n>=2&&r<.34)type='fast';
- else if(r<.62)type='baby';
+ const n=B.level.n,p=B.spawned/B.total;let type='normal';
+ const boss=Object.values(RATS).find(r=>r.special==='boss'),elite=Object.values(RATS).find(r=>r.special==='elite');
+ if(boss&&B.spawned===B.total-1&&n>=boss.unlock)type=boss.id;
+ else if(elite&&p>.93&&n>=elite.unlock&&B.spawned%37===0)type=elite.id;
+ else{const pool=Object.values(RATS).filter(r=>!r.special&&n>=(r.unlock||1));
+  let tw=pool.reduce((a,r)=>a+(r.weight||10),0),roll=Math.random()*tw;
+  for(const r of pool){roll-=(r.weight||10);if(roll<=0){type=r.id;break}}}
  const d=RATS[type],hpMul=B.level.gate?1.18:1;
- const hp=(type==='boss'?B.level.hp*46:B.level.hp)*d.hp*hpMul*(0.85+p*.5);
+ const hp=(d.special==='boss'?B.level.hp*46:B.level.hp)*d.hp*hpMul*(0.85+p*.5);
  B.rats.push({type,d,x:rnd(115,635),y:rnd(80,290),hp,maxHp:hp,spd:d.spd*1.22*B.level.spd*rnd(.85,1.15),
   slow:0,slowT:0,burnT:0,burnDps:0,poisonT:0,poisonDps:0,frozen:0,wob:rnd(0,6.28),flash:0,
   phase:rnd(0,6.28),fxAcc:0,dotAcc:0,dotShow:0,knockV:0});
@@ -80,7 +70,7 @@ function tick(dt){
   if(cat.atkAnim>0)cat.atkAnim=Math.max(0,cat.atkAnim-dt*5.2);
   if(cat.ultAnim>0)cat.ultAnim=Math.max(0,cat.ultAnim-dt*2.2);
   if(cat.cd<=0&&B.rats.length){
-   const shot=CAT_SHOT[cat.id]||CAT_SHOT.daju;
+   const shot=CAT_SHOT[cat.id]||CATS[0].shot;
    cat.cd=1/(cat.spd*B.mods.spd);
    cat.atkAnim=1; // 触发后坐/前扑动作
    const targets=[...B.rats].sort((a,b)=>(b.y-Math.min(b.hp,3200)*.12)-(a.y-Math.min(a.hp,3200)*.12)).slice(0,1+B.mods.multi); // 优先打靠前且能打死的，避免被铁桶鼠堵枪
@@ -130,7 +120,7 @@ function tick(dt){
   r.phase+=dt*(4.2+vy*.055);
   if(Math.sin(r.phase)>0.96&&Math.random()<.5) // 落脚尘土
    B.parts.push({x:r.x+rnd(-22,22),y:r.y+10,vx:rnd(-30,30),vy:rnd(-16,6),life:rnd(.25,.45),color:'rgba(196,160,105,.8)',r:rnd(3,6),grav:30});
-  if(r.y>VIEW_H-299){r.hp=0;r.escaped=1;B.def-=r.d.dmg*B.level.dmg*(S.lineup.includes('ahui')?.82:1);B.shake=8;SFX.hurt();
+  if(r.y>VIEW_H-299){r.hp=0;r.escaped=1;B.def-=r.d.dmg*B.level.dmg*B.lineup.reduce((a,id)=>a*((catById(id).passive||{}).defReduce||1),1);B.shake=8;SFX.hurt();
    addText(r.x,1010,'-'+Math.round(r.d.dmg*B.level.dmg),'#ff5040',40);
    if(B.def<=0){B.def=0;endBattle(false)}}
  }
@@ -214,33 +204,25 @@ function addText(x,y,txt,color,size){B.texts.push({x,y,txt,color,size,life:.85})
 function burst(x,y,color,n){for(let i=0;i<n;i++)B.parts.push({x,y,vx:rnd(-190,190),vy:rnd(-260,40),life:rnd(.3,.65),color,r:rnd(3,7)})}
 function castUlt(i){const cat=B.cats[i];if(!cat||cat.ult<100||B.paused||B.over)return;cat.ult=0;cat.ultAnim=1;SFX.ult();
  B.ui.banner(cat.c.ult+'！');B.rings.push({x:cat.x,y:cat.y-40,r:30,life:.6,color:'255,220,100'});B.ultFlash=.35;
- const shot0=CAT_SHOT[cat.id]||CAT_SHOT.daju;
+ const shot0=CAT_SHOT[cat.id]||CATS[0].shot;
  for(let k=0;k<34;k++){const aa=k/34*6.283;B.parts.push({x:cat.x,y:cat.y-30,vx:Math.cos(aa)*rnd(160,380),vy:Math.sin(aa)*rnd(160,380)-90,life:rnd(.45,.85),color:shot0.color,r:rnd(4,9),grav:120})}
  B.rings.push({x:cat.x,y:cat.y-30,r:16,life:.55,color:'255,220,100',grow:640});
- if(cat.id==='tuantuan'){B.def=clamp(B.def+B.defMax*.22,0,B.defMax);addText(375,VIEW_H-384,'防线修复','#7dff8a',44);
+ if(cat.c.ultType==='heal'){B.def=clamp(B.def+B.defMax*.22,0,B.defMax);addText(375,VIEW_H-384,'防线修复','#7dff8a',44);
   for(let k=0;k<26;k++)B.parts.push({x:rnd(60,690),y:rnd(760,1020),vx:rnd(-20,20),vy:rnd(-120,-60),life:rnd(.5,1),color:'#7dff8a',r:rnd(3,7),grav:-80})}
- else if(cat.id==='xueqiu'){B.rats.forEach(r=>{r.frozen=Math.max(r.frozen,2.6);iceBurst(r);damage(r,cat.atk*2.2*B.mods.atk,'#aee9ff')})}
- else if(cat.id==='ahui'){B.def=clamp(B.def+B.defMax*.15,0,B.defMax);
+ else if(cat.c.ultType==='freeze'){B.rats.forEach(r=>{r.frozen=Math.max(r.frozen,2.6);iceBurst(r);damage(r,cat.atk*2.2*B.mods.atk,'#aee9ff')})}
+ else if(cat.c.ultType==='shield'){B.def=clamp(B.def+B.defMax*.15,0,B.defMax);
   B.rings.push({x:375,y:1010,r:40,life:.55,color:'255,210,90',grow:900});
   B.rats.forEach(r=>{r.knockV=Math.max(r.knockV,320);damage(r,cat.atk*1.6*B.mods.atk,'#ffe9a8')})}
- else if(cat.id==='yeying'||cat.id==='shandian'||cat.id==='chuanzhang'){
+ else if(cat.c.ultType==='volley'){
   [...B.rats].sort((a,b)=>b.y-a.y).slice(0,26).forEach((r,k)=>{
    setTimeout(()=>{if(!B||B.over)return;zapFx(cat.x,cat.y-110,r.x,r.y-r.d.scale*.45);
     damage(r,cat.atk*2.6*B.mods.atk,'#c98aff',false,true);burst(r.x,r.y-14,'#b45aff',7)},k*36)});
   B.shake=7}
- else{const mul=cat.id==='daju'||cat.id==='huahua'?4.2:3.1;
+ else{const mul=cat.c.ultMul||3.1;
   [...B.rats].forEach(r=>{r.burnT=Math.max(r.burnT,3);r.burnDps=Math.max(r.burnDps,cat.atk*.3);
    damage(r,cat.atk*mul*B.mods.atk,'#ffd23e',false,true);burst(r.x,r.y-14,'#ff9040',9)});B.shake=10}
 }
-function applySkill(s){B.stacks[s.id]=(B.stacks[s.id]||0)+1;const m=B.mods;
- if(s.id==='atk')m.atk*=1.18;else if(s.id==='burn')m.burn++;else if(s.id==='splash')m.splash*=1.4;
- else if(s.id==='ice')m.ice++;else if(s.id==='freeze')m.freezeT=1;else if(s.id==='chain')m.chain++;
- else if(s.id==='bolt'){m.chain++;m.atk*=1.06}else if(s.id==='speed')m.spd*=1.15;
- else if(s.id==='multi')m.multi++;else if(s.id==='pierce')m.pierce+=2;
- else if(s.id==='crit'){m.crit+=12;m.critDmg+=.4}else if(s.id==='poison')m.poison++;
- else if(s.id==='hp'){B.defMax=Math.round(B.defMax*1.18);B.def=clamp(B.def+B.defMax*.15,0,B.defMax)}
- else if(s.id==='ult')m.ultRate*=1.35;else if(s.id==='exp')m.expMul*=1.3;else if(s.id==='dmg')m.eliteMul*=1.35;
-}
+function applySkill(s){B.stacks[s.id]=(B.stacks[s.id]||0)+1;if(s.apply)s.apply(B.mods,B)}
 function endBattle(win){if(B.over)return;B.over=true;cancelAnimationFrame(B.raf);
  const ratio=B.def/B.defMax,tier=!win?0:ratio>.92?3:ratio>.5?2:1;
  const mul=win?1:.7,lv=B.level.n;
@@ -338,17 +320,7 @@ function draw(){
     ctx.beginPath();ctx.arc(0,0,shot.size*.72,.4,2.4);ctx.stroke();ctx.beginPath();ctx.arc(0,0,shot.size*.72,3.6,5.6);ctx.stroke()}}
   ctx.restore();ctx.shadowBlur=0}
  // 猫：2D 攻击起手式（蓄力下蹲→前扑/后坐+倾斜旋转+伪3D缩放→回位），每只猫动作不同
- const ATK_STYLE={ // lunge前扑量 recoil后坐量 tilt倾斜 spin旋转 hop跳跃
-  daju:{lunge:6,recoil:30,tilt:-.14,spin:0,hop:0},      // 重炮：蓄力后强后坐
-  yeying:{lunge:34,recoil:8,tilt:.2,spin:.5,hop:10},     // 刺客：前扑旋身
-  tuantuan:{lunge:10,recoil:6,tilt:-.1,spin:0,hop:30},   // 治疗：小跳挥杖
-  shandian:{lunge:16,recoil:14,tilt:.24,spin:0,hop:6},   // 速射：左右摇摆双枪
-  xueqiu:{lunge:12,recoil:10,tilt:-.18,spin:-.3,hop:8},  // 冰控：摆身挥杖
-  ahui:{lunge:38,recoil:4,tilt:.08,spin:0,hop:0},        // 坦克：举盾前顶放大
-  huahua:{lunge:14,recoil:10,tilt:.16,spin:.8,hop:18},   // 元素：旋转跳跃
-  chuanzhang:{lunge:8,recoil:24,tilt:-.2,spin:0,hop:4},  // 船长：舰炮后坐侧倾
- };
- for(const cat of B.cats){const img=IMG['cat-'+cat.id],s=196,st=ATK_STYLE[cat.id]||ATK_STYLE.daju;
+ for(const cat of B.cats){const img=IMG['cat-'+cat.id],s=196,st=ATK_STYLE[cat.id]||CATS[0].atkStyle;
   const idle=Math.sin(B.t*2.6+cat.phase)*3.5;
   const a=cat.atkAnim; // 1=刚出手 → 0=回位
   // 三段式：a>0.78 蓄力下蹲；0.78~0.35 出手前扑/后坐；<0.35 回位
@@ -357,13 +329,13 @@ function draw(){
    if(t<.22){const k=t/.22;dy=14*k;scY=1-.13*k;scX=1+.09*k;rot=st.tilt*.5*k}
    else if(t<.65){const k=(t-.22)/.43,e=Math.sin(k*Math.PI);
     dy=14*(1-k)-st.lunge*e-st.hop*e+st.recoil*k*k;
-    dx=Math.sin(k*Math.PI)*(cat.id==='shandian'?(Math.sin(B.t*30)>0?12:-12):st.tilt*46);
+    dx=Math.sin(k*Math.PI)*(st.sway?(Math.sin(B.t*30)>0?12:-12):st.tilt*46);
     rot=st.tilt*e+st.spin*Math.sin(k*Math.PI);
     scX=1+.1*e;scY=1+.13*e} // 伪3D：出手瞬间放大逼近
    else{const k=(t-.65)/.35;dy=st.recoil*(1-k)*(1-k);rot=st.tilt*(1-k);scX=scY=1+.05*(1-k)}}
   const u=cat.ultAnim,ultJump=u>0?Math.sin(u*Math.PI)*92:0; // 大招跃起
   const ultScale=u>0?1+Math.sin(u*Math.PI)*.38:1;           // 大招放大
-  const ultSpin=u>0&&(cat.id==='huahua'||cat.id==='yeying'||cat.id==='tuantuan')?Math.sin(u*Math.PI)*.9:0;
+  const ultSpin=u>0&&st.ultSpin?Math.sin(u*Math.PI)*.9:0;
   const cy=cat.y+idle+dy-ultJump;
   const sq=1+Math.sin(B.t*2.6+cat.phase)*.012;
   ctx.fillStyle='rgba(60,35,0,.35)';ctx.beginPath();
