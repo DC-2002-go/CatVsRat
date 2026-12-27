@@ -1,0 +1,552 @@
+[
+ {
+  "file": "assets/model/cats/cat-daju.png",
+  "svg": "assets/model/svg/cat-daju.svg",
+  "size": [
+   512,
+   512
+  ],
+  "anchor": [
+   0.5,
+   0.984
+  ]
+ },
+ {
+  "file": "assets/model/cats/cat-yeying.png",
+  "svg": "assets/model/svg/cat-yeying.svg",
+  "size": [
+   512,
+   512
+  ],
+  "anchor": [
+   0.5,
+   0.984
+  ]
+ },
+ {
+  "file": "assets/model/cats/cat-tuantuan.png",
+  "svg": "assets/model/svg/cat-tuantuan.svg",
+  "size": [
+   512,
+   512
+  ],
+  "anchor": [
+   0.5,
+   0.984
+  ]
+ },
+ {
+  "file": "assets/model/cats/cat-shandian.png",
+  "svg": "assets/model/svg/cat-shandian.svg",
+  "size": [
+   512,
+   512
+  ],
+  "anchor": [
+   0.5,
+   0.984
+  ]
+ },
+ {
+  "file": "assets/model/cats/cat-xueqiu.png",
+  "svg": "assets/model/svg/cat-xueqiu.svg",
+  "size": [
+   512,
+   512
+  ],
+  "anchor": [
+   0.5,
+   0.984
+  ]
+ },
+ {
+  "file": "assets/model/cats/cat-ahui.png",
+  "svg": "assets/model/svg/cat-ahui.svg",
+  "size": [
+   512,
+   512
+  ],
+  "anchor": [
+   0.5,
+   0.984
+  ]
+ },
+ {
+  "file": "assets/model/cats/cat-huahua.png",
+  "svg": "assets/model/svg/cat-huahua.svg",
+  "size": [
+   512,
+   512
+  ],
+  "anchor": [
+   0.5,
+   0.984
+  ]
+ },
+ {
+  "file": "assets/model/cats/cat-chuanzhang.png",
+  "svg": "assets/model/svg/cat-chuanzhang.svg",
+  "size": [
+   512,
+   512
+  ],
+  "anchor": [
+   0.5,
+   0.984
+  ]
+ },
+ {
+  "file": "assets/model/rats/rat-normal.png",
+  "svg": "assets/model/svg/rat-normal.svg",
+  "size": [
+   512,
+   512
+  ],
+  "anchor": [
+   0.5,
+   0.984
+  ]
+ },
+ {
+  "file": "assets/model/rats/rat-fast.png",
+  "svg": "assets/model/svg/rat-fast.svg",
+  "size": [
+   512,
+   512
+  ],
+  "anchor": [
+   0.5,
+   0.984
+  ]
+ },
+ {
+  "file": "assets/model/rats/rat-tank.png",
+  "svg": "assets/model/svg/rat-tank.svg",
+  "size": [
+   512,
+   512
+  ],
+  "anchor": [
+   0.5,
+   0.984
+  ]
+ },
+ {
+  "file": "assets/model/rats/rat-shield.png",
+  "svg": "assets/model/svg/rat-shield.svg",
+  "size": [
+   512,
+   512
+  ],
+  "anchor": [
+   0.5,
+   0.984
+  ]
+ },
+ {
+  "file": "assets/model/rats/rat-bomber.png",
+  "svg": "assets/model/svg/rat-bomber.svg",
+  "size": [
+   512,
+   512
+  ],
+  "anchor": [
+   0.5,
+   0.984
+  ]
+ },
+ {
+  "file": "assets/model/rats/rat-elite.png",
+  "svg": "assets/model/svg/rat-elite.svg",
+  "size": [
+   512,
+   512
+  ],
+  "anchor": [
+   0.5,
+   0.984
+  ]
+ },
+ {
+  "file": "assets/model/rats/rat-boss.png",
+  "svg": "assets/model/svg/rat-boss.svg",
+  "size": [
+   512,
+   512
+  ],
+  "anchor": [
+   0.5,
+   0.984
+  ]
+ },
+ {
+  "file": "assets/model/rats/rat-baby.png",
+  "svg": "assets/model/svg/rat-baby.svg",
+  "size": [
+   512,
+   512
+  ],
+  "anchor": [
+   0.5,
+   0.984
+  ]
+ },
+ {
+  "file": "assets/model/items/item-chest-blue.png",
+  "svg": "assets/model/svg/item-chest-blue.svg",
+  "size": [
+   256,
+   256
+  ],
+  "anchor": [
+   0.5,
+   0.5
+  ]
+ },
+ {
+  "file": "assets/model/items/item-chest-purple.png",
+  "svg": "assets/model/svg/item-chest-purple.svg",
+  "size": [
+   256,
+   256
+  ],
+  "anchor": [
+   0.5,
+   0.5
+  ]
+ },
+ {
+  "file": "assets/model/items/item-chest-red.png",
+  "svg": "assets/model/svg/item-chest-red.svg",
+  "size": [
+   256,
+   256
+  ],
+  "anchor": [
+   0.5,
+   0.5
+  ]
+ },
+ {
+  "file": "assets/model/items/item-gacha-box.png",
+  "svg": "assets/model/svg/item-gacha-box.svg",
+  "size": [
+   256,
+   256
+  ],
+  "anchor": [
+   0.5,
+   0.5
+  ]
+ },
+ {
+  "file": "assets/model/icons/icon-res-fish.png",
+  "svg": "assets/model/svg/icon-res-fish.svg",
+  "size": [
+   256,
+   256
+  ],
+  "anchor": [
+   0.5,
+   0.5
+  ]
+ },
+ {
+  "file": "assets/model/icons/icon-res-coin.png",
+  "svg": "assets/model/svg/icon-res-coin.svg",
+  "size": [
+   256,
+   256
+  ],
+  "anchor": [
+   0.5,
+   0.5
+  ]
+ },
+ {
+  "file": "assets/model/icons/icon-res-ticket.png",
+  "svg": "assets/model/svg/icon-res-ticket.svg",
+  "size": [
+   256,
+   256
+  ],
+  "anchor": [
+   0.5,
+   0.5
+  ]
+ },
+ {
+  "file": "assets/model/icons/icon-res-gem.png",
+  "svg": "assets/model/svg/icon-res-gem.svg",
+  "size": [
+   256,
+   256
+  ],
+  "anchor": [
+   0.5,
+   0.5
+  ]
+ },
+ {
+  "file": "assets/model/icons/icon-elem-fire.png",
+  "svg": "assets/model/svg/icon-elem-fire.svg",
+  "size": [
+   256,
+   256
+  ],
+  "anchor": [
+   0.5,
+   0.5
+  ]
+ },
+ {
+  "file": "assets/model/icons/icon-elem-ice.png",
+  "svg": "assets/model/svg/icon-elem-ice.svg",
+  "size": [
+   256,
+   256
+  ],
+  "anchor": [
+   0.5,
+   0.5
+  ]
+ },
+ {
+  "file": "assets/model/icons/icon-elem-bolt.png",
+  "svg": "assets/model/svg/icon-elem-bolt.svg",
+  "size": [
+   256,
+   256
+  ],
+  "anchor": [
+   0.5,
+   0.5
+  ]
+ },
+ {
+  "file": "assets/model/icons/icon-elem-poison.png",
+  "svg": "assets/model/svg/icon-elem-poison.svg",
+  "size": [
+   256,
+   256
+  ],
+  "anchor": [
+   0.5,
+   0.5
+  ]
+ },
+ {
+  "file": "assets/model/icons/icon-elem-paw.png",
+  "svg": "assets/model/svg/icon-elem-paw.svg",
+  "size": [
+   256,
+   256
+  ],
+  "anchor": [
+   0.5,
+   0.5
+  ]
+ },
+ {
+  "file": "assets/model/icons/icon-res-heart.png",
+  "svg": "assets/model/svg/icon-res-heart.svg",
+  "size": [
+   256,
+   256
+  ],
+  "anchor": [
+   0.5,
+   0.5
+  ]
+ },
+ {
+  "file": "assets/model/icons/icon-ui-star.png",
+  "svg": "assets/model/svg/icon-ui-star.svg",
+  "size": [
+   256,
+   256
+  ],
+  "anchor": [
+   0.5,
+   0.5
+  ]
+ },
+ {
+  "file": "assets/model/decor/decor-wheat.png",
+  "svg": "assets/model/svg/decor-wheat.svg",
+  "size": [
+   256,
+   256
+  ],
+  "anchor": [
+   0.5,
+   0.5
+  ]
+ },
+ {
+  "file": "assets/model/equip/equip-collar.png",
+  "svg": "assets/model/svg/equip-collar.svg",
+  "size": [
+   384,
+   384
+  ],
+  "anchor": [
+   0.5,
+   0.5
+  ]
+ },
+ {
+  "file": "assets/model/equip/equip-claw.png",
+  "svg": "assets/model/svg/equip-claw.svg",
+  "size": [
+   384,
+   384
+  ],
+  "anchor": [
+   0.5,
+   0.5
+  ]
+ },
+ {
+  "file": "assets/model/equip/equip-vest.png",
+  "svg": "assets/model/svg/equip-vest.svg",
+  "size": [
+   384,
+   384
+  ],
+  "anchor": [
+   0.5,
+   0.5
+  ]
+ },
+ {
+  "file": "assets/model/equip/equip-goggles.png",
+  "svg": "assets/model/svg/equip-goggles.svg",
+  "size": [
+   384,
+   384
+  ],
+  "anchor": [
+   0.5,
+   0.5
+  ]
+ },
+ {
+  "file": "assets/model/equip/equip-boots.png",
+  "svg": "assets/model/svg/equip-boots.svg",
+  "size": [
+   384,
+   384
+  ],
+  "anchor": [
+   0.5,
+   0.5
+  ]
+ },
+ {
+  "file": "assets/model/equip/equip-tail.png",
+  "svg": "assets/model/svg/equip-tail.svg",
+  "size": [
+   384,
+   384
+  ],
+  "anchor": [
+   0.5,
+   0.5
+  ]
+ },
+ {
+  "file": "assets/model/decor/decor-node-stump.png",
+  "svg": "assets/model/svg/decor-node-stump.svg",
+  "size": [
+   384,
+   384
+  ],
+  "anchor": [
+   0.5,
+   0.5
+  ]
+ },
+ {
+  "file": "assets/model/decor/decor-ribbon-red.png",
+  "svg": "assets/model/svg/decor-ribbon-red.svg",
+  "size": [
+   384,
+   384
+  ],
+  "anchor": [
+   0.5,
+   0.5
+  ]
+ },
+ {
+  "file": "assets/model/decor/decor-signboard.png",
+  "svg": "assets/model/svg/decor-signboard.svg",
+  "size": [
+   384,
+   384
+  ],
+  "anchor": [
+   0.5,
+   0.5
+  ]
+ },
+ {
+  "file": "assets/model/decor/decor-wheat-wreath.png",
+  "svg": "assets/model/svg/decor-wheat-wreath.svg",
+  "size": [
+   384,
+   384
+  ],
+  "anchor": [
+   0.5,
+   0.5
+  ]
+ },
+ {
+  "file": "assets/model/decor/decor-shield-paw.png",
+  "svg": "assets/model/svg/decor-shield-paw.svg",
+  "size": [
+   384,
+   384
+  ],
+  "anchor": [
+   0.5,
+   0.5
+  ]
+ },
+ {
+  "file": "assets/model/items/item-gift-box.png",
+  "svg": "assets/model/svg/item-gift-box.svg",
+  "size": [
+   384,
+   384
+  ],
+  "anchor": [
+   0.5,
+   0.5
+  ]
+ },
+ {
+  "file": "assets/model/bg/bg-home.webp",
+  "size": [
+   750,
+   1334
+  ],
+  "anchor": [
+   0.5,
+   0.5
+  ]
+ },
+ {
+  "file": "assets/model/bg/bg-battle.webp",
+  "size": [
+   750,
+   1334
+  ],
+  "anchor": [
+   0.5,
+   0.5
+  ]
+ }
+]

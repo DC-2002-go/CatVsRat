@@ -1,0 +1,191 @@
+{
+  "ui-btn-primary": {
+    "size": [
+      512,
+      160
+    ],
+    "nineSlice": "48,48,48,48"
+  },
+  "ui-btn-primary-pressed": {
+    "size": [
+      512,
+      160
+    ],
+    "nineSlice": "48,48,48,48"
+  },
+  "ui-btn-secondary": {
+    "size": [
+      512,
+      160
+    ],
+    "nineSlice": "48,48,48,48"
+  },
+  "ui-btn-secondary-pressed": {
+    "size": [
+      512,
+      160
+    ],
+    "nineSlice": "48,48,48,48"
+  },
+  "ui-btn-icon": {
+    "size": [
+      256,
+      256
+    ],
+    "nineSlice": null
+  },
+  "ui-btn-icon-pressed": {
+    "size": [
+      256,
+      256
+    ],
+    "nineSlice": null
+  },
+  "ui-panel": {
+    "size": [
+      1024,
+      640
+    ],
+    "nineSlice": "64,64,64,64"
+  },
+  "ui-card-frame": {
+    "size": [
+      512,
+      640
+    ],
+    "nineSlice": "48,48,48,48"
+  },
+  "ui-ribbon-banner": {
+    "size": [
+      1024,
+      256
+    ],
+    "nineSlice": "160,40,160,40"
+  },
+  "ui-bar-hp": {
+    "size": [
+      1024,
+      160
+    ],
+    "nineSlice": "64,32,64,32"
+  },
+  "ui-bar-exp": {
+    "size": [
+      1024,
+      160
+    ],
+    "nineSlice": "64,32,64,32"
+  },
+  "ui-bar-wave": {
+    "size": [
+      1024,
+      160
+    ],
+    "nineSlice": "64,32,64,32"
+  },
+  "ui-quality-grey": {
+    "size": [
+      384,
+      384
+    ],
+    "nineSlice": "56,56,56,56"
+  },
+  "ui-quality-green": {
+    "size": [
+      384,
+      384
+    ],
+    "nineSlice": "56,56,56,56"
+  },
+  "ui-quality-blue": {
+    "size": [
+      384,
+      384
+    ],
+    "nineSlice": "56,56,56,56"
+  },
+  "ui-quality-purple": {
+    "size": [
+      384,
+      384
+    ],
+    "nineSlice": "56,56,56,56"
+  },
+  "ui-quality-gold": {
+    "size": [
+      384,
+      384
+    ],
+    "nineSlice": "56,56,56,56"
+  },
+  "ui-quality-red": {
+    "size": [
+      384,
+      384
+    ],
+    "nineSlice": "56,56,56,56"
+  },
+  "ui-node-done": {
+    "size": [
+      384,
+      384
+    ],
+    "nineSlice": null
+  },
+  "ui-node-current": {
+    "size": [
+      384,
+      384
+    ],
+    "nineSlice": null
+  },
+  "ui-node-locked": {
+    "size": [
+      384,
+      384
+    ],
+    "nineSlice": null
+  },
+  "ui-node-threshold": {
+    "size": [
+      384,
+      384
+    ],
+    "nineSlice": null
+  },
+  "ui-node-boss": {
+    "size": [
+      384,
+      384
+    ],
+    "nineSlice": null
+  },
+  "ui-side-paw": {
+    "size": [
+      384,
+      384
+    ],
+    "nineSlice": "48,48,48,64"
+  },
+  "ui-side-star": {
+    "size": [
+      384,
+      384
+    ],
+    "nineSlice": "48,48,48,64"
+  },
+  "ui-side-cat": {
+    "size": [
+      384,
+      384
+    ],
+    "nineSlice": "48,48,48,64"
+  },
+  "ui-side-backpack": {
+    "size": [
+      384,
+      384
+    ],
+    "nineSlice": "48,48,48,64"
+  }
+}
