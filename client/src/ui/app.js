@@ -54,7 +54,7 @@ function dailyState(){const today=new Date().toDateString();
 function taskDefs(){
  const p=S.progress||1, st=S.stats||{};
  const daily=[
-  {id:'d_battle',name:'完成 1 场战斗',cur:(dailyState().prog.battles||0),goal:1,reward:{fish:150+p*30}},
+  {id:'d_battle',name:'完成 1 场战斗',cur:(dailyState().prog.battles||0),goal:1,reward:{fish:150+p*30,expBooks:2}},
   {id:'d_kills',name:`击退 ${100+p*60} 只老鼠`,cur:(dailyState().prog.kills||0),goal:100+p*60,reward:{coin:300+p*80}},
   {id:'d_gacha',name:'招募 1 次猫咪',cur:(dailyState().prog.gacha||0),goal:1,reward:{ticket:1}},
   {id:'d_sign',name:'完成今日签到',cur:(dailyState().prog.signs||0),goal:1,reward:{fish:100}},
@@ -69,7 +69,7 @@ function taskDefs(){
   ...[500,2000,5000,12000].map(n=>({id:'a_kill'+n,name:`累计击退 ${n} 只老鼠`,cur:st.kills||0,goal:n,reward:{coin:n/2,gem:5}})),
   ...[5,15,30].map(n=>({id:'a_win'+n,name:`累计通关 ${n} 次`,cur:S.wins||0,goal:n,reward:{ticket:3,gem:5}})),
   ...[10,30,80].map(n=>({id:'a_gacha'+n,name:`累计招募 ${n} 次`,cur:st.gacha||0,goal:n,reward:{ticket:5}})),
-  ...[10,30].map(n=>({id:'a_up'+n,name:`累计升级小猫 ${n} 次`,cur:st.upgrades||0,goal:n,reward:{fish:800}})),
+  ...[10,30].map(n=>({id:'a_up'+n,name:`累计升级小猫 ${n} 次`,cur:st.upgrades||0,goal:n,reward:{fish:800,expBooks:5}})),
  ];
  return{daily,main,achieve}}
 function taskClaimable(){const t=taskDefs();let n=0;
@@ -115,7 +115,7 @@ function claimTask(id){const t=taskDefs(),x=[...t.daily,...t.main,...t.achieve].
  const msg=grantReward(x.reward);save();SFX.gacha();showTasks();toast('领取成功：'+msg)}
 /* ---------- 7日签到 ---------- */
 const SIGN_REWARDS=[
- {fish:200},{ticket:2},{coin:800},{fish:400,ticket:2},{gem:5},{ticket:5},{ticket:10,gem:10,fish:1000}];
+ {fish:200,expBooks:2},{ticket:2},{coin:800,expBooks:3},{fish:400,ticket:2},{gem:5},{ticket:5},{ticket:10,gem:10,fish:1000}];
 const todayStr=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function signInfo(now=new Date()){
  if(!S.sign)S.sign={start:null,signed:[]};
@@ -128,8 +128,8 @@ function signInfo(now=new Date()){
  let streak=0;for(let i=day;i>=1;i--){if(S.sign.signed.includes(i)||i===day)streak++;else break}
  return{day,signed:S.sign.signed,canSign:!S.sign.signed.includes(day),streak}}
 function canSignToday(){return signInfo().canSign}
-function grantReward(r){S.fish+=r.fish||0;S.coin+=r.coin||0;S.ticket+=r.ticket||0;S.gem+=r.gem||0;
- return Object.entries(r).map(([k,v])=>({fish:'鱼干',coin:'金币',ticket:'抽猫券',gem:'钻石'}[k]+'+'+v)).join(' ')}
+function grantReward(r){S.fish+=r.fish||0;S.coin+=r.coin||0;S.ticket+=r.ticket||0;S.gem+=r.gem||0;S.expBooks=(S.expBooks||0)+(r.expBooks||0);
+ return Object.entries(r).map(([k,v])=>({fish:'鱼干',coin:'金币',ticket:'抽猫券',gem:'钻石',expBooks:'经验书'}[k]+'+'+v)).join(' ')}
 function doSignDay(day,makeup){
  const info=signInfo();
  if(!S.sign.start)S.sign.start=todayStr();
@@ -250,6 +250,7 @@ function showResult(r){const chests=['item-chest-blue','item-chest-purple','item
      ${r.level.gate?'这是门槛关：先回刷前面关卡，掉落该等级装备再来挑战':'升级小猫、穿戴装备后再来挑战'}</div>`}
    <div class="creamPanel" style="margin:14px 30px 0;padding:16px 22px">
     <div style="font-weight:900;color:#6b3d10;font-size:33px;margin-bottom:10px">🐾 ${r.win?'通关奖励':'失败也有素材'} · 击退${r.kills}只 · ${Math.floor(r.time/60)}分${Math.floor(r.time%60)}秒 · 三选一${r.choices}次</div>
+    <div style="font-weight:800;color:#a86a24;font-size:25px;margin-bottom:10px">上阵小猫经验 +${r.catExp||0}${(r.ups||[]).filter(u=>u.ups).map(u=>' · '+catById(u.id).name+'升级Lv.'+S.cats[u.id].lv+'🎉').join('')} · 经验书 +${r.books||0}</div>
     <div class="rewardGrid">${rewards.map(([src,txt,q])=>`<div class="rewardCell">${img(U+'ui-quality-'+q+'.png','frame')}${img(src,'it')}<b>${txt}</b></div>`).join('')}</div>
    </div>
    <div style="display:flex;gap:20px;justify-content:center;align-items:center;margin-top:18px">
@@ -288,7 +289,7 @@ function doGacha(n){const cost=n;if(S.ticket<cost){toast('抽猫券不足，通�
   else rarity=r<3?'SSR':r<21?'SR':'R';
   const pool=CATS.filter(c=>c.rarity===rarity),c=pool[ri(0,pool.length-1)];got.push(c);
   S.sinceSSR=rarity==='SSR'?0:S.sinceSSR+1;
-  const st=S.cats[c.id];if(st.owned){st.shard+=10;if(st.shard>=30&&st.star<5){st.shard-=30;st.star++}}else{st.owned=true;st.lv=1;st.star=1}}
+  const st=S.cats[c.id];if(st.owned){st.shard+=10;if(st.shard>=30&&st.star<5){st.shard-=30;st.star++}}else{st.owned=true;st.lv=1;st.exp=0;st.star=1}}
  save();SFX.gacha();
  $('#gachaBox').innerHTML=`<div class="modal"><div style="padding:44px 40px;width:680px;text-align:center;border:28px solid transparent;border-image:url(assets/runtime/ui/ui-panel.png) 90 fill / 28px stretch">
   <div class="title" style="font-size:52px;color:#8a4b12;text-shadow:none">招募结果</div>
@@ -312,7 +313,7 @@ function showDetail(id){S.selCat=id;const c=catById(id),st=S.cats[id],cost=120+s
  </div>
  <div class="creamPanel" style="position:absolute;right:26px;top:252px;width:356px;padding:26px 30px">
   <div style="font-size:44px;color:#ffb400;text-shadow:1px 1px 0 #8a4b12;letter-spacing:6px">${'★'.repeat(st.star)}<span style="color:#d8c49a">${'★'.repeat(5-st.star)}</span></div>
-  <div class="barWrap" style="height:32px;margin:10px 0 6px">${img(U+'ui-bar-exp.png','frame')}<div class="fill" style="background:linear-gradient(#9dff6a,#3d9b1f);width:${(st.lv%10)*10}%"></div><div class="txt" style="font-size:20px">Lv.${st.lv}</div></div>
+  <div class="barWrap" style="height:32px;margin:10px 0 6px">${img(U+'ui-bar-exp.png','frame')}<div class="fill" style="background:linear-gradient(#9dff6a,#3d9b1f);width:${Math.min(100,(st.exp||0)/expNeedLv(st.lv)*100)}%"></div><div class="txt" style="font-size:20px">Lv.${st.lv}/${catLvCap(id)} · 经验 ${st.exp||0}/${expNeedLv(st.lv)}</div></div>
   <div class="statRow">${img(A+'icons/icon-elem-fire.png')}攻击<span class="v">${atk}</span><span class="up">+${Math.round(atk*.055)}↑</span></div>
   <div class="statRow">${img(A+'icons/icon-res-heart.png')}生命<span class="v">${hp}</span><span class="up">+${Math.round(hp*.05)}↑</span></div>
   <div class="statRow">${img(A+'icons/icon-elem-bolt.png')}攻速<span class="v">${c.spd.toFixed(1)}</span><span class="up">+0.1↑</span></div>
@@ -323,11 +324,20 @@ function showDetail(id){S.selCat=id;const c=catById(id),st=S.cats[id],cost=120+s
   <div style="color:#ffe9bd;font-weight:900;font-size:32px;margin-bottom:10px">🔥 战力 ${teamPower()}</div>
   <div style="display:flex;gap:18px;justify-content:center;margin-bottom:12px">
    ${btn('🐾 属性','btn-secondary',"toast('属性面板')")}${btn('技能','btn-secondary',"toast('大招：${c.ult}')")}${btn('装备','btn-secondary','showEquip()')}</div>
-  ${btn('🐾 升级 🐟'+cost,'btn-primary','upgradeCat()')}
+  <div style="color:#ffe9bd;font-weight:800;font-size:25px;margin-bottom:10px">上阵打关自动涨经验 · 经验书库存 ${S.expBooks||0} 本（每本+50经验）</div>
+  <div style="display:flex;gap:18px;justify-content:center">
+   ${btn('📖 用1本经验书','btn-secondary','useExpBook(1)')}
+   ${btn('📖 用10本','btn-primary','useExpBook(10)')}
+  </div>
  </div>`)}
-function upgradeCat(){const st=S.cats[S.selCat],cost=120+st.lv*22;
- if(S.fish<cost){toast('鱼干不足，通关关卡获得');return}
- S.fish-=cost;st.lv++;trackStat('upgrades');save();SFX.level();showDetail(S.selCat);toast('升级成功 Lv.'+st.lv)}
+function useExpBook(n){const st=S.cats[S.selCat];
+ if(!st.owned){toast('还没招募到这只猫');return}
+ if(st.lv>=catLvCap(S.selCat)){toast('已达等级上限，升星/推进关卡解锁更高上限');return}
+ const use=Math.min(n,S.expBooks||0);
+ if(use<=0){toast('经验书不足，打关卡/签到/任务可获得');return}
+ S.expBooks-=use;const ups=gainCatExp(S.selCat,use*50);save();SFX.level();showDetail(S.selCat);
+ toast(ups?`🎉 ${catById(S.selCat).name} 升级到 Lv.${st.lv}！`:`经验 +${use*50}（${st.exp}/${expNeedLv(st.lv)}）`)}
+function upgradeCat(){useExpBook(1)}
 /* ---------- 装备 ---------- */
 function showEquip(){const id=S.selCat,c=catById(id);
  const pos={collar:[26,400],claw:[26,522],vest:[26,644],goggles:[606,400],boots:[606,522],tail:[606,644]};

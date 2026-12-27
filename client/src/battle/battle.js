@@ -249,8 +249,11 @@ function endBattle(win){if(B.over)return;B.over=true;cancelAnimationFrame(B.raf)
   drop=mkEquip(SLOTS[ri(0,5)].id,Math.random()<.25?up:q,1+lv*2);S.bag.push(drop)}
  S.fish+=rewards.fish;S.coin+=rewards.coin;S.ticket+=rewards.ticket;S.gem+=rewards.gem;
  if(win){S.wins++;S.stars[lv]=Math.max(S.stars[lv]||0,tier);S.progress=Math.max(S.progress,Math.min(10,lv+1));S.selLevel=Math.min(10,lv+1)}
- trackStat('battles');trackStat('kills',B.kills);save();win?SFX.win():SFX.lose();
- B.ui.showResult({win,tier,rewards,drop,kills:B.kills,total:B.total,defRatio:ratio,level:B.level,time:B.t,choices:Object.values(B.stacks).reduce((a,b)=>a+b,0)});
+ trackStat('battles');trackStat('kills',B.kills);
+ const catExp=Math.round((40+lv*35)*(win?1:.6));
+ const ups=S.lineup.map(id=>({id,ups:gainCatExp(id,catExp)}));
+ const books=win?2+Math.ceil(lv/2):1;S.expBooks=(S.expBooks||0)+books;save();win?SFX.win():SFX.lose();
+ B.ui.showResult({win,tier,rewards,drop,kills:B.kills,total:B.total,defRatio:ratio,level:B.level,time:B.t,choices:Object.values(B.stacks).reduce((a,b)=>a+b,0),catExp,ups,books});
 }
 function draw(){
  const cv=$('#battleCanvas');if(!cv)return;const ctx=cv.getContext('2d');

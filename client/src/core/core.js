@@ -5,10 +5,10 @@ const catById=id=>CATS.find(c=>c.id===id);
 function defaultSave(fresh){return{
  // 新号开局：只有 1 只大橘 Lv.1、无装备无背包、基础资源；其余猫靠抽猫、装备靠关卡掉落
  fish:300,coin:800,ticket:1,gem:0,progress:1,stars:{},selLevel:1,
- cats:Object.fromEntries(CATS.map(c=>[c.id,{owned:c.id==='daju',lv:1,star:1,shard:0}])),
+ cats:Object.fromEntries(CATS.map(c=>[c.id,{owned:c.id==='daju',lv:1,exp:0,star:1,shard:0}])),
  lineup:['daju'],selCat:'daju',pity:0,sinceSSR:0,sound:true,
  equip:{},bag:[],uid:1,claimed:{},sign:{start:null,signed:[]},wins:0,ver:5,
- stats:{kills:0,battles:0,gacha:0,upgrades:0,equips:0,signs:0},daily:null,tasksClaimed:{},
+ stats:{kills:0,battles:0,gacha:0,upgrades:0,equips:0,signs:0},daily:null,tasksClaimed:{},expBooks:3,
 }}
 /* ============ 用户数据层（账号 + 每用户独立存档） ============
    接口抽象 SaveStore：本地实现 LocalStore（localStorage）与云端实现 CloudStore（预留）。
@@ -23,7 +23,7 @@ const LocalStore={
  write(db){try{localStorage.setItem(DB_KEY,JSON.stringify(db))}catch(e){}},
 };
 const CloudStore={ // 自建后端（server/server.js，部署在 Altare）：地址可配置，云端不可达降级本地
- baseUrl:(()=>{try{return localStorage.getItem('catvsrat-api')||''}catch(e){return ''}})(),
+ baseUrl:(()=>{try{return localStorage.getItem('catvsrat-api')||'https://catvsrat.go.altare.global'}catch(e){return 'https://catvsrat.go.altare.global'}})(),
  token:(()=>{try{return localStorage.getItem('catvsrat-token')||''}catch(e){return ''}})(),
  online:false,
  async req(path,body){const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),6000);
@@ -133,3 +133,16 @@ function trackStat(key,n=1){if(!S.stats)S.stats={kills:0,battles:0,gacha:0,upgra
  const today=new Date().toDateString();
  if(!S.daily||S.daily.date!==today)S.daily={date:today,prog:{},claimed:[]};
  S.daily.prog[key]=(S.daily.prog[key]||0)+n;save()}
+
+// 小猫等级：经验来源=上阵打关 + 经验书道具；上限随星级与章节解锁
+const expNeedLv=lv=>80+lv*40;                       // 升到下一级所需经验
+const catLvCap=id=>{const st=S.cats[id];            // 星级上限与章节上限取小
+ return Math.min(10+st.star*10,10+((S.progress||1)-1)*5)};
+function gainCatExp(id,amount){const st=S.cats[id];if(!st||!st.owned)return 0;
+ if(st.exp==null)st.exp=0;let ups=0;const cap=catLvCap(id);
+ if(st.lv>=cap){st.exp=Math.min(st.exp,expNeedLv(st.lv)-1);return 0}
+ st.exp+=amount;
+ while(st.lv<cap&&st.exp>=expNeedLv(st.lv)){st.exp-=expNeedLv(st.lv);st.lv++;ups++}
+ if(st.lv>=cap)st.exp=Math.min(st.exp,expNeedLv(st.lv)-1);
+ if(ups)trackStat('upgrades',ups);
+ return ups}
