@@ -5,10 +5,10 @@ const catById=id=>CATS.find(c=>c.id===id);
 function defaultSave(fresh){return{
  // 新号开局：只有 1 只大橘 Lv.1、无装备无背包、基础资源；其余猫靠抽猫、装备靠关卡掉落
  fish:300,coin:800,ticket:1,gem:0,progress:1,stars:{},selLevel:1,
- cats:Object.fromEntries(CATS.map(c=>[c.id,{owned:c.id==='daju',lv:1,exp:0,star:1,shard:0}])),
+ cats:Object.fromEntries(CATS.map(c=>[c.id,{owned:c.id==='daju',lv:1,exp:0,star:1,shard:0,dupe:0}])),frag:0,
  lineup:['daju'],selCat:'daju',pity:0,sinceSSR:0,sound:true,
- equip:{},bag:[],uid:1,claimed:{},sign:{start:null,signed:[]},wins:0,ver:5,
- stats:{kills:0,battles:0,gacha:0,upgrades:0,equips:0,signs:0},daily:null,tasksClaimed:{},expBooks:3,
+ equip:{},bag:[],uid:1,claimed:{},sign:{start:null,signed:[]},wins:0,ver:6,
+ stats:{kills:0,battles:0,gacha:0,upgrades:0,equips:0,signs:0,starups:0,decomposed:0},daily:null,tasksClaimed:{},expBooks:3,
 }}
 /* ============ 用户数据层（账号 + 每用户独立存档） ============
    接口抽象 SaveStore：本地实现 LocalStore（localStorage）与云端实现 CloudStore（预留）。
@@ -55,7 +55,7 @@ if(!DB.saves.guest){let old=null;try{old=JSON.parse(localStorage.getItem('catvsr
  DB.saves.guest=(old&&old.cats)?old:defaultSave(true);}
 let CUR={uid:DB.session&&DB.accounts[DB.session]?DB.session:'guest',
  name:DB.session&&DB.accounts[DB.session]?DB.session:'游客'};
-let S=DB.saves[CUR.uid]||defaultSave(true);
+let S=migrateSave(DB.saves[CUR.uid]||defaultSave(true));
 if(!S.cats)S=defaultSave(true);
 DB.saves[CUR.uid]=S;
 function save(){DB.saves[CUR.uid]=S;LocalStore.write(DB);
@@ -73,7 +73,7 @@ async function hashPw(pw,salt){
  return 'fnv'+(h1>>>0).toString(16)}
 function switchUser(uid){save();CUR={uid,name:uid==='guest'?'游客':uid};
  DB.session=uid==='guest'?null:uid;
- S=DB.saves[uid]||defaultSave(true);if(!S.cats)S=defaultSave(true);
+ S=migrateSave(DB.saves[uid]||defaultSave(true));if(!S.cats)S=defaultSave(true);
  DB.saves[uid]=S;save()}
 async function registerAccount(name,pw){
  name=(name||'').trim();
@@ -93,7 +93,7 @@ async function loginAccount(name,pw){
   try{const hash=await hashPw(pw||'',acc.salt);
    const r=await CloudStore.login(name,hash);CloudStore.setToken(r.token);
    const pulled=await CloudStore.pullSave();
-   if(pulled.data&&pulled.data.cats)DB.saves[name]=pulled.data;
+   if(pulled.data&&pulled.data.cats)DB.saves[name]=migrateSave(pulled.data);
    switchUser(name);return name}catch(e){if(e.status===401)throw new Error('密码错误');console.warn('云端不可达，降级本地登录',e.message)}}
  if(!acc)throw new Error('账号不存在，请先注册');
  if(await hashPw(pw||'',acc.salt)!==acc.hash)throw new Error('密码错误');
@@ -146,3 +146,48 @@ function gainCatExp(id,amount){const st=S.cats[id];if(!st||!st.owned)return 0;
  if(st.lv>=cap)st.exp=Math.min(st.exp,expNeedLv(st.lv)-1);
  if(ups)trackStat('upgrades',ups);
  return ups}
+
+/* ============ 升星 / 分解（用户反馈7） ============
+   重复猫不再自动转碎片自动升星：抽到重复 = 本体 dupe+1，玩家二选一：
+   A. 升星：消耗本体（或通用猫咪碎片 frag）提升星级，属性与等级上限提升；
+   B. 分解：本体分解为通用猫咪碎片 frag，可给任意猫升星或兑换经验书/抽猫券。
+   旧存档迁移：旧 shard（每重复+10）按 10=1本体折算，余数转 frag。 */
+const STAR_COST={1:{dupe:1,frag:20},2:{dupe:1,frag:30},3:{dupe:2,frag:50},4:{dupe:2,frag:80}}; // 当前星->下一星
+const DECOMPOSE_FRAG={R:10,SR:20,SSR:40};   // 分解1个重复本体得通用碎片
+const STAR_ATK_MUL=star=>1+(star-1)*.12;      // 与 catPower 一致
+function migrateSave(sv){if(!sv||!sv.cats)return sv;
+ if(sv.frag==null)sv.frag=0;
+ for(const c of CATS){const st=sv.cats[c.id]||(sv.cats[c.id]={owned:false,lv:1,exp:0,star:1,shard:0,dupe:0});
+  if(st.dupe==null){st.dupe=Math.floor((st.shard||0)/10);sv.frag+=(st.shard||0)%10;st.shard=0}
+  if(st.star==null)st.star=1;if(st.exp==null)st.exp=0}
+ if(!sv.stats)sv.stats={kills:0,battles:0,gacha:0,upgrades:0,equips:0,signs:0,starups:0,decomposed:0};
+ if(sv.stats.starups==null)sv.stats.starups=0;
+ if(sv.stats.decomposed==null)sv.stats.decomposed=0;
+ sv.ver=6;return sv}
+function catStatsAt(id,star,lv){const c=catById(id),st=S.cats[id];
+ star=star||st.star;lv=lv||st.lv;
+ return{atk:Math.round(c.atk*(1+(lv-1)*.055)*STAR_ATK_MUL(star)),
+  hp:Math.round(c.hp*(1+(lv-1)*.05)*STAR_ATK_MUL(star)),
+  cap:Math.min(10+star*10,10+((S.progress||1)-1)*5),starCap:10+star*10,
+  power:Math.round((c.atk*(1+(lv-1)*.055)*.5+c.hp*.02)*STAR_ATK_MUL(star))}}
+function starUpCat(id,pay){const st=S.cats[id];
+ if(!st.owned)return{err:'还没招募到这只猫'};
+ if(st.star>=5)return{err:'已满星（5星）'};
+ const cost=STAR_COST[st.star];
+ if(pay==='dupe'){if((st.dupe||0)<cost.dupe)return{err:`重复本体不足：需要 ${cost.dupe} 个，当前 ${st.dupe||0} 个（抽到重复猫获得）`};
+  st.dupe-=cost.dupe}
+ else{if((S.frag||0)<cost.frag)return{err:`猫咪碎片不足：需要 ${cost.frag}，当前 ${S.frag||0}（分解重复猫获得）`};
+  S.frag-=cost.frag}
+ st.star++;trackStat('starups');save();
+ return{ok:true,star:st.star}}
+function decomposeDupes(id,n){const st=S.cats[id],c=catById(id);
+ n=Math.min(n||1,st.dupe||0);
+ if(n<=0)return{err:'没有可分解的重复本体'};
+ st.dupe-=n;const gain=n*DECOMPOSE_FRAG[c.rarity];S.frag=(S.frag||0)+gain;
+ trackStat('decomposed',n);save();return{ok:true,n,gain}}
+function exchangeFrag(kind){ // 碎片兑换：经验书 / 抽猫券
+ const table={expBooks:{cost:10,gain:1,label:'经验书'},ticket:{cost:30,gain:1,label:'抽猫券'}};
+ const t=table[kind];if(!t)return{err:'未知兑换'};
+ if((S.frag||0)<t.cost)return{err:`猫咪碎片不足：需要 ${t.cost}，当前 ${S.frag||0}`};
+ S.frag-=t.cost;S[kind]=(S[kind]||0)+t.gain;save();
+ return{ok:true,msg:`${t.label} +${t.gain}`}}
