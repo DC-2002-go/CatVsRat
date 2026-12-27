@@ -21,8 +21,8 @@ body{background:#5d8f3e;font-family:"PingFang SC","Microsoft YaHei",sans-serif;o
 .btn-secondary{width:290px;height:76px;font-size:28px;color:#7a4a12;text-shadow:none}
 .panel9{border-style:solid;border-color:transparent;background-clip:padding-box}
 .backBtn{position:absolute;top:calc(var(--sat,0px) + 16px);left:16px;width:84px;height:84px;z-index:40}
-.backBtn img{width:100%;height:100%}
-.backBtn b{position:absolute;inset:0;display:grid;place-items:center;font-size:46px;color:#7a3a00}
+.backBtn>img{width:100%;height:100%;display:block}
+.backBtn b{position:absolute;inset:0;display:grid;place-items:center;line-height:0}
 .sideBtn{position:absolute;left:12px;width:104px;height:128px;z-index:25;cursor:pointer}
 .sideBtn img{width:100%;height:76%;object-fit:contain}
 .sideBtn label{position:absolute;bottom:2px;left:6px;right:6px;text-align:center;font-weight:900;color:#6b3d10;font-size:23px;cursor:pointer;background:rgba(255,243,214,.94);border:2px solid #a86a24;border-radius:12px;line-height:1.25}
