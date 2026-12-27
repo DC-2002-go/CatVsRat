@@ -20,14 +20,23 @@ const LocalStore={
  load(){try{return JSON.parse(localStorage.getItem(DB_KEY))||null}catch(e){return null}},
  write(db){try{localStorage.setItem(DB_KEY,JSON.stringify(db))}catch(e){}},
 };
-const CloudStore={ // 云端接口预留：配置 baseUrl 后启用，接口约定见 docs/账号与数据存储.md
- baseUrl:'',token:'',
- async req(path,body){const r=await fetch(this.baseUrl+path,{method:'POST',
-  headers:{'Content-Type':'application/json',...(this.token?{Authorization:'Bearer '+this.token}:{})},
-  body:JSON.stringify(body)});if(!r.ok)throw new Error('cloud '+r.status);return r.json()},
- register:(name,hash,salt)=>CloudStore.req('/api/register',{name,hash,salt}),
+const CloudStore={ // 自建后端（server/server.js，部署在 Altare）：地址可配置，云端不可达降级本地
+ baseUrl:(()=>{try{return localStorage.getItem('catvsrat-api')||''}catch(e){return ''}})(),
+ token:(()=>{try{return localStorage.getItem('catvsrat-token')||''}catch(e){return ''}})(),
+ online:false,
+ async req(path,body){const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),6000);
+  try{const r=await fetch(this.baseUrl+path,{method:'POST',signal:ctl.signal,
+   headers:{'Content-Type':'application/json',...(this.token?{Authorization:'Bearer '+this.token}:{})},
+   body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));
+   if(!r.ok)throw new Error(j.error||('cloud '+r.status));this.online=true;return j}
+  catch(e){this.online=false;throw e}finally{clearTimeout(tm)}},
+ setBase(u){this.baseUrl=(u||'').replace(/\/$/,'');
+  try{localStorage.setItem('catvsrat-api',this.baseUrl)}catch(e){}},
+ setToken(t){this.token=t||'';try{localStorage.setItem('catvsrat-token',this.token)}catch(e){}},
+ health:()=>CloudStore.req('/api/health',{}),
+ register:(name,hash)=>CloudStore.req('/api/register',{name,hash}),
  login:(name,hash)=>CloudStore.req('/api/login',{name,hash}),
- wxLogin:code=>CloudStore.req('/api/wx-login',{code}), // 小程序 wx.login code -> openid 绑定
+ wxLogin:code=>CloudStore.req('/api/wx-login',{code}),
  pullSave:()=>CloudStore.req('/api/save/pull',{}),
  pushSave:data=>CloudStore.req('/api/save/push',{data,ver:data.ver||4}),
 };
@@ -62,10 +71,17 @@ async function registerAccount(name,pw){
  const hash=await hashPw(pw,salt);
  DB.accounts[name]={salt,hash,created:Date.now(),openid:null};
  DB.saves[name]=defaultSave(true);
- if(CloudStore.baseUrl)await CloudStore.register(name,hash,salt).catch(()=>{});
+ if(CloudStore.baseUrl){try{const r=await CloudStore.register(name,hash);
+   CloudStore.setToken(r.token)}catch(e){console.warn('云端注册失败，降级本地',e.message)}}
  switchUser(name);return name}
 async function loginAccount(name,pw){
  name=(name||'').trim();const acc=DB.accounts[name];
+ if(CloudStore.baseUrl&&acc){ // 云端登录 + 拉存档（服务器为准），失败降级本地
+  try{const hash=await hashPw(pw||'',acc.salt);
+   const r=await CloudStore.login(name,hash);CloudStore.setToken(r.token);
+   const pulled=await CloudStore.pullSave();
+   if(pulled.data&&pulled.data.cats)DB.saves[name]=pulled.data;
+   switchUser(name);return name}catch(e){console.warn('云端登录失败，降级本地',e.message)}}
  if(!acc)throw new Error('账号不存在，请先注册');
  if(await hashPw(pw||'',acc.salt)!==acc.hash)throw new Error('密码错误');
  switchUser(name);return name}
