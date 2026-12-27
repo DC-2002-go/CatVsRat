@@ -7,7 +7,7 @@ function defaultSave(fresh){return{
  fish:300,coin:800,ticket:1,gem:0,progress:1,stars:{},selLevel:1,
  cats:Object.fromEntries(CATS.map(c=>[c.id,{owned:c.id==='daju',lv:1,exp:0,star:1,shard:0,dupe:0}])),frag:0,
  lineup:['daju'],selCat:'daju',pity:0,sinceSSR:0,sound:true,
- equip:{},bag:[],uid:1,claimed:{},sign:{start:null,signed:[]},wins:0,ver:6,
+ equip:{},catEquip:{},bag:[],items:{gift_small:1},uid:1,claimed:{},sign:{start:null,signed:[]},wins:0,ver:7,
  stats:{kills:0,battles:0,gacha:0,upgrades:0,equips:0,signs:0,starups:0,decomposed:0},daily:null,tasksClaimed:{},expBooks:3,
 }}
 /* ============ 用户数据层（账号 + 每用户独立存档） ============
@@ -101,11 +101,34 @@ async function loginAccount(name,pw){
 function logoutAccount(){if(CloudStore.baseUrl&&CloudStore.token)
   CloudStore.req('/api/logout',{}).catch(()=>{});
  CloudStore.setToken('');switchUser('guest')}
-function mkEquip(slot,q,lv){const base={collar:22,claw:38,vest:30,goggles:18,boots:16,tail:20}[slot];
- const m=QUALITY.find(x=>x.q===q).mul;return{uid:S.uid++,slot,q,lv,atk:Math.round(base*m*(0.7+lv*0.045)*0.45),crit:slot==='claw'||slot==='goggles'?Math.round(3*m):0}}
-function equipPower(){let p=0;for(const slot in S.equip){const it=S.bag.find(b=>b.uid===S.equip[slot]);if(it)p+=it.atk*1.1+it.crit*8}return p}
-function catPower(id){const c=catById(id),st=S.cats[id];return Math.round((c.atk*(1+(st.lv-1)*.055)*.5+c.hp*.02)*(1+(st.star-1)*.12))}
-function teamPower(){return Math.round( S.lineup.reduce((a,id)=>a+catPower(id),0)+equipPower())}
+function mkEquip(slot,q,lv,cls){const base={collar:22,claw:38,vest:30,goggles:18,boots:16,tail:20}[slot];
+ const m=QUALITY.find(x=>x.q===q).mul;
+ if(!cls){const r=Math.random();cls=r<.3?'any':['phys','mage','heal','tank','ctrl'][ri(0,4)]}
+ const it={uid:S.uid++,slot,q,lv,cls,atk:0,crit:0,hp:0,heal:0};
+ const atkBase=Math.round(base*m*(0.7+lv*0.045)*0.45);
+ if(cls==='phys'){it.atk=atkBase;it.crit=Math.round(3*m)}
+ else if(cls==='mage'){it.atk=Math.round(atkBase*1.25)}
+ else if(cls==='heal'){it.atk=Math.round(atkBase*.55);it.heal=Math.round(3*m*(0.7+lv*0.045))}
+ else if(cls==='tank'){it.atk=Math.round(atkBase*.6);it.hp=Math.round(90*m*(0.7+lv*0.045))}
+ else if(cls==='ctrl'){it.atk=Math.round(atkBase*.9);it.crit=Math.round(2*m)}
+ else{it.atk=atkBase;it.crit=slot==='claw'||slot==='goggles'?Math.round(3*m):0}
+ return it}
+const equipName=it=>(CLS[it.cls||'any'].name.replace('系','')+SLOTS.find(x=>x.id===it.slot).name);
+const fitMul=(catId,it)=>{const c=catById(catId);if(!it.cls||it.cls==='any')return 1;
+ return it.cls===c.cls?1.25:0.6};
+const fitLabel=(catId,it)=>{const f=fitMul(catId,it);
+ return f>1?'适配+25%':f<1?'不适配60%':'通用'};
+function catEquipOf(id){if(!S.catEquip)S.catEquip={};if(!S.catEquip[id])S.catEquip[id]={};return S.catEquip[id]}
+function equipOwner(uid){for(const cid in (S.catEquip||{}))
+ for(const slot in S.catEquip[cid])if(S.catEquip[cid][slot]===uid)return cid;return null}
+function equipStatsFor(id){const eq=catEquipOf(id),out={atk:0,crit:0,hp:0,heal:0,power:0};
+ for(const slot in eq){const it=S.bag.find(b=>b.uid===eq[slot]);if(!it)continue;const f=fitMul(id,it);
+  out.atk+=it.atk*f;out.crit+=(it.crit||0)*f;out.hp+=(it.hp||0)*f;out.heal+=(it.heal||0)*f}
+ out.power=Math.round(out.atk*1.1+out.crit*8+out.hp*.06+out.heal*2);return out}
+function equipPower(){return S.lineup.reduce((a,id)=>a+equipStatsFor(id).power,0)}
+function catPower(id){const c=catById(id),st=S.cats[id];
+ return Math.round((c.atk*(1+(st.lv-1)*.055)*.5+c.hp*.02)*(1+(st.star-1)*.12))+equipStatsFor(id).power}
+function teamPower(){return Math.round(S.lineup.reduce((a,id)=>a+catPower(id),0))}
 function activeBonds(){return BONDS.filter(b=>b.ids.every(id=>S.lineup.includes(id)))}
 // 音效：WebAudio 合成，无外部素材
 let AC=null;
@@ -163,7 +186,12 @@ function migrateSave(sv){if(!sv||!sv.cats)return sv;
  if(!sv.stats)sv.stats={kills:0,battles:0,gacha:0,upgrades:0,equips:0,signs:0,starups:0,decomposed:0};
  if(sv.stats.starups==null)sv.stats.starups=0;
  if(sv.stats.decomposed==null)sv.stats.decomposed=0;
- sv.ver=6;return sv}
+ if(!sv.catEquip){sv.catEquip={};
+  const owner=(sv.lineup&&sv.lineup[0])||'daju';
+  if(sv.equip&&Object.keys(sv.equip).length)sv.catEquip[owner]={...sv.equip}}
+ (sv.bag||[]).forEach(it=>{if(!it.cls)it.cls='any';if(it.hp==null)it.hp=0;if(it.heal==null)it.heal=0});
+ if(!sv.items)sv.items={gift_small:1};
+ sv.ver=7;return sv}
 function catStatsAt(id,star,lv){const c=catById(id),st=S.cats[id];
  star=star||st.star;lv=lv||st.lv;
  return{atk:Math.round(c.atk*(1+(lv-1)*.055)*STAR_ATK_MUL(star)),
@@ -191,3 +219,27 @@ function exchangeFrag(kind){ // 碎片兑换：经验书 / 抽猫券
  if((S.frag||0)<t.cost)return{err:`猫咪碎片不足：需要 ${t.cost}，当前 ${S.frag||0}`};
  S.frag-=t.cost;S[kind]=(S[kind]||0)+t.gain;save();
  return{ok:true,msg:`${t.label} +${t.gain}`}}
+
+/* ============ 每猫独立装备 / 背包道具（用户反馈8） ============ */
+function wearEquipTo(catId,uid){const it=S.bag.find(b=>b.uid===uid);if(!it)return{err:'装备不存在'};
+ const prevOwner=equipOwner(uid);
+ if(prevOwner&&prevOwner!==catId)delete catEquipOf(prevOwner)[it.slot]; // 从原猫身上卸下转移
+ catEquipOf(catId)[it.slot]=uid;trackStat('equips');save();
+ return{ok:true,from:prevOwner}}
+function unequipFrom(catId,slot){delete catEquipOf(catId)[slot];save();return{ok:true}}
+const equipScore=(catId,it)=>fitMul(catId,it)*(it.atk*1.1+(it.crit||0)*8+(it.hp||0)*.06+(it.heal||0)*2);
+function autoEquipCat(catId){ // 只穿未被其他猫占用的最适配装备，不抢别人的
+ const before=catPower(catId);
+ SLOTS.forEach(s=>{const best=[...S.bag].filter(b=>b.slot===s.id&&(!equipOwner(b.uid)||equipOwner(b.uid)===catId))
+   .sort((a,b)=>equipScore(catId,b)-equipScore(catId,a))[0];
+  if(best)catEquipOf(catId)[s.id]=best.uid});
+ trackStat('equips');save();return{before,after:catPower(catId)}}
+function sortBag(){const qo={red:0,gold:1,purple:2,blue:3,green:4,grey:5};
+ S.bag.sort((a,b)=>(qo[a.q]-qo[b.q])||(b.atk-a.atk));save()}
+function useItem(id){const def=ITEMS[id];
+ if(!def)return{err:'道具不存在'};
+ if(!(S.items&&S.items[id]>0))return{err:'背包里没有这个道具'};
+ S.items[id]--;const r=def.reward||{};
+ S.fish+=r.fish||0;S.coin+=r.coin||0;S.ticket+=r.ticket||0;S.gem+=r.gem||0;
+ S.expBooks=(S.expBooks||0)+(r.expBooks||0);save();
+ return{ok:true,reward:r}}

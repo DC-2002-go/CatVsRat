@@ -1,14 +1,14 @@
 // 数据表：猫 / 关卡 / 技能 / 装备 / 羁绊
 const A='assets/model/', U='assets/runtime/ui/';
 const CATS=[
- {id:'daju',name:'大橘',role:'重炮',rarity:'R',q:'blue',atk:328,hp:2560,spd:1.2,crit:15,elem:'fire',ult:'重炮齐射',desc:'溅射炮击，鼠群克星'},
- {id:'yeying',name:'夜影',role:'刺客',rarity:'SR',q:'purple',atk:356,hp:1980,spd:1.5,crit:28,elem:'bolt',ult:'暗影连弩',desc:'高暴击，专打精英鼠'},
- {id:'tuantuan',name:'团团',role:'治疗',rarity:'SR',q:'purple',atk:210,hp:2240,spd:1.1,crit:10,elem:'paw',ult:'星光治愈',desc:'修复防线，星光增益'},
- {id:'shandian',name:'闪电',role:'速射',rarity:'R',q:'blue',atk:246,hp:1860,spd:2.2,crit:18,elem:'bolt',ult:'疾风连射',desc:'双枪速射，攻速极快'},
- {id:'xueqiu',name:'雪球',role:'冰控',rarity:'SR',q:'purple',atk:264,hp:2050,spd:1.15,crit:12,elem:'ice',ult:'极寒新星',desc:'减速冻结，控场核心'},
- {id:'ahui',name:'阿灰',role:'坦克',rarity:'R',q:'blue',atk:198,hp:3400,spd:0.9,crit:8,elem:'paw',ult:'锅盖守护',desc:'防线减伤，坚不可摧'},
- {id:'huahua',name:'花花',role:'元素',rarity:'SSR',q:'gold',atk:402,hp:2180,spd:1.25,crit:20,elem:'fire',ult:'花火法球',desc:'元素爆发，范围伤害'},
- {id:'chuanzhang',name:'船长',role:'召唤',rarity:'SSR',q:'gold',atk:318,hp:2320,spd:1.6,crit:22,elem:'bolt',ult:'舰炮支援',desc:'双枪船长，火力支援'},
+ {id:'daju',name:'大橘',role:'重炮',cls:'phys',rarity:'R',q:'blue',atk:328,hp:2560,spd:1.2,crit:15,elem:'fire',ult:'重炮齐射',desc:'溅射炮击，鼠群克星'},
+ {id:'yeying',name:'夜影',role:'刺客',cls:'phys',rarity:'SR',q:'purple',atk:356,hp:1980,spd:1.5,crit:28,elem:'bolt',ult:'暗影连弩',desc:'高暴击，专打精英鼠'},
+ {id:'tuantuan',name:'团团',role:'治疗',cls:'heal',rarity:'SR',q:'purple',atk:210,hp:2240,spd:1.1,crit:10,elem:'paw',ult:'星光治愈',desc:'修复防线，星光增益'},
+ {id:'shandian',name:'闪电',role:'速射',cls:'phys',rarity:'R',q:'blue',atk:246,hp:1860,spd:2.2,crit:18,elem:'bolt',ult:'疾风连射',desc:'双枪速射，攻速极快'},
+ {id:'xueqiu',name:'雪球',role:'冰控',cls:'ctrl',rarity:'SR',q:'purple',atk:264,hp:2050,spd:1.15,crit:12,elem:'ice',ult:'极寒新星',desc:'减速冻结，控场核心'},
+ {id:'ahui',name:'阿灰',role:'坦克',cls:'tank',rarity:'R',q:'blue',atk:198,hp:3400,spd:0.9,crit:8,elem:'paw',ult:'锅盖守护',desc:'防线减伤，坚不可摧'},
+ {id:'huahua',name:'花花',role:'元素',cls:'mage',rarity:'SSR',q:'gold',atk:402,hp:2180,spd:1.25,crit:20,elem:'fire',ult:'花火法球',desc:'元素爆发，范围伤害'},
+ {id:'chuanzhang',name:'船长',role:'召唤',cls:'phys',rarity:'SSR',q:'gold',atk:318,hp:2320,spd:1.6,crit:22,elem:'bolt',ult:'舰炮支援',desc:'双枪船长，火力支援'},
 ];
 // 关卡难度随玩家成长提升：前期适配 1 猫，后期需 2-3 猫+等级+装备；5 小门槛 / 6 谷底 / 10 BOSS
 // rec=推荐战力 total=总怪数 dur=时长秒 hp=普通鼠基础血 dmg=鼠攻倍率 spd=鼠速倍率
@@ -59,4 +59,21 @@ const RATS={
  bomber:{img:'rat-bomber',hp:1.4,spd:58,dmg:260,exp:3,scale:96},
  elite:{img:'rat-elite',hp:14,spd:34,dmg:240,exp:16,scale:150},
  boss:{img:'rat-boss',hp:90,spd:22,dmg:520,exp:60,scale:230},
+};
+
+// 职业系别：物理/法师/治疗/坦克/控制，装备按系别适配（适配+25%，通用100%，不适配60%）
+const CLS={
+ phys:{name:'物理系',icon:'icon-elem-paw',color:'#f07f13'},
+ mage:{name:'法师系',icon:'icon-elem-fire',color:'#e83a3a'},
+ heal:{name:'治疗系',icon:'icon-res-heart',color:'#3d9b1f'},
+ tank:{name:'坦克系',icon:'icon-res-heart',color:'#2f80ed'},
+ ctrl:{name:'控制系',icon:'icon-elem-ice',color:'#5ac8ff'},
+ any:{name:'通用',icon:'icon-ui-star',color:'#a86a24'},
+};
+// 背包道具表：礼包在背包中使用开启（后续礼包/材料往这里加）
+const ITEMS={
+ gift_small:{name:'新手礼包',cat:'gift',icon:'items/item-gift-box.png',desc:'开启得鱼干300+经验书3',reward:{fish:300,expBooks:3}},
+ gift_fish:{name:'鱼干礼包',cat:'gift',icon:'items/item-gift-box.png',desc:'开启得鱼干800',reward:{fish:800}},
+ gift_ticket:{name:'招募礼包',cat:'gift',icon:'items/item-gacha-box.png',desc:'开启得抽猫券5',reward:{ticket:5}},
+ gift_mix:{name:'豪华礼包',cat:'gift',icon:'items/item-chest-red.png',desc:'开启得鱼干1000+金币1500+钻石10+经验书5',reward:{fish:1000,coin:1500,gem:10,expBooks:5}},
 };

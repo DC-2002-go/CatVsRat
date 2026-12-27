@@ -31,8 +31,10 @@ function startBattle(level,ui){
   cats:S.lineup.map((id,i)=>{const c=catById(id),st=S.cats[id];
    const xs=S.lineup.length===1?[375]:S.lineup.length===2?[260,490]:[150,375,600];
    return{id,c,x:xs[i],y:1112,cd:rnd(0,.4),ult:rnd(15,35),atkAnim:0,ultAnim:0,phase:rnd(0,6.28),
-    atk:c.atk*(1+(st.lv-1)*.055)*(.36+Math.min(ratio,1.7)*.24),spd:c.spd,crit:c.crit}}),
+    atk:(c.atk*(1+(st.lv-1)*.055)+equipStatsFor(id).atk*.9)*(.36+Math.min(ratio,1.7)*.24),
+    spd:c.spd,crit:c.crit+equipStatsFor(id).crit,healBonus:equipStatsFor(id).heal}}),
   bannerShown:{},shake:0,last:performance.now(),raf:0,freezeCd:20};
+ B.defMax+=Math.round(S.lineup.reduce((a,id)=>a+equipStatsFor(id).hp,0)*1.6);B.def=B.defMax;
  if(activeBonds().length)B.mods.atk*=1.08;
  ui.buildBattle(B);const initN=level.n<=2?6:12;for(let i=0;i<initN;i++){spawnRat();B.rats[i].y=96+i*36;B.rats[i].x=130+(i*97)%490}
  B.raf=requestAnimationFrame(loop);
@@ -178,7 +180,7 @@ function hitRat(r,b){
  if(slowLv>0){r.slow=clamp(.16*slowLv+(shot.slow||0),0,.68);r.slowT=1.8;
   if(B.mods.ice>=3&&Math.random()<.12){r.frozen=Math.max(r.frozen,1);iceBurst(r)}}
  if(shot.knock)r.knockV=Math.max(r.knockV,shot.knock*3.2);
- if(shot.heal&&B.def<B.defMax){const h=B.defMax*.0016*shot.heal*10;
+ if(shot.heal&&B.def<B.defMax){const h=B.defMax*.0016*shot.heal*10*(1+(b.cat.healBonus||0)*.04);
   B.def=clamp(B.def+h,0,B.defMax);
   B.parts.push({x:b.cat.x+rnd(-40,40),y:b.cat.y-70,vx:rnd(-16,16),vy:rnd(-90,-50),life:.7,color:'#7dff8a',r:5,grav:-60})}
  // 溅射（技能爆裂弹头 + 大橘/花花/船长固有）
@@ -252,8 +254,11 @@ function endBattle(win){if(B.over)return;B.over=true;cancelAnimationFrame(B.raf)
  trackStat('battles');trackStat('kills',B.kills);
  const catExp=Math.round((40+lv*35)*(win?1:.6));
  const ups=S.lineup.map(id=>({id,ups:gainCatExp(id,catExp)}));
- const books=win?2+Math.ceil(lv/2):1;S.expBooks=(S.expBooks||0)+books;save();win?SFX.win():SFX.lose();
- B.ui.showResult({win,tier,rewards,drop,kills:B.kills,total:B.total,defRatio:ratio,level:B.level,time:B.t,choices:Object.values(B.stacks).reduce((a,b)=>a+b,0),catExp,ups,books});
+ const books=win?2+Math.ceil(lv/2):1;S.expBooks=(S.expBooks||0)+books;
+ let gift=null;if(win&&tier===3){gift=lv>=8?'gift_mix':lv>=4?'gift_ticket':'gift_fish';
+  if(!S.items)S.items={};S.items[gift]=(S.items[gift]||0)+1}
+ save();win?SFX.win():SFX.lose();
+ B.ui.showResult({win,tier,rewards,drop,kills:B.kills,total:B.total,defRatio:ratio,level:B.level,time:B.t,choices:Object.values(B.stacks).reduce((a,b)=>a+b,0),catExp,ups,books,gift});
 }
 function draw(){
  const cv=$('#battleCanvas');if(!cv)return;const ctx=cv.getContext('2d');
