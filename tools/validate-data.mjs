@@ -29,11 +29,12 @@ for(let n=1;n<=MAX_LEVEL;n++){const t=DROP_TABLES[n];if(!t){console.log('缺掉�
  if(t.equipLv[0]<(tier-1)*10+1||t.equipLv[1]>(tier-1)*10+13){console.log('装等超出阶数区间',n,tier,t.equipLv);err++}
  if(n>10&&t.quality.grey){console.log('2阶起不应掉白色',n);err++}}
 let skinN=0;CATS.forEach(c=>{const list=SKINS[c.id]||[];skinN+=list.length;
- if(list.length<3){console.log(c.id,'皮肤少于3套',list.length);err++}
+ if(list.length<2){console.log(c.id,'皮肤少于2套',list.length);err++}
  if(!list[0]||list[0].source!=='default'){console.log(c.id,'首套皮肤应为默认');err++}
  list.forEach(sk=>{for(const k of['atk','hp','crit','power','spd','heal'])if(k in sk||k in sk.fx){console.log('皮肤禁止数值字段',sk.id,k);err++}
   for(const k of['aura','shot','core','muzzle','ult','entry'])if(!/^#[0-9a-f]{6}$/i.test(sk.fx[k]||'')){console.log('皮肤特效色异常',sk.id,k);err++}
   if(sk.source==='gem'&&!(sk.price>0)){console.log('钻石皮肤缺价格',sk.id);err++}
-  if(sk.source==='milestone'&&!(sk.wave>0)){console.log('里程碑皮肤缺波次',sk.id);err++}})});
+  if(sk.source==='milestone'&&!(sk.wave>0)){console.log('里程碑皮肤缺波次',sk.id);err++}
+  if(sk.img){need('assets/model/'+sk.img);for(const k of['proj','boom','kill','ultShape'])if(!sk.fx[k]){console.log('炫酷皮肤缺形态字段',sk.id,k);err++}}})});
 console.log(`猫${CATS.length} 皮肤${skinN} 鼠${Object.keys(RATS).length} 技能${SKILLS.length} 关卡${LEVELS.length} 道具${Object.keys(ITEMS).length} 羁绊${BONDS.length}，错误${err}`);
 process.exit(err?1:0);

@@ -45,6 +45,7 @@ const GEM_USES=[
  {icon:'icon-res-fish',name:'兑换鱼干 ×1000',cost:5,desc:'通用货币',act:"gemExchange('fish',1000,5)"},
  {icon:'icon-res-gem',name:'漏签补签',cost:5,desc:'在签到页点漏签日补签',act:"closeGemShop();showSign()"},
  {icon:'icon-elem-paw',name:'三选一刷新',cost:3,desc:'战斗中免费刷新用完后可用',act:"toast('战斗中选择强化时，免费刷新用完会出现钻石刷新')"},
+ {icon:'icon-elem-fire',name:'角色皮肤',cost:90,desc:'熔火灶神 / 森罗花灵 / 雷霆信使 / 百花天女',act:"closeGemShop();showSkins(S.selCat||S.lineup[0])"},
  {icon:'icon-res-heart',name:'复活继续',cost:10,desc:'防线失守时恢复50%耐久继续打，每局1次',act:"toast('防线失守时会自动弹出复活继续')"},
 ];
 function showGemShop(){
@@ -71,7 +72,7 @@ function gemExchange(key,amount,cost){
 function catCard(id,w,h,opts={}){const c=catById(id),st=S.cats[id];
  return `<div class="catcard q-${c.q} ${st.owned?'':'locked'} ${opts.sel?'selCard':''}" style="width:${w}px;height:${h}px" ${opts.onclick?`onclick="${opts.onclick}"`:''}>
   ${(st.dupe||0)>0&&opts.dupe!==false?`<span class="dupeBadge">本体×${st.dupe}</span>`:''}
-  ${img(A+'cats/cat-'+id+'.png','cat')}${img(U+'ui-quality-'+c.q+'.png','frame')}
+  ${img(A+(isPremiumSkin(equippedSkin(id))?equippedSkin(id).img:'cats/cat-'+id+'.png'),'cat')}${img(U+'ui-quality-'+c.q+'.png','frame')}
   ${opts.role?`<span class="role">${c.role}</span>`:''}${opts.check?'<span class="check">✓</span>':''}
   <span class="cardStars">${'★'.repeat(st.star||1)}</span><span class="rarityTag">${c.rarity}</span>
   ${img(A+'icons/icon-elem-paw.png','cardPaw')}
@@ -548,7 +549,7 @@ function showDetail(id){S.selCat=id;const c=catById(id),st=S.cats[id],cost=120+s
   <div class="title" style="font-size:60px">${c.name} <span style="font-size:30px;background:#2f80ed;border-radius:14px;padding:4px 18px;vertical-align:middle">${c.rarity} · ${c.role}</span></div>
  </div>
  <div style="position:absolute;left:8px;bottom:352px;width:380px;text-align:center">
-  ${img(A+'decor/decor-node-stump.png','','position:absolute;left:50%;bottom:-58px;transform:translateX(-50%);width:300px;z-index:-1')}${img(A+'portraits/portrait-'+id+'.png','','width:380px;height:506px;object-fit:contain;position:relative')}
+  ${img(A+'decor/decor-node-stump.png','','position:absolute;left:50%;bottom:-58px;transform:translateX(-50%);width:300px;z-index:-1')}${img(A+(isPremiumSkin(equippedSkin(id))?equippedSkin(id).img:'portraits/portrait-'+id+'.png'),'','width:420px;height:506px;object-fit:contain;position:relative;filter:drop-shadow(0 0 26px '+equippedSkin(id).fx.aura+')')}
   <div style="display:inline-block;background:rgba(107,61,16,.9);color:#ffe9bd;font-weight:900;font-size:27px;border-radius:16px;padding:4px 30px;margin-top:-16px">${c.name} <span style="background:#2f80ed;border-radius:10px;padding:1px 14px">Lv.${st.lv}</span></div>
  </div>
  <div class="creamPanel" style="position:absolute;right:26px;top:calc(252px + var(--extra,0px)*.1);width:356px;padding:26px 30px">
@@ -567,7 +568,7 @@ function showDetail(id){S.selCat=id;const c=catById(id),st=S.cats[id],cost=120+s
  <div class="woodPanel" style="bottom:14px;padding:18px 26px;text-align:center">
   <div style="color:#ffe9bd;font-weight:900;font-size:32px;margin-bottom:10px">🔥 战力 ${teamPower()}</div>
   <div style="display:flex;gap:18px;justify-content:center;margin-bottom:12px">
-   ${btn('🐾 属性','btn-secondary',"toast('属性面板')")}${btn('技能','btn-secondary',`toast('大招：${c.ult}')`)}${btn('装备','btn-secondary',`showWear('${id}')`)}</div>
+   ${btn('属性','btn-secondary',"toast('属性面板')",'style="width:150px"')}${btn('技能','btn-secondary',`toast('大招：${c.ult}')`,'style="width:150px"')}${btn('装备','btn-secondary',`showWear('${id}')`,'style="width:150px"')}${btn('✨ 皮肤','btn-primary',`showSkins('${id}')`,'style="width:170px"')}</div>
   <div style="color:#ffe9bd;font-weight:800;font-size:25px;margin-bottom:10px">经验书库存 ${S.expBooks||0} 本（每本+50经验）</div>
   <div style="display:flex;gap:18px;justify-content:center">
    ${btn('用1本经验书','btn-secondary','useExpBook(1)')}
@@ -729,7 +730,7 @@ function showLineup(){const bonds=activeBonds(),lv=LEVELS.find(l=>l.n===S.selLev
  <div style="position:relative;margin:14px 30px 0;height:calc(196px + var(--extra,0px)*.22);border-radius:24px;overflow:hidden;border:4px solid #8a4b12">
   ${img(A+'bg/bg-home-2x.webp','','width:100%;height:100%;object-fit:cover;object-position:bottom')}
   <div style="position:absolute;inset:0;z-index:6;display:flex;justify-content:space-around;align-items:flex-end;padding-bottom:18px">
-   ${S.lineup.map(id=>`<div style="text-align:center">${img(A+'cats/cat-'+id+'.png','','width:140px;height:140px;object-fit:contain;filter:drop-shadow(0 0 14px #ffd23e)')}
+   ${S.lineup.map(id=>`<div style="text-align:center">${img(A+(isPremiumSkin(equippedSkin(id))?equippedSkin(id).img:'cats/cat-'+id+'.png'),'','width:158px;height:158px;object-fit:contain;filter:drop-shadow(0 0 18px '+equippedSkin(id).fx.aura+')')}
     <div style="font-weight:900;color:#fff;text-shadow:2px 2px 0 #8a4b12;font-size:25px">${catById(id).name} · ${catById(id).role}</div></div>`).join('')}
   </div></div>
  <div class="creamPanel" style="margin:12px 30px 0;padding:12px 22px;font-weight:900;color:#6b3d10;font-size:26px;line-height:1.55">
@@ -761,6 +762,7 @@ function lineupActionBar(){const id=S.selCat,c=catById(id),st=S.cats[id];
   <div class="miniBtn" onclick="showDetail('${id}')">⬆ 升级</div>
   <div class="miniBtn gold ${canStar?'pulseBtn':''}" onclick="showStarUp('${id}')">⭐ 升星</div>
   <div class="miniBtn" onclick="showDecompose()">♻ 分解</div>
+  <div class="miniBtn gold" onclick="showSkins('${id}')">✨ 皮肤</div>
  </div>`}
 function showStarUp(id,justUp){S.selCat=id;const c=catById(id),st=S.cats[id];
  const cur=catStatsAt(id),next=st.star<5?catStatsAt(id,st.star+1):null,cost=st.star<5?STAR_COST[st.star]:null;
@@ -1097,6 +1099,7 @@ function showEndlessResult(r){
      单局奖励：${rewardText(r.rewards)}（每日封顶，超限10%）<br>
      上阵角色经验 +${r.catExp}${(r.ups||[]).filter(u=>u.ups).map(u=>' · '+catById(u.id).name+'升级Lv.'+S.cats[u.id].lv+'🎉').join('')}
      ${r.drops.length?'<br>装备掉落：'+r.drops.map(d=>`<span style="color:${Q_COLOR[d.q]}">${equipTierLabel(d)}${equipQualityLabel(d)}·${equipName(d)} Lv.${d.lv}</span>`).join('　'):''}
+     ${(r.skinsGot&&r.skinsGot.length)?'<br><span style="color:#d43a8a">✨ 皮肤解锁：'+r.skinsGot.join('、')+'</span>':''}
      ${r.milestones.length?'<br><span style="color:#2e8b1f">里程碑达成：'+r.milestones.map(m=>'第'+m.wave+'波 '+rewardText(m.reward)+(m.title?' + 称号「'+m.title+'」':'')).join('；')+'</span>':''}
     </div>
    </div>
@@ -1117,6 +1120,69 @@ function showEndlessResult(r){
  }
 }
 
+
+
+/* ---------- 皮肤页：预览演示（弹道+大招）先看后买 ---------- */
+let skinPreviewToken=0;
+function skinImgOf(id,sk){return A+(sk&&sk.img?sk.img:'cats/cat-'+id+'.png')}
+function showSkins(id,previewId){S.selCat=id;const c=catById(id),list=skinsOf(id);
+ const owned=ownedSkins(id),eq=equippedSkin(id).id;
+ const prev=list.find(x=>x.id===previewId)||list[1]||list[0];
+ screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}${resBar()}
+ <div class="backBtn" onclick="showDetail('${id}')">${img(U+'ui-btn-icon.png')}<b><svg viewBox="0 0 24 24" width="44" height="44"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#7a3a00" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></b></div>
+ <div style="position:relative;text-align:center;padding-top:78px"><div class="title" style="font-size:54px">皮肤 · ${c.name}</div></div>
+ <div style="position:relative;z-index:6;display:flex;justify-content:center;gap:10px;margin-top:12px">
+  ${CATS.map(x=>`<div style="text-align:center;cursor:pointer;opacity:${S.cats[x.id].owned?1:.45}" onclick="showSkins('${x.id}')">
+   ${img(A+(isPremiumSkin(equippedSkin(x.id))?equippedSkin(x.id).img:'avatars/avatar-'+x.id+'.png'),'','width:74px;height:74px;border-radius:50%;object-fit:cover;border:4px solid '+(x.id===id?'#ffd23e':'rgba(255,255,255,.7)')+';background:rgba(255,243,214,.8)')}
+   <div style="font-weight:900;font-size:20px;color:#fff;text-shadow:1px 1px 0 #8a4b12">${x.name}</div></div>`).join('')}
+ </div>
+ <div style="position:relative;height:calc(560px + var(--extra,0px)*.3);margin:6px 30px 0">
+  <canvas id="skinPreview" width="690" height="560" style="position:absolute;inset:0;width:100%;height:100%"></canvas>
+  ${img(skinImgOf(id,prev),'','position:absolute;left:50%;bottom:34px;transform:translateX(-50%);width:430px;height:430px;object-fit:contain;filter:drop-shadow(0 0 34px '+prev.fx.aura+')')}
+  <div style="position:absolute;left:50%;bottom:0;transform:translateX(-50%);background:rgba(60,30,5,.82);color:#ffe9bd;font-weight:900;font-size:27px;border-radius:16px;padding:4px 30px;white-space:nowrap">${prev.name} <span style="color:#ffd23e;font-size:23px">${prev.desc}</span></div>
+ </div>
+ <div style="position:relative;z-index:6;display:flex;gap:16px;margin:16px 30px 0">
+  ${list.map(sk=>{const has=owned.includes(sk.id),on=eq===sk.id;
+   const act=on?'穿戴中':has?'穿戴':sk.source==='gem'?sk.price+' 钻石兑换':'无尽 '+sk.wave+' 波解锁';
+   return `<div class="creamPanel" style="flex:1;padding:14px 12px;text-align:center;cursor:pointer;${prev.id===sk.id?'outline:5px solid #ffd23e;':''}" onclick="showSkins('${id}','${sk.id}')">
+    ${img(skinImgOf(id,sk),'','width:170px;height:170px;object-fit:contain;filter:drop-shadow(0 0 18px '+sk.fx.aura+')')}
+    <div style="font-weight:900;color:#6b3d10;font-size:29px">${sk.name}</div>
+    <div style="font-weight:800;color:#a86a24;font-size:22px;min-height:58px">${sk.desc}</div>
+    <div class="miniBtn ${on?'':'gold'}" style="display:block;text-align:center" onclick="event.stopPropagation();skinAction('${id}','${sk.id}')">${act}</div></div>`}).join('')}
+ </div>`);
+ startSkinPreview(prev);
+}
+function skinAction(id,skinId){const sk=skinById(id,skinId);
+ if(ownedSkins(id).includes(skinId)){const r=equipSkin(id,skinId);if(r.err){toast(r.err);return}
+  SFX.gacha();toast('已穿戴 '+sk.name);showSkins(id,skinId);return}
+ const r=buySkin(id,skinId);if(r.err){toast(r.err);return}
+ equipSkin(id,skinId);SFX.gacha();toast('✨ 获得并穿戴 '+sk.name);showSkins(id,skinId)}
+function startSkinPreview(sk){const cv=document.querySelector('#skinPreview');if(!cv)return;
+ const token=++skinPreviewToken,ctx=cv.getContext('2d');let t=0,last=performance.now();
+ const parts=[];
+ function frame(now){if(token!==skinPreviewToken||!document.body.contains(cv))return;
+  const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
+  ctx.clearRect(0,0,690,560);
+  // 脚下法阵光环（旋转虚线环）
+  ctx.save();ctx.translate(345,492);ctx.scale(1,.32);ctx.rotate(t*1.7);
+  ctx.strokeStyle=sk.fx.aura;ctx.lineWidth=7;ctx.setLineDash([22,14]);ctx.shadowColor=sk.fx.aura;ctx.shadowBlur=18;
+  ctx.beginPath();ctx.arc(0,0,168,0,7);ctx.stroke();ctx.setLineDash([]);ctx.restore();
+  // 弹道演示：每0.55s一发形态弹向上飞，顶部爆炸
+  if(Math.floor(t/.55)!==Math.floor((t-dt)/.55))
+   parts.push({x:345,y:250,vx:(Math.random()-.5)*160,vy:-520,life:.62,r:22,color:sk.fx.shot,shape:sk.fx.proj,boom:1});
+  // 大招演示：每2.8s全屏粒子雨
+  if(Math.floor(t/2.8)!==Math.floor((t-dt)/2.8)&&isPremiumSkin(sk))
+   for(let i=0;i<90;i++)parts.push({x:Math.random()*690,y:-20-Math.random()*160,vx:(Math.random()-.5)*90,vy:260+Math.random()*300,life:1.2,r:7+Math.random()*7,color:i%4?sk.fx.ult:sk.fx.core,shape:sk.fx.proj});
+  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=240*dt;p.life-=dt;
+   if(p.boom&&p.life<.18&&!p.boomed){p.boomed=1;
+    for(let i=0;i<16;i++){const aa=i/16*6.283;parts.push({x:p.x,y:p.y,vx:Math.cos(aa)*230,vy:Math.sin(aa)*230,life:.45,r:6,color:i%3?sk.fx.shot:sk.fx.core,shape:sk.fx.proj})}}}
+  for(let i=parts.length-1;i>=0;i--)if(parts[i].life<=0)parts.splice(i,1);
+  for(const p of parts){ctx.globalAlpha=Math.min(1,p.life*2.4);ctx.shadowColor=sk.fx.aura;ctx.shadowBlur=14;
+   if(p.shape&&typeof drawShapeParticle==='function')drawShapeParticle(ctx,p);
+   else{ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill()}}
+  ctx.globalAlpha=1;ctx.shadowBlur=0;
+  requestAnimationFrame(frame)}
+ requestAnimationFrame(frame)}
 
 // 启动：有登录会话直接进主界面，否则先登录页（可游客进入）
 if(DB.session&&DB.accounts[DB.session]){showHome();
