@@ -474,3 +474,23 @@ body{line-height:1.3}
 .shopBuy.free{background:linear-gradient(#8fd45a,#58b62e);border-color:#3d7a1f;color:#fff}
 .shopBuy.owned{background:linear-gradient(#d8c9a8,#bfae8c);border-color:#a08c64;color:#6b5636}
 .shopNote{font-weight:900;color:#fff;text-shadow:1px 1px 0 #8a4b12;font-size:22px;text-align:center;margin-top:18px;line-height:1.45}
+/* HUD：经验条上方 / 粮仓耐久开炮式底部绿条 / 技能小提示贴角色 */
+.expTop{position:absolute;top:calc(var(--sat,0px) + 66px);left:16px;right:16px;z-index:20;display:flex;align-items:center;gap:10px}
+.expLv{background:linear-gradient(#4db2ff,#1c6fd6);color:#fff;font-weight:900;font-size:21px;line-height:1;padding:5px 14px;border-radius:14px;border:2px solid rgba(255,255,255,.85);box-shadow:0 2px 6px rgba(0,40,90,.45);font-variant-numeric:tabular-nums}
+.expTrack{position:relative;flex:1;height:22px;background:rgba(20,35,55,.62);border:2px solid rgba(255,255,255,.55);border-radius:12px;overflow:hidden;box-shadow:inset 0 2px 5px rgba(0,0,0,.5)}
+.expFill{height:100%;width:0%;background:linear-gradient(#9fe3ff,#2f9df0);border-radius:10px;transition:width .25s;box-shadow:inset 0 6px 5px rgba(255,255,255,.5)}
+.expTxt{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:900;font-size:17px;line-height:1;text-shadow:0 1px 3px rgba(0,30,70,.9);font-variant-numeric:tabular-nums}
+.defBottom{position:absolute;left:20px;right:20px;bottom:calc(var(--sab,0px) + 16px);z-index:20}
+.defMeta{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:5px;padding:0 4px}
+.defName{color:#fff;font-weight:900;font-size:21px;line-height:1;text-shadow:0 2px 4px rgba(0,0,0,.75)}
+.defVal{color:#fff;font-weight:900;font-size:27px;line-height:1;text-shadow:0 2px 4px rgba(0,0,0,.8);font-variant-numeric:tabular-nums}
+.defTrack{height:30px;background:rgba(15,25,15,.72);border:3px solid #222;border-radius:7px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.45),inset 0 2px 6px rgba(0,0,0,.65)}
+.defFill{height:100%;width:100%;background:linear-gradient(#8dff57,#35c92e 55%,#1f9d22);transition:width .25s;box-shadow:inset 0 9px 7px rgba(255,255,255,.45),inset 0 -6px 7px rgba(0,80,0,.35)}
+.ultBtn.ultMini{width:58px;height:58px;z-index:23}
+.ultBtn.ultMini .ring{border-width:3px;background:conic-gradient(var(--rc,#ffd23e) calc(var(--p)*1%),rgba(40,25,8,.62) 0)}
+.ultBtn.ultMini img{inset:5px;width:calc(100% - 10px);height:calc(100% - 10px)}
+.ultBtn.ultMini .ultPct{font-size:18px;font-weight:900}
+.ultBtn.ultMini b{display:none;bottom:auto;top:-30px;font-size:19px;padding:2px 12px;border-radius:12px;background:linear-gradient(#ffd23e,#f5a623);color:#6b3d10}
+.ultBtn.ultMini.ready b{display:grid}
+.ultBtn.ultMini.ready{animation:ultPulse .5s ease-in-out infinite alternate;filter:drop-shadow(0 0 14px rgba(255,210,62,.95))}
+.ultBtn.ultMini.ready .ring{box-shadow:0 0 20px rgba(255,210,62,.95),inset 0 0 10px rgba(255,240,180,.8)}

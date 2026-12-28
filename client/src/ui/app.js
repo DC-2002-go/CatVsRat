@@ -439,13 +439,14 @@ const BattleUI={
     <div class="iconRound" onclick="toggleSpeed()">${img(U+'ui-btn-icon.png')}<b id="speedTxt">×1</b></div>
     <div class="iconRound" onclick="pauseBattle()">${img(U+'ui-btn-icon.png')}<b>❚❚</b></div></div>
    <div id="bannerBox"></div>
-   <div style="position:absolute;left:24px;right:24px;bottom:304px;z-index:20">
-    <div class="barWrap" style="height:44px">${img(A+'decor/decor-shield-paw.png','','position:absolute;left:-14px;top:-12px;width:64px;height:64px;z-index:3;filter:drop-shadow(0 0 10px rgba(120,230,90,.7))')}${img(U+'ui-bar-hp.png','frame')}<div class="fill" id="defFill" style="background:linear-gradient(#9dff6a,#3d9b1f);width:100%"></div><div class="txt" id="defTxt">粮仓耐久</div></div>
-    <div class="barWrap" style="height:32px;margin-top:6px">${img(U+'ui-bar-exp.png','frame')}<div class="fill" id="expFill" style="background:linear-gradient(#8ad8ff,#2f80ed);width:0%"></div><div class="txt" id="expTxt" style="font-size:20px">Lv.1</div></div>
+   <div class="expTop"><span class="expLv" id="expLv">Lv.1</span><div class="expTrack"><div class="expFill" id="expFill"></div><span class="expTxt" id="expTxt">经验 0%</span></div></div>
+   <div class="defBottom">
+    <div class="defMeta"><span class="defName">粮仓耐久</span><span class="defVal" id="defTxt">♥ 8500</span></div>
+    <div class="defTrack"><div class="defFill" id="defFill"></div></div>
    </div>
-   ${b.cats.map((c,i)=>`<div class="ultBtn" id="ult${i}" style="left:${c.x}px;top:${VIEW_H-122}px" onclick="castUlt(${i})">
-     <div class="ring" style="--rc:${{fire:'#ff8a2a',ice:'#5ac8ff',bolt:'#b45aff',paw:'#ffd23e'}[c.c.elem]||'#ffd23e'}"></div>${img(A+'avatars/avatar-'+c.id+'.png')}<span class="ultPct" id="ultPct${i}">0%</span><b>${c.c.name}·${c.c.role}</b></div>`).join('')}
-   <div id="tapHint" style="position:absolute;left:50%;transform:translateX(-50%);bottom:392px;z-index:19;background:rgba(90,45,5,.78);border:2px solid rgba(255,220,130,.9);border-radius:16px;padding:3px 22px;font-weight:900;color:#ffe9bd;font-size:23px;white-space:nowrap">👆 点击敌人集火 · 猫爪拍击就绪</div>
+   ${b.cats.map((c,i)=>`<div class="ultBtn ultMini" id="ult${i}" style="left:${c.x+66}px;top:${c.y-98}px" onclick="castUlt(${i})">
+     <div class="ring" style="--rc:${{fire:'#ff8a2a',ice:'#5ac8ff',bolt:'#b45aff',paw:'#ffd23e'}[c.c.elem]||'#ffd23e'}"></div>${img(A+'avatars/avatar-'+c.id+'.png')}<span class="ultPct" id="ultPct${i}">0%</span><b>${c.c.ult}!</b></div>`).join('')}
+   <div id="tapHint" style="position:absolute;left:50%;transform:translateX(-50%);bottom:440px;z-index:19;background:rgba(90,45,5,.78);border:2px solid rgba(255,220,130,.9);border-radius:16px;padding:3px 22px;font-weight:900;color:#ffe9bd;font-size:23px;white-space:nowrap">👆 点击敌人集火 · 猫爪拍击就绪</div>
    <div id="choiceBox"></div><div id="pauseBox"></div>`);
   const cv=$('#battleCanvas');
   cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect();
@@ -458,11 +459,11 @@ const BattleUI={
   }else{
   wf.style.width=(b.kills/b.total*100)+'%';$('#waveTxt').textContent=`已击退 ${b.kills}/${b.total}`;}
   $('#defFill').style.width=(b.def/b.defMax*100)+'%';
-  $('#defTxt').textContent=`粮仓耐久 ${Math.ceil(b.def)}/${b.defMax}`;
-  $('#expFill').style.width=(b.exp/b.expNeed*100)+'%';$('#expTxt').textContent='Lv.'+b.lv+' 经验 '+Math.floor(b.exp/b.expNeed*100)+'%';
+  $('#defTxt').textContent='♥ '+Math.ceil(b.def).toLocaleString();
+  $('#expFill').style.width=(b.exp/b.expNeed*100)+'%';$('#expLv').textContent='Lv.'+b.lv;$('#expTxt').textContent='经验 '+Math.floor(b.exp/b.expNeed*100)+'%';
   const th=$('#tapHint');if(th)th.textContent=b.focus&&b.focus.hp>0?'🎯 集火中：全队优先打标记鼠':b.pawCd>0?'👆 点击敌人集火 · 猫爪拍击冷却 '+Math.ceil(b.pawCd)+'秒':'👆 点击敌人集火 · 猫爪拍击就绪';
   b.cats.forEach((c,i)=>{const u=$('#ult'+i);if(!u)return;u.style.setProperty('--p',c.ult);
-   u.classList.toggle('ready',c.ult>=100);const up=$('#ultPct'+i);if(up)up.textContent=Math.floor(c.ult)+'%';u.querySelector('b').textContent=c.ult>=100?c.c.ult+'!':c.c.name+' '+Math.floor(c.ult)+'%'})},
+   u.classList.toggle('ready',c.ult>=100);const up=$('#ultPct'+i);if(up)up.textContent=c.ult>=100?'⚡':Math.floor(c.ult)+'%';u.querySelector('b').textContent=c.c.ult+'!'})},
  banner(txt){const box=$('#bannerBox');if(!box)return;
   box.innerHTML=`<div class="banner">${img(U+'ui-ribbon-banner.png')}<span>${txt}</span></div>`;
   setTimeout(()=>{if(box)box.innerHTML=''},1500)},

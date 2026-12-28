@@ -5,11 +5,11 @@
 const IMG={};
 function loadImg(key,src){return new Promise(r=>{const i=new Image();i.onload=()=>{IMG[key]=i;r()};i.onerror=()=>r();i.src=src})}
 async function preload(){const jobs=[];
- CATS.forEach(c=>{jobs.push(loadImg('cat-'+c.id,A+'cats/cat-'+c.id+'.png'));jobs.push(loadImg('skin-'+c.id,A+'skins/skin-'+c.id+'.png'))});
+ CATS.forEach(c=>{jobs.push(loadImg('cat-'+c.id,A+'cats/cat-'+c.id+'.png'));jobs.push(loadImg('skin-'+c.id,A+'skins/skin-'+c.id+'.png'));jobs.push(loadImg('cat-back-'+c.id,A+'cats-back/cat-back-'+c.id+'.png'));jobs.push(loadImg('skin-back-'+c.id,A+'skins-back/skin-back-'+c.id+'.png'))});
  Object.keys(RATS).forEach(k=>jobs.push(loadImg('rat-'+k,A+'rats/'+RATS[k].img+'.png')));
  ['fire','ice','bolt','poison'].forEach(e=>jobs.push(loadImg('icon-'+e,A+'icons/icon-elem-'+e+'.png')));
  jobs.push(loadImg('bg',A+'bg/bg-battle-2x.webp'));
- MAP_SEASONS.forEach(sn=>jobs.push(loadImg('bg-'+sn,A+'bg/bg-map-'+sn+'.webp')));
+ MAP_SEASONS.forEach(sn=>jobs.push(loadImg('bg-'+sn,A+'bg/bg-map-'+sn+'.webp')));['spring','autumn','winter','night','canyon','castle'].forEach(sn=>jobs.push(loadImg('gate-'+sn,A+'bg/bg-gate-'+sn+'.webp')));
  await Promise.all(jobs)}
 // 攻击形态/动作由猫配置派生（data/cats.js 的 shot/atkStyle），加新角色不改这里
 const CAT_SHOT=Object.fromEntries(CATS.map(c=>[c.id,c.shot]));
@@ -25,12 +25,12 @@ function drawGlow(ctx,x,y,r,color,alpha){ctx.save();ctx.globalCompositeOperation
  ctx.drawImage(glowSprite(color),x-r,y-r,r*2,r*2);ctx.restore()}
 let STATIC_LAYER=null,STATIC_KEY='';
 /* 怪物入口合理性：鼠从远处地面沿土路走出、由远到近透视放大，无鼠洞、不从天空凭空出现 */
-const spawnY=()=>Math.round(Math.min(452,Math.max(372,VIEW_H*.30)));
-const defY=()=>VIEW_H-299;
-const roadCX=prog=>402-27*prog; // 土路中心线：远处偏右，近处回中（与地图原路走向一致）
+const spawnY=()=>70; // 平直路面到顶，鼠从顶部走进来
+const defY=()=>Math.round(VIEW_H*.855); // 防线=底部薄城墙上沿，怪物区占约86%
+const roadCX=prog=>375; // 平直路面，中心线笔直
 function assignSpawn(r,rand){const rnd01=rand||Math.random;
- r.lane=(rnd01()*2-1)*238; // 车道偏移，远处收窄、近处拓宽
- r.x=roadCX(0)+r.lane*.30;r.y=spawnY()+(rnd01()-.5)*14;
+ r.lane=(rnd01()*2-1)*300; // 车道占满平直路面全宽
+ r.x=roadCX(0)+r.lane*.95;r.y=spawnY()+(rnd01()-.5)*14;
  r.emerge=.35;r.emergeMax=.35; // 远处淡入，避免凭空弹出
  return r}
 function drawWideRoad(g,season){ // 沿原土路柔和扩宽：多层羽化半透明带，保留地图原样式（已通过预览58）
@@ -60,9 +60,11 @@ function drawWideRoad(g,season){ // 沿原土路柔和扩宽：多层羽化半�
   for(let i=0;i<=20;i++){const prog=i/20,y=top+prog*(bot-top),hw=64+(196-64)*prog;
    const x=roadCX(prog)+off*hw;i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()});
 }
-function staticLayer(){const season=(B.level.n?MAPS[mapOf(B.level.n)-1].season:MAP_SEASONS[((B.level.chapter||1)-1)%4]),key=season+'|'+VIEW_H+'|'+(IMG['bg-'+season]?'1':'0');
+function staticLayer(){const season=(B.level.n?MAPS[mapOf(B.level.n)-1].season:MAP_SEASONS[((B.level.chapter||1)-1)%4]),key=season+'|'+(B.level.n?mapOf(B.level.n):0)+'|'+VIEW_H+'|'+(IMG['bg-'+season]?'1':'0');
  if(STATIC_LAYER&&STATIC_KEY===key)return STATIC_LAYER;
  const c=document.createElement('canvas');c.width=750;c.height=VIEW_H;const g=c.getContext('2d');
+ const gateKey=B.level.n?['spring','autumn','winter','night','canyon','castle'][mapOf(B.level.n)-1]:season;const gate=IMG['gate-'+gateKey];
+ if(gate){g.drawImage(gate,0,0,750,VIEW_H);STATIC_LAYER=c;STATIC_KEY=key;return c} // 平直路面+底部薄城墙整图
  const im=IMG['bg-'+season]||IMG.bg;
  if(im){const sc=Math.max(750/im.width,VIEW_H/im.height)*1.06,dw=im.width*sc,dh=im.height*sc;
   g.drawImage(im,(750-dw)/2,(VIEW_H-dh)/2-46,dw,dh)} // 背景上移压天空，地面占画面主体
@@ -100,8 +102,9 @@ function startBattle(level,ui,opts){
   rats:[],bullets:[],texts:[],parts:[],rings:[],zaps:[],flashes:[],booms:[],corpses:[],speed:1,paused:false,over:false,refresh:2,stacks:{},
   mods:{atk:1,spd:1,crit:0,critDmg:1.8,multi:0,pierce:0,splash:48,burn:0,ice:0,chain:0,poison:0,ultRate:1,expMul:1,eliteMul:1,freezeT:0},
   lineup:S.lineup.slice(),cats:S.lineup.map((id,i)=>{const c=catById(id),st=S.cats[id];
-   const xs=S.lineup.length===1?[375]:S.lineup.length===2?[260,490]:[150,375,600];
-   const skin=equippedSkin(id);return{id,c,skin,x:xs[i],y:VIEW_H-230,cd:rnd(0,.4),ult:rnd(38,58),atkAnim:0,ultAnim:0,phase:rnd(0,6.28),
+   const xs=S.lineup.length===1?[375]:S.lineup.length===2?[290,460]:[205,375,545]; // 站位收紧
+   const skin=equippedSkin(id);return{id,c,skin,x:xs[i],y:Math.round(VIEW_H*.905)-96, // 脚踏城墙平台，y=身体中心，脚底=VIEW_H*.905
+   cd:rnd(0,.4),ult:rnd(38,58),atkAnim:0,ultAnim:0,phase:rnd(0,6.28),
     atk:(c.atk*(1+(st.lv-1)*.055)+equipStatsFor(id).atk*.9)*(.36+Math.min(ratio,1.7)*.24),
     spd:c.spd,crit:c.crit+equipStatsFor(id).crit,healBonus:equipStatsFor(id).heal}}),
   bannerShown:{},quality:0,frameEma:16,hudT:0,shake:0,hitStop:0,skinFxCount:0,focus:null,focusT:0,pawCd:0,pawFx:null,last:performance.now(),raf:0,freezeCd:20};
@@ -127,7 +130,7 @@ function startBattle(level,ui,opts){
  else{const initN=level.n<=2?10:12;for(let i=0;i<initN;i++){spawnRat();const r=B.rats[i];
    // 初始鼠群只分布在远处路段（prog≤0.36），禁止一开局就贴到防线/角色脸上
    const prog=(i%5)/5*.30+Math.floor(i/5)*.06;r.y=spawnY()+18+prog*(defY()-spawnY()-190);
-   const pp=clamp((r.y-spawnY())/(defY()-spawnY()),0,1);r.x=roadCX(pp)+r.lane*(.30+.70*pp)+rnd(-16,16);r.emerge=0}}
+   const pp=clamp((r.y-spawnY())/(defY()-spawnY()),0,1);r.x=roadCX(pp)+r.lane*(.95+.05*pp)+rnd(-16,16);r.emerge=0}}
  B.raf=requestAnimationFrame(loop);
 }
 function spawnRat(){
@@ -234,7 +237,7 @@ function tick(dt){
   B.rats.forEach(r=>{r.frozen=Math.max(r.frozen,1.5);iceBurst(r)});B.ui.banner('极寒领域！');
   B.rings.push({x:375,y:520,r:60,life:.7,color:'140,220,255',grow:900})}}
  // 猫攻击：动作动画 + 差异化弹道
- for(const cat of B.cats){if(isPremiumSkin(cat.skin)&&Math.random()<dt*22)B.parts.push({x:cat.x+rnd(-78,78),y:cat.y+66,vx:rnd(-14,14),vy:rnd(-120,-55),life:rnd(.5,1),color:cat.skin.fx.aura,r:rnd(2.5,5.5),grav:-30,shape:cat.skin.fx.proj});
+ for(const cat of B.cats){if(isPremiumSkin(cat.skin)&&Math.random()<dt*22)B.parts.push({x:cat.x+rnd(-78,78),y:cat.y+96,vx:rnd(-14,14),vy:rnd(-120,-55),life:rnd(.5,1),color:cat.skin.fx.aura,r:rnd(2.5,5.5),grav:-30,shape:cat.skin.fx.proj});
   cat.cd-=dt;cat.ult=clamp(cat.ult+dt*2.6*B.mods.ultRate,0,100);
   if(cat.atkAnim>0)cat.atkAnim=Math.max(0,cat.atkAnim-dt*5.2);
   if(cat.ultAnim>0)cat.ultAnim=Math.max(0,cat.ultAnim-dt*2.2);
@@ -248,9 +251,9 @@ function tick(dt){
    const targets=sorted.slice(0,1+B.mods.multi);
    const shots=shot.shots||1;
    targets.forEach((t,ti)=>{for(let k=0;k<shots;k++)
-    B.bullets.push({x:cat.x+(k-(shots-1)/2)*34,y:cat.y-105,tgt:t,spd:shot.spd,cat,shot,
+    B.bullets.push({x:cat.x+(k-(shots-1)/2)*34,y:cat.y-62,tgt:t,spd:shot.spd,cat,shot,
      dmg:cat.atk*B.mods.atk*rnd(.9,1.1)/shots,pierce:B.mods.pierce+(shot.pierce||0),hit:new Set(),delay:k*.07,spin:rnd(0,6.28)})});
-   B.flashes.push({x:cat.x,y:cat.y-118,r:shot.size*2.6,life:.11,color:shot.muzzle});
+   B.flashes.push({x:cat.x,y:cat.y-70,r:shot.size*2.6,life:.11,color:shot.muzzle});
    SFX.shoot(cat.id);
   }
  }
@@ -290,14 +293,14 @@ function tick(dt){
   const vy=r.spd*slow*(.55+.45*emergeK);
   r.y+=vy*dt;
   const prog=clamp((r.y-spawnY())/Math.max(1,defY()-spawnY()),0,1);
-  const laneX=roadCX(prog)+(r.lane||0)*(.30+.70*prog); // 沿扩宽土路透视推进，远窄近宽
+  const laneX=roadCX(prog)+(r.lane||0)*(.95+.05*prog); // 平直路面推进，车道基本平行
   r.x+=(laneX-r.x)*Math.min(1,dt*2.4)+Math.sin(B.t*2.2+r.wob)*10*dt;
   if(r.knockV){r.y-=r.knockV*dt;r.knockV*=Math.pow(.02,dt);if(r.knockV<4)r.knockV=0}
   // 走动：步频随速度，冻结/减速时变慢
   r.phase+=dt*(4.2+vy*.055);
   if(Math.sin(r.phase)>0.96&&Math.random()<.5) // 落脚尘土
    B.parts.push({x:r.x+rnd(-22,22),y:r.y+10,vx:rnd(-30,30),vy:rnd(-16,6),life:rnd(.25,.45),color:'rgba(196,160,105,.8)',r:rnd(3,6),grav:30});
-  if(r.y>VIEW_H-299){r.hp=0;r.escaped=1;B.def-=r.d.dmg*B.level.dmg*B.lineup.reduce((a,id)=>a*((catById(id).passive||{}).defReduce||1),1);B.shake=8;SFX.hurt();
+  if(r.y>defY()){r.hp=0;r.escaped=1;B.def-=r.d.dmg*B.level.dmg*B.lineup.reduce((a,id)=>a*((catById(id).passive||{}).defReduce||1),1);B.shake=8;SFX.hurt();
    addText(r.x,1010,'-'+Math.round(r.d.dmg*B.level.dmg),'#ff5040',40);
    if(B.def<=0){B.def=0;if(B.endless&&B.endless.scored)endBattle(false);else if(!B.revived&&!B.reviveOffered){B.reviveOffered=true;B.paused=true;B.ui.showRevive(B)}else endBattle(false)}}
  }
@@ -436,7 +439,7 @@ function castUlt(i){const cat=B.cats[i];if(!cat||cat.ult<100||B.paused||B.over)r
   B.rats.forEach(r=>{r.knockV=Math.max(r.knockV,320);damage(r,cat.atk*1.6*B.mods.atk,'#ffe9a8')})}
  else if(cat.c.ultType==='volley'){
   [...B.rats].sort((a,b)=>b.y-a.y).slice(0,26).forEach((r,k)=>{
-   setTimeout(()=>{if(!B||B.over)return;zapFx(cat.x,cat.y-110,r.x,r.y-r.d.scale*.45);
+   setTimeout(()=>{if(!B||B.over)return;zapFx(cat.x,cat.y-64,r.x,r.y-r.d.scale*.45);
     damage(r,cat.atk*2.6*B.mods.atk,'#c98aff',false,true);burst(r.x,r.y-14,'#b45aff',7)},k*36)});
   B.shake=7}
  else{const mul=cat.c.ultMul||3.1;
@@ -543,7 +546,7 @@ function skinUltFx(cat){const fx=cat.skin.fx;B.skinFxCount++;B.hitStop=Math.max(
  for(let i=0;i<60*qMul();i++){const aa=i/(60*qMul())*6.283;B.parts.push({x:375+Math.cos(aa)*60,y:VIEW_H*.42+Math.sin(aa)*60,vx:Math.cos(aa)*rnd(240,520),vy:Math.sin(aa)*rnd(240,520),life:rnd(.6,1.1),color:i%3?fx.ult:fx.core,r:rnd(4,9),grav:0,shape:fx.proj})}
  B.rings.push({x:375,y:VIEW_H*.42,r:40,life:.8,color:hexRgb(fx.ult),grow:1100});
  B.rings.push({x:cat.x,y:cat.y-40,r:24,life:.7,color:hexRgb(fx.ult),grow:760});
- for(let i=0;i<40;i++)B.parts.push({x:cat.x+rnd(-60,60),y:cat.y+70,vx:rnd(-30,30),vy:rnd(-680,-340),life:rnd(.5,1),color:i%3?fx.ult:fx.core,r:rnd(3,8),grav:200,shape:fx.proj})}
+ for(let i=0;i<40;i++)B.parts.push({x:cat.x+rnd(-60,60),y:cat.y+96,vx:rnd(-30,30),vy:rnd(-680,-340),life:rnd(.5,1),color:i%3?fx.ult:fx.core,r:rnd(3,8),grav:200,shape:fx.proj})}
 function drawShapeParticle(ctx,p){const r=p.r;ctx.save();ctx.translate(p.x,p.y);ctx.rotate((p.x+p.y)*.02);ctx.fillStyle=p.color;
  const sh=p.shape;
  if(sh==='crescent'){ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();ctx.globalCompositeOperation='destination-out';ctx.beginPath();ctx.arc(r*.55,-r*.2,r*.8,0,7);ctx.fill()}
@@ -563,7 +566,7 @@ function draw(){
  const sorted=[...B.rats].sort((a,b)=>a.y-b.y);
  for(const r of sorted){const img=IMG['rat-'+r.type];
   const emergeK=r.emerge>0?1-r.emerge/(r.emergeMax||.55):1;
-  const s=r.d.scale*(.70+.62*clamp((r.y-spawnY())/Math.max(1,defY()-spawnY()),0,1)); // 透视放大（远小近大）
+  const s=r.d.scale*(.92+.20*clamp((r.y-spawnY())/Math.max(1,defY()-spawnY()),0,1)); // 平直路面弱透视
   // 走动动画：起伏 + 左右摇摆倾斜 + 挤压拉伸（冻结时静止）
   const walking=r.frozen<=0, ph=r.phase;
   const bob=walking?-Math.abs(Math.sin(ph))*s*.075:0;
@@ -642,8 +645,8 @@ function draw(){
     ctx.beginPath();ctx.arc(0,0,shot.size*.72,.4,2.4);ctx.stroke();ctx.beginPath();ctx.arc(0,0,shot.size*.72,3.6,5.6);ctx.stroke()}}
   ctx.restore()}
  // 猫：2D 攻击起手式（蓄力下蹲→前扑/后坐+倾斜旋转+伪3D缩放→回位），每名角色动作不同
- for(const cat of B.cats){const prem=isPremiumSkin(cat.skin),img=prem?IMG['skin-'+cat.id]:IMG['cat-'+cat.id],s=prem?272:252,st=ATK_STYLE[cat.id]||CATS[0].atkStyle;
-  const idle=Math.sin(B.t*2.6+cat.phase)*3.5;
+ for(const cat of B.cats){const prem=isPremiumSkin(cat.skin),img=(prem?IMG['skin-back-'+cat.id]:null)||IMG['cat-back-'+cat.id]||IMG['cat-'+cat.id],s=prem?192:176,st=ATK_STYLE[cat.id]||CATS[0].atkStyle;
+  const idle=0; // 脚踏实地不悬浮，无上下浮动
   const a=cat.atkAnim; // 1=刚出手 → 0=回位
   // 三段式：a>0.78 蓄力下蹲；0.78~0.35 出手前扑/后坐；<0.35 回位
   let dy=0,dx=0,rot=0,scX=1,scY=1;
@@ -661,23 +664,23 @@ function draw(){
   const cy=cat.y+idle+dy-ultJump;
   const sq=1+Math.sin(B.t*2.6+cat.phase)*.012;
   // 皮肤光环：脚下脉冲光圈（纯特效）
-  {const fx=cat.skin.fx,pr=82+Math.sin(B.t*4+cat.phase)*8;
-   ctx.save();ctx.translate(cat.x,cat.y+62);ctx.scale(1,.34);drawGlow(ctx,0,0,pr+34,fx.aura,.5);ctx.restore();
+  {const fx=cat.skin.fx,pr=46+Math.sin(B.t*4+cat.phase)*4;
+   ctx.save();ctx.translate(cat.x,cat.y+96);ctx.scale(1,.34);drawGlow(ctx,0,0,pr+34,fx.aura,.5);ctx.restore();
    ctx.strokeStyle=`rgba(${hexRgb(fx.aura)},.75)`;ctx.lineWidth=4;
-   ctx.beginPath();ctx.ellipse(cat.x,cat.y+62,pr,pr*.34,0,0,7);ctx.stroke();
-   if(isPremiumSkin(cat.skin)){ctx.save();ctx.translate(cat.x,cat.y+62);ctx.scale(1,.34);ctx.rotate(B.t*1.6+cat.phase);
+   ctx.beginPath();ctx.ellipse(cat.x,cat.y+96,pr,pr*.34,0,0,7);ctx.stroke();
+   if(isPremiumSkin(cat.skin)){ctx.save();ctx.translate(cat.x,cat.y+96);ctx.scale(1,.34);ctx.rotate(B.t*1.6+cat.phase);
     ctx.strokeStyle=`rgba(${hexRgb(fx.aura)},.95)`;ctx.lineWidth=5;ctx.setLineDash([16,11]);
     ctx.beginPath();ctx.arc(0,0,pr+16,0,7);ctx.stroke();ctx.setLineDash([]);
     ctx.fillStyle=fx.core;for(let i=0;i<8;i++){const aa=i/8*6.283;ctx.beginPath();ctx.arc(Math.cos(aa)*(pr+16),Math.sin(aa)*(pr+16),5,0,7);ctx.fill()}
     ctx.restore()}}
   ctx.fillStyle='rgba(60,35,0,.35)';ctx.beginPath();
-  ctx.ellipse(cat.x,cat.y+86,74*(1-ultJump*.003),17,0,0,7);ctx.fill(); // 阴影随跃起缩小
-  if(cat.ult>=100||u>0){const pr=(86+Math.sin(B.t*7)*7)*(u>0?1.5:1);
+  ctx.ellipse(cat.x,cat.y+98,46*(1-ultJump*.003),11,0,0,7);ctx.fill(); // 阴影随跃起缩小
+  if(cat.ult>=100||u>0){const pr=(50+Math.sin(B.t*7)*5)*(u>0?1.5:1);
    drawGlow(ctx,cat.x,cat.y,pr+40,'rgba(255,210,80,.65)',.8);
    ctx.strokeStyle='rgba(255,215,90,.9)';ctx.lineWidth=5;ctx.beginPath();ctx.arc(cat.x,cat.y,pr,0,7);ctx.stroke()}
-  ctx.save();ctx.translate(cat.x+dx,cy+70);ctx.rotate(rot+ultSpin);
+  ctx.save();ctx.translate(cat.x+dx,cy+96);ctx.rotate(rot*.6+ultSpin*.5);
   ctx.scale(scX*ultScale*(2-sq),scY*ultScale*sq);
-  if(img)ctx.drawImage(img,-s/2,-s/2-(prem?92:70),s,s)
+  if(img)ctx.drawImage(img,-s/2,-s*500/512,s,s) // 脚底锚点：切图脚在500/512处，踩城墙平台
   ctx.restore()}
  // 枪口闪光
  for(const f of B.flashes){const a=clamp(f.life*9,0,1);
