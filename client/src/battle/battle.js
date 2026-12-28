@@ -228,9 +228,8 @@ function endBattle(win){if(B.over)return;B.over=true;cancelAnimationFrame(B.raf)
  const mul=win?1:.7,lv=B.level.n;
  const rewards={fish:Math.round((260+lv*90)*mul),coin:Math.round((420+lv*130)*mul),
   ticket:win&&lv%2===0?2:1,gem:tier===3?3:tier===2?1:0};
- let drop=null;
- if(win){const q=lv>=10?'purple':lv>=5?'blue':'green',up=lv>=10?'gold':lv>=5?'purple':'blue';
-  drop=mkEquip(SLOTS[ri(0,5)].id,Math.random()<.25?up:q,1+lv*2);S.bag.push(drop)}
+ let drops=[],dropNotes=[];
+ if(win){const rd=rollDrops(lv);drops=rd.drops;dropNotes=rd.notes} // 装备掉落与关卡绑定：权重表+保底，见 data/drops.js
  S.fish+=rewards.fish;S.coin+=rewards.coin;S.ticket+=rewards.ticket;S.gem+=rewards.gem;
  const prevBest=S.stars[lv]||0;
  if(win){S.wins++;S.stars[lv]=Math.max(prevBest,tier);S.progress=Math.max(S.progress,Math.min(10,lv+1));S.selLevel=Math.min(10,lv+1)}
@@ -241,8 +240,11 @@ function endBattle(win){if(B.over)return;B.over=true;cancelAnimationFrame(B.raf)
  const books=win?2+Math.ceil(lv/2):1;S.expBooks=(S.expBooks||0)+books;
  let gift=null;if(win&&tier===3){gift=lv>=8?'gift_mix':lv>=4?'gift_ticket':'gift_fish';
   if(!S.items)S.items={};S.items[gift]=(S.items[gift]||0)+1}
+ let firstClear=null;
+ if(win&&!prevBest){firstClear=firstClearReward(lv);
+  S.fish+=firstClear.fish;S.coin+=firstClear.coin;S.ticket+=firstClear.ticket;S.gem+=firstClear.gem;S.expBooks+=firstClear.expBooks}
  save();win?SFX.win():SFX.lose();
- B.ui.showResult({win,tier,rewards,drop,kills:B.kills,total:B.total,defRatio:ratio,level:B.level,time:B.t,choices:Object.values(B.stacks).reduce((a,b)=>a+b,0),catExp,ups,books,gift,prevBest,bestStar,isNewBest:win&&tier>prevBest});
+ B.ui.showResult({win,tier,rewards,drop:drops[0]||null,drops,dropNotes,firstClear,kills:B.kills,total:B.total,defRatio:ratio,level:B.level,time:B.t,choices:Object.values(B.stacks).reduce((a,b)=>a+b,0),catExp,ups,books,gift,prevBest,bestStar,isNewBest:win&&tier>prevBest});
 }
 function draw(){
  const cv=$('#battleCanvas');if(!cv)return;const ctx=cv.getContext('2d');

@@ -7,8 +7,8 @@ function defaultSave(fresh){return{
  fish:300,coin:800,ticket:1,gem:0,progress:1,stars:{},selLevel:1,
  cats:Object.fromEntries(CATS.map(c=>[c.id,{owned:c.id==='daju',lv:1,exp:0,star:1,shard:0,dupe:0}])),frag:0,
  lineup:['daju'],selCat:'daju',pity:0,sinceSSR:0,sound:true,
- equip:{},catEquip:{},bag:[],items:{gift_small:1},uid:1,claimed:{},sign:{start:null,signed:[]},wins:0,ver:7,
- stats:{kills:0,battles:0,gacha:0,upgrades:0,equips:0,signs:0,starups:0,decomposed:0},daily:null,tasksClaimed:{},expBooks:3,
+ equip:{},catEquip:{},bag:[],items:{gift_small:1},uid:1,claimed:{},sign:{start:null,signed:[]},wins:0,ver:8,
+ stats:{kills:0,battles:0,gacha:0,upgrades:0,equips:0,signs:0,starups:0,decomposed:0},daily:null,tasksClaimed:{},expBooks:3,dropPity:{blue:0,purple:0,bossRed:0},
 }}
 /* ============ 用户数据层（账号 + 每用户独立存档） ============
    接口抽象 SaveStore：本地实现 LocalStore（localStorage）与云端实现 CloudStore（预留）。
@@ -109,10 +109,11 @@ async function loginAccount(name,pw){
 function logoutAccount(){if(CloudStore.baseUrl&&CloudStore.token)
   CloudStore.req('/api/logout',{}).catch(()=>{});
  CloudStore.setToken('');switchUser('guest')}
-function mkEquip(slot,q,lv,cls){const base={collar:22,claw:38,vest:30,goggles:18,boots:16,tail:20}[slot];
+function mkEquip(slot,q,lv,cls,opts){opts=opts||{};const base={collar:22,claw:38,vest:30,goggles:18,boots:16,tail:20}[slot];
  const m=QUALITY.find(x=>x.q===q).mul;
- if(!cls){const r=Math.random();cls=r<.3?'any':['phys','mage','heal','tank','ctrl'][ri(0,4)]}
+ if(!cls)cls=weightedPick(DROP_CLS_WEIGHTS);
  const it={uid:S.uid++,slot,q,lv,cls,atk:0,crit:0,hp:0,heal:0};
+ if(opts.special){it.special=opts.special;it.name='鼠王专属·'+SLOTS.find(x=>x.id===slot).name}
  const atkBase=Math.round(base*m*(0.7+lv*0.045)*0.45);
  if(cls==='phys'){it.atk=atkBase;it.crit=Math.round(3*m)}
  else if(cls==='mage'){it.atk=Math.round(atkBase*1.25)}
@@ -120,8 +121,37 @@ function mkEquip(slot,q,lv,cls){const base={collar:22,claw:38,vest:30,goggles:18
  else if(cls==='tank'){it.atk=Math.round(atkBase*.6);it.hp=Math.round(90*m*(0.7+lv*0.045))}
  else if(cls==='ctrl'){it.atk=Math.round(atkBase*.9);it.crit=Math.round(2*m)}
  else{it.atk=atkBase;it.crit=slot==='claw'||slot==='goggles'?Math.round(3*m):0}
+ if(opts.special){it.atk=Math.round(it.atk*1.35);it.crit=Math.round((it.crit||0)*1.35);it.hp=Math.round((it.hp||0)*1.35);it.heal=Math.round((it.heal||0)*1.35)}
  return it}
-const equipName=it=>(CLS[it.cls||'any'].name.replace('系','')+SLOTS.find(x=>x.id===it.slot).name);
+const equipName=it=>it.name||(CLS[it.cls||'any'].name.replace('系','')+SLOTS.find(x=>x.id===it.slot).name);
+/* 装备掉落：权重抽取（概率=权重/总权重），保底计数 S.dropPity，出货清零；表见 data/drops.js */
+function weightedPick(weights,rng){rng=rng||Math.random;let tot=0;for(const k in weights)tot+=weights[k];
+ let r=rng()*tot;for(const k in weights){r-=weights[k];if(r<0)return k}return Object.keys(weights).pop()}
+const Q_RANK={grey:0,green:1,blue:2,purple:3,gold:4,red:5};
+function dropTableOf(lv){return DROP_TABLES[Math.max(1,Math.min(10,lv))]}
+function rollDrops(lv,rng){rng=rng||Math.random;const t=dropTableOf(lv);
+ if(!S.dropPity)S.dropPity={blue:0,purple:0,bossRed:0};const pity=S.dropPity,notes=[];
+ let n=t.count+(rng()<t.extra?1:0);
+ const weights={...t.quality};
+ // BOSS专属软保底：第4次起red权重翻倍递增
+ if(lv>=10&&pity.bossRed>=DROP_PITY.bossRedSoft)weights.red=(weights.red||0)*Math.pow(2,pity.bossRed-DROP_PITY.bossRedSoft+1);
+ const pickQ=minRank=>{const w={};for(const q in weights)if(Q_RANK[q]>=minRank)w[q]=weights[q];
+  return Object.keys(w).length?weightedPick(w,rng):weightedPick(weights,rng)};
+ const drops=[];
+ for(let i=0;i<n;i++){let q;
+  if(lv>=10&&pity.bossRed>=DROP_PITY.bossRedHard-1&&i===0){q='red';notes.push('鼠王专属保底触发！')}
+  else if(t.quality.purple&&pity.purple>=DROP_PITY.purple&&i===0){q=pickQ(3);notes.push('史诗保底触发！')}
+  else if(t.quality.blue&&pity.blue>=DROP_PITY.blue&&i===0){q=pickQ(2);notes.push('稀有保底触发！')}
+  else q=weightedPick(weights,rng);
+  const slot=SLOTS[Math.floor(rng()*SLOTS.length)].id;
+  const elv=t.equipLv[0]+Math.floor(rng()*(t.equipLv[1]-t.equipLv[0]+1));
+  drops.push(mkEquip(slot,q,elv,null,q==='red'?{special:'boss'}:null))}
+ // 保底计数更新（按本次通关整体判定）
+ pity.blue=drops.some(d=>Q_RANK[d.q]>=2)?0:pity.blue+1;
+ pity.purple=drops.some(d=>Q_RANK[d.q]>=3)?0:pity.purple+1;
+ if(lv>=10)pity.bossRed=drops.some(d=>d.q==='red')?0:pity.bossRed+1;
+ drops.forEach(d=>S.bag.push(d));
+ return{drops,notes}}
 const fitMul=(catId,it)=>{const c=catById(catId);if(!it.cls||it.cls==='any')return 1;
  return it.cls===c.cls?1.25:0.6};
 const fitLabel=(catId,it)=>{const f=fitMul(catId,it);
@@ -203,7 +233,9 @@ function migrateSave(sv){if(!sv||!sv.cats)return sv;
  if(!sv.stars||typeof sv.stars!=='object')sv.stars={};
  for(let n=1;n<=10;n++){const v=Math.max(0,Math.min(3,sv.stars[n]|0));
   sv.stars[n]=v||(n<(sv.progress||1)?1:0);if(!sv.stars[n])delete sv.stars[n]}
- sv.ver=7;return sv}
+ if(!sv.dropPity||typeof sv.dropPity!=='object')sv.dropPity={blue:0,purple:0,bossRed:0};
+ ['blue','purple','bossRed'].forEach(k=>{if(!(sv.dropPity[k]>=0))sv.dropPity[k]=0});
+ sv.ver=8;return sv}
 function catStatsAt(id,star,lv){const c=catById(id),st=S.cats[id];
  star=star||st.star;lv=lv||st.lv;
  return{atk:Math.round(c.atk*(1+(lv-1)*.055)*STAR_ATK_MUL(star)),

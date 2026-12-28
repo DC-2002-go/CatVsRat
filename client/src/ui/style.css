@@ -11,7 +11,7 @@ body{background:#5d8f3e;font-family:"PingFang SC","Microsoft YaHei",sans-serif;o
 .respill .plus{margin-left:auto;width:34px;height:34px;border-radius:50%;background:#58b62e;color:#fff;display:grid;place-items:center;font-size:28px;line-height:1}
 .avatarTop{position:absolute;top:calc(var(--sat,0px) + 10px);left:14px;width:92px;height:92px;border-radius:50%;border:4px solid #f5a623;overflow:hidden;z-index:31;background:#ffe9bd;box-shadow:0 4px 0 rgba(90,45,5,.45)}
 .avatarTop img{width:100%;height:100%;object-fit:cover}
-.avatarTop span{position:absolute;bottom:0;left:0;right:0;background:rgba(107,61,16,.85);color:#ffe9a8;font-size:19px;font-weight:800;text-align:center}
+.avatarTop span{position:absolute;bottom:0;left:0;right:0;background:rgba(107,61,16,.85);color:#ffe9a8;font-size:21px;font-weight:800;text-align:center}
 .btn{margin:0 auto;position:relative;border:none;background:none;cursor:pointer;font-family:inherit;font-weight:900;color:#fff;
  text-shadow:2px 2px 0 rgba(122,58,0,.65);display:grid;place-items:center}
 .btn img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
@@ -72,11 +72,15 @@ body{background:#5d8f3e;font-family:"PingFang SC","Microsoft YaHei",sans-serif;o
 @keyframes ultPulse{from{filter:brightness(1)}to{filter:brightness(1.35) drop-shadow(0 0 16px #ffd23e)}}
 .skillCard{width:214px;height:430px;position:relative;cursor:pointer;animation:cardIn .4s cubic-bezier(.2,1.5,.4,1) backwards}
 .skillCard img.frame{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
-.skillCard .tag{position:absolute;top:-14px;left:-8px;background:#e83a2a;color:#fff;font-weight:900;font-size:24px;padding:4px 16px;border-radius:8px;transform:rotate(-7deg);z-index:3;border:2px solid #fff}
+.skillCard .tag{position:absolute;top:-14px;left:-8px;background:#e83a2a;color:#fff;font-weight:900;font-size:23px;padding:4px 15px;border-radius:8px;transform:rotate(-7deg);z-index:3;border:2px solid #fff}
 .skillCard .icon{position:absolute;top:44px;left:50%;transform:translateX(-50%);width:132px;height:132px;object-fit:contain}
-.skillCard h3{position:absolute;top:196px;left:0;right:0;text-align:center;font-size:36px;color:#6b3d10}
-.skillCard p{position:absolute;top:252px;left:18px;right:18px;text-align:center;font-size:24px;color:#8a5a24;line-height:1.45;font-weight:700}
-.skillCard .stack{position:absolute;bottom:50px;left:0;right:0;text-align:center;font-size:22px;color:#a86a24;font-weight:800}
+.skillCard h3{position:absolute;top:192px;left:6px;right:6px;text-align:center;font-size:33px;color:#6b3d10;white-space:nowrap}
+.skillCard p{position:absolute;top:244px;left:16px;right:16px;text-align:center;font-size:25px;color:#8a5a24;line-height:1.5;font-weight:700}
+.skillCard .stack{position:absolute;bottom:30px;left:50%;transform:translateX(-50%);white-space:nowrap;
+ display:flex;align-items:center;gap:5px;background:rgba(255,243,214,.95);border:2px solid #c98a3a;border-radius:16px;
+ padding:4px 11px;font-size:21px;max-width:202px;box-sizing:border-box;color:#8a4b12;font-weight:900;box-shadow:0 3px 0 rgba(90,45,5,.35)}
+.skillCard .stack .dot{width:14px;height:14px;border-radius:50%;border:3px solid #a86a24;background:transparent;flex:0 0 auto}
+.skillCard .stack .dot.on{background:radial-gradient(circle at 35% 30%,#ffe27a,#f07f13);border-color:#8a4b12;box-shadow:0 0 10px rgba(240,127,19,.8)}
 @keyframes cardIn{from{transform:translateY(90px) scale(.8);opacity:0}to{transform:none;opacity:1}}
 .rewardGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
 .rewardCell{position:relative;aspect-ratio:1}
@@ -86,8 +90,8 @@ body{background:#5d8f3e;font-family:"PingFang SC","Microsoft YaHei",sans-serif;o
 .bagCell{position:relative;width:112px;height:112px;cursor:pointer}
 .bagCell img.frame{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
 .bagCell img.it{position:absolute;inset:13%;width:74%;height:74%;object-fit:contain}
-.bagCell b{position:absolute;bottom:3px;left:8px;right:8px;text-align:center;font-size:19px;color:#6b3d10;font-weight:900;background:rgba(255,246,220,.88);border-radius:8px}
-.bagCell.equipped:after{content:'已穿';position:absolute;top:2px;right:2px;background:#58b62e;color:#fff;font-size:19px;font-weight:900;padding:1px 8px;border-radius:8px}
+.bagCell b{position:absolute;bottom:3px;left:8px;right:8px;text-align:center;font-size:21px;color:#6b3d10;font-weight:900;background:rgba(255,246,220,.88);border-radius:8px}
+.bagCell.equipped:after{content:'已穿';position:absolute;top:2px;right:2px;background:#58b62e;color:#fff;font-size:21px;font-weight:900;padding:1px 8px;border-radius:8px}
 .slotBox{position:absolute;width:118px;height:118px;cursor:pointer}
 .slotBox img.frame{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
 .slotBox img.it{position:absolute;inset:13%;width:74%;height:74%;object-fit:contain}
@@ -177,7 +181,7 @@ body{background:#5d8f3e;font-family:"PingFang SC","Microsoft YaHei",sans-serif;o
 .loginTab{flex:1;text-align:center;font-size:32px;font-weight:900;color:#a86a24;padding:14px 0;cursor:pointer;border-radius:16px 16px 0 0}
 .loginTab.on{color:#fff;background:linear-gradient(#f5b93a,#e8860f);text-shadow:1px 1px 0 #8a4b12;box-shadow:0 0 16px rgba(245,166,35,.55)}
 .accountPill{position:absolute;top:calc(var(--sat,0px) + 112px);left:10px;z-index:31;max-width:104px;text-align:center;
- background:rgba(107,61,16,.88);color:#ffe9a8;font-size:19px;font-weight:800;border-radius:12px;
+ background:rgba(107,61,16,.88);color:#ffe9a8;font-size:21px;font-weight:800;border-radius:12px;
  padding:3px 8px;border:2px solid #f5a623;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 /* 7日签到 */
 .signCell{background:linear-gradient(#fff8e6,#ffe9bd);border:3px solid #d8a24a;border-radius:18px;
@@ -200,7 +204,7 @@ body{background:#5d8f3e;font-family:"PingFang SC","Microsoft YaHei",sans-serif;o
 .taskBtn.todo{background:#efe0c2;color:#b98d55}
 /* 升星/分解（用户反馈7） */
 .catcard .dupeBadge{position:absolute;top:42px;left:6px;z-index:6;background:linear-gradient(#ffb84d,#f07f13);
- color:#fff;font-weight:900;font-size:19px;border:2px solid #fff;border-radius:12px;padding:1px 10px;
+ color:#fff;font-weight:900;font-size:21px;border:2px solid #fff;border-radius:12px;padding:1px 10px;
  box-shadow:0 3px 0 rgba(90,45,5,.45),0 0 12px rgba(255,160,40,.8)}
 .catcard.selCard{outline:5px solid #ffd23e;outline-offset:2px;box-shadow:0 0 26px rgba(255,210,62,.95),0 5px 0 rgba(60,35,0,.4)}
 .miniBtn{cursor:pointer;font-weight:900;font-size:24px;color:#7a4a12;white-space:nowrap;
@@ -224,7 +228,7 @@ body{background:#5d8f3e;font-family:"PingFang SC","Microsoft YaHei",sans-serif;o
 .slotBox.slotSel{outline:5px solid #ffd23e;outline-offset:2px;border-radius:18px;
  box-shadow:0 0 24px rgba(255,210,62,.95)}
 .slotBox .fitTag{position:absolute;top:-14px;right:-10px;z-index:6;color:#fff;font-weight:900;
- font-size:18px;border:2px solid #fff;border-radius:12px;padding:0 10px}
+ font-size:20px;border:2px solid #fff;border-radius:12px;padding:0 10px}
 
 /* 全屏自适应：高屏额外高度分布到中间元素，背景 cover 铺满无黑边
    关卡节点不用 margin 平移（会被 bob 动画覆盖错位），坐标在 showHome 按地图区比例映射 */
