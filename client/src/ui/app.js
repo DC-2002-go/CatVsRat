@@ -29,6 +29,11 @@ function resBar(){return `<div class="avatarTop" onclick="showAccount()">${img(A
  </div>`}
 function btn(label,cls,onclick,extra=''){return `<button class="btn ${cls}" onclick="${onclick}" ${extra}>${img(U+(cls.includes('primary')?'ui-btn-primary.png':'ui-btn-secondary.png'),'bg')}<span>${label}</span></button>`}
 function toast(msg){const t=el('div','toast',msg);stage.appendChild(t);setTimeout(()=>t.remove(),1900)}
+/* 资源奖励统一映射：禁止各页面自写小表（曾漏 expBooks 显示 undefined）；图标用素材图不用 emoji（部分系统显示方框） */
+const RES_META={fish:['鱼干','icon-res-fish'],coin:['金币','icon-res-coin'],ticket:['抽猫券','icon-res-ticket'],gem:['钻石','icon-res-gem'],expBooks:['经验书','icon-ui-star'],frag:['猫咪碎片','icon-elem-paw']};
+function rewardText(r,sign='+'){return Object.entries(r||{}).filter(([,v])=>v).map(([k,v])=>((RES_META[k]||[k])[0])+sign+v).join(' ')}
+function rewardIcons(r){return Object.entries(r||{}).filter(([,v])=>v).map(([k,v])=>{const m=RES_META[k]||[k,'icon-ui-star'];
+ return `<span class="rewItem">${img(A+'icons/'+m[1]+'.png')}${m[0]}x${v}</span>`}).join('')}
 function catCard(id,w,h,opts={}){const c=catById(id),st=S.cats[id];
  return `<div class="catcard q-${c.q} ${st.owned?'':'locked'} ${opts.sel?'selCard':''}" style="width:${w}px;height:${h}px" ${opts.onclick?`onclick="${opts.onclick}"`:''}>
   ${(st.dupe||0)>0&&opts.dupe!==false?`<span class="dupeBadge">本体×${st.dupe}</span>`:''}
@@ -104,26 +109,26 @@ function showTasks(tab){taskTab=tab||taskTab;const t=taskDefs(),list=t[taskTab];
  screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}${resBar()}
  <div class="backBtn" onclick="showHome()">${img(U+'ui-btn-icon.png')}<b><svg viewBox="0 0 24 24" width="44" height="44"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#7a3a00" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></b></div>
  <div style="position:relative;text-align:center;padding-top:86px">
-  ${img(A+'decor/decor-wheat.png','','position:absolute;left:150px;top:96px;width:80px;transform:scaleX(-1)')}
-  ${img(A+'decor/decor-wheat.png','','position:absolute;right:150px;top:96px;width:80px')}
+  ${img(A+'decor/decor-wheat.png','','position:absolute;left:20%;top:96px;width:80px;transform:scaleX(-1)')}
+  ${img(A+'decor/decor-wheat.png','','position:absolute;right:20%;top:96px;width:80px')}
   <div class="title" style="font-size:56px">任务</div>
-  <div style="display:inline-block;background:rgba(255,243,214,.94);border:3px solid #a86a24;border-radius:16px;padding:2px 28px;font-weight:900;color:#8a4b12;font-size:26px">
+  <div style="display:inline-block;max-width:92%;white-space:nowrap;background:rgba(255,243,214,.94);border:3px solid #a86a24;border-radius:16px;padding:2px 24px;font-weight:900;color:#8a4b12;font-size:25px">
    目标随关卡进度提升 · 当前第 1-${S.progress} 关</div>
  </div>
- <div style="display:flex;gap:14px;justify-content:center;margin-top:22px;position:relative;z-index:6">
+ <div style="display:flex;gap:12px;justify-content:center;margin:22px 30px 0;position:relative;z-index:6">
   ${tabs.map(([k,label])=>`<div class="taskTab ${taskTab===k?'on':''}" onclick="showTasks('${k}')">${label}</div>`).join('')}
  </div>
- <div class="creamPanel" style="margin:18px 30px 0;padding:16px 20px;max-height:calc(760px + var(--extra,0px)*.5);overflow-y:auto">
+ <div class="creamPanel" style="margin:18px 30px 0;padding:16px 20px;max-height:calc(760px + var(--extra,0px)*.5);overflow-y:auto;overflow-x:hidden;box-sizing:border-box">
   ${list.map(x=>{const claimed=taskTab==='daily'?dailyState().claimed.includes(x.id):(S.tasksClaimed||{})[x.id];
    const done=x.cur>=x.goal,pct=Math.min(100,x.cur/x.goal*100);
    return `<div class="taskRow ${done&&!claimed?'ready':''}">
     ${img(A+'icons/icon-ui-star.png','','width:62px;height:62px;object-fit:contain')}
-    <div style="flex:1">
-     <div style="font-weight:900;color:#6b3d10;font-size:26px">${x.name}</div>
+    <div style="flex:1;min-width:0">
+     <div style="font-weight:900;color:#6b3d10;font-size:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${x.name}</div>
      <div class="barWrap" style="height:30px;margin-top:6px">${img(U+'ui-bar-exp.png','frame')}
       <div class="fill" style="background:linear-gradient(#9dff6a,#3d9b1f);width:${pct}%"></div>
       <div class="txt" style="font-size:20px">${Math.min(x.cur,x.goal)}/${x.goal}</div></div>
-     <div style="font-weight:800;color:#a86a24;font-size:23px;margin-top:4px">奖励 ${Object.entries(x.reward).map(([k,v])=>({fish:'🐟鱼干',coin:'🪙金币',ticket:'🎟抽猫券',gem:'💎钻石'}[k]+'x'+v)).join(' ')}</div>
+     <div class="taskReward">奖励 ${rewardIcons(x.reward)}</div>
     </div>
     ${claimed?'<div class="taskBtn done">已领取</div>'
       :done?`<div class="taskBtn claim" onclick="claimTask('${x.id}')">领取</div>`
@@ -152,7 +157,7 @@ function signInfo(now=new Date()){
  return{day,signed:S.sign.signed,canSign:!S.sign.signed.includes(day),streak}}
 function canSignToday(){return signInfo().canSign}
 function grantReward(r){S.fish+=r.fish||0;S.coin+=r.coin||0;S.ticket+=r.ticket||0;S.gem+=r.gem||0;S.expBooks=(S.expBooks||0)+(r.expBooks||0);
- return Object.entries(r).map(([k,v])=>({fish:'鱼干',coin:'金币',ticket:'抽猫券',gem:'钻石',expBooks:'经验书'}[k]+'+'+v)).join(' ')}
+ return rewardText(r)}
 function doSignDay(day,makeup){
  const info=signInfo();
  if(!S.sign.start)S.sign.start=todayStr();
@@ -168,13 +173,13 @@ function showSign(justSigned){
  const info=signInfo();
  const cells=SIGN_REWARDS.map((r,i)=>{const d=i+1,done=info.signed.includes(d),
    today=d===info.day,missed=d<info.day&&!done,future=d>info.day;
-  const icons=Object.entries(r).map(([k,v])=>`<div>${img(A+'icons/'+(k==='expBooks'?'icon-ui-star':'icon-res-'+k)+'.png','','width:54px;height:54px;object-fit:contain')}<div style="font-weight:900;color:#6b3d10;font-size:22px">x${v}</div></div>`).join('');
+  const icons=Object.entries(r).map(([k,v])=>`<div>${img(A+'icons/'+((RES_META[k]||[])[1]||'icon-ui-star')+'.png','','width:54px;height:54px;object-fit:contain')}<div style="font-weight:900;color:#6b3d10;font-size:22px">x${v}</div></div>`).join('');
   return `<div class="signCell ${done?'done':today?'today':missed?'missed':''} ${justSigned===d?'pop':''}"
     style="${d===7?'grid-column:span 2':''}" ${missed?`onclick="doSignDay(${d},true)"`:''}>
    <div style="font-weight:900;font-size:24px;color:${today?'#d43a2a':'#8a4b12'}">第${d}天${d===7?' · 大奖':''}</div>
    <div style="display:flex;gap:6px;justify-content:center;align-items:center;min-height:84px">${icons}</div>
    <div style="font-weight:900;font-size:23px;color:${done?'#2e8b1f':missed?'#d48800':'#b98d55'}">
-    ${done?'✓ 已签':today?'今日可签':missed?'补签 5💎':'未到'}</div></div>`}).join('');
+    ${done?'✓ 已签':today?'今日可签':missed?'补签 5钻石':'未到'}</div></div>`}).join('');
  screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}${resBar()}
  <div class="backBtn" onclick="showHome()">${img(U+'ui-btn-icon.png')}<b><svg viewBox="0 0 24 24" width="44" height="44"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#7a3a00" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></b></div>
  <div style="position:relative;text-align:center;padding-top:86px">
@@ -359,8 +364,8 @@ function showDetail(id){S.selCat=id;const c=catById(id),st=S.cats[id],cost=120+s
    ${btn('🐾 属性','btn-secondary',"toast('属性面板')")}${btn('技能','btn-secondary',"toast('大招：${c.ult}')")}${btn('装备','btn-secondary',"showWear('${id}')")}</div>
   <div style="color:#ffe9bd;font-weight:800;font-size:25px;margin-bottom:10px">上阵打关自动涨经验 · 经验书库存 ${S.expBooks||0} 本（每本+50经验）</div>
   <div style="display:flex;gap:18px;justify-content:center">
-   ${btn('📖 用1本经验书','btn-secondary','useExpBook(1)')}
-   ${btn('📖 用10本','btn-primary','useExpBook(10)')}
+   ${btn('用1本经验书','btn-secondary','useExpBook(1)')}
+   ${btn('用10本','btn-primary','useExpBook(10)')}
   </div>
  </div>`)}
 function useExpBook(n){const st=S.cats[S.selCat];
@@ -441,7 +446,7 @@ function showBag(tab){bagTab=tab||bagTab;
 function doSortBag(){sortBag();SFX.click();showBag();toast('背包已整理：装备按品质排序')}
 function openGift(id){const r=useItem(id);
  if(r.err){toast(r.err);return}
- const msg=Object.entries(r.reward).map(([k,v])=>({fish:'鱼干',coin:'金币',ticket:'抽猫券',gem:'钻石',expBooks:'经验书'}[k]+'+'+v)).join(' ');
+ const msg=rewardText(r.reward);
  SFX.gacha();showBag();
  $('#giftBox').innerHTML=`<div class="modal"><div class="creamPanel" style="padding:40px 48px;width:600px;text-align:center">
   ${img(A+ITEMS[id].icon,'','width:190px;height:190px;object-fit:contain;filter:drop-shadow(0 0 30px rgba(255,210,62,.9))')}

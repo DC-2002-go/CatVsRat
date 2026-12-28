@@ -50,7 +50,7 @@ body{background:#5d8f3e;font-family:"PingFang SC","Microsoft YaHei",sans-serif;o
 .barWrap{position:relative;height:34px}
 .barWrap img.frame{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
 .barWrap .fill{position:absolute;z-index:2;left:4.5%;max-width:91%;top:22%;height:56%;border-radius:14px;transition:width .25s}
-.barWrap .txt{position:absolute;z-index:3;inset:0;display:grid;place-items:center;font-weight:900;color:#fff;font-size:23px;text-shadow:1px 1px 0 rgba(0,0,0,.6)}
+.barWrap .txt{position:absolute;z-index:3;inset:0;display:grid;place-items:center;line-height:1;font-weight:900;color:#fff;font-size:23px;text-shadow:0 2px 3px rgba(0,0,0,.75),1px 1px 0 rgba(0,0,0,.6);pointer-events:none}
 /* 战斗 */
 #battleCanvas{position:absolute;inset:0}
 .hudTop{position:absolute;top:calc(var(--sat,0px) + 12px);left:16px;right:16px;display:flex;align-items:center;gap:12px;z-index:20}
@@ -187,8 +187,8 @@ body{background:#5d8f3e;font-family:"PingFang SC","Microsoft YaHei",sans-serif;o
 @keyframes signPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
 @keyframes signPop{0%{transform:scale(.6) rotate(-4deg)}60%{transform:scale(1.18) rotate(2deg)}100%{transform:scale(1)}}
 /* 任务页 */
-.taskTab{font-weight:900;font-size:30px;color:#8a4b12;background:rgba(255,243,214,.92);
- border:3px solid #a86a24;border-radius:18px;padding:8px 34px;cursor:pointer;box-shadow:0 4px 0 rgba(120,70,10,.35)}
+.taskTab{flex:1;min-width:0;text-align:center;white-space:nowrap;font-weight:900;font-size:29px;color:#8a4b12;background:rgba(255,243,214,.92);
+ border:3px solid #a86a24;border-radius:18px;padding:8px 6px;cursor:pointer;box-shadow:0 4px 0 rgba(120,70,10,.35);box-sizing:border-box}
 .taskTab.on{background:linear-gradient(#ffd76a,#f5a623);color:#6b3d10;box-shadow:0 0 18px rgba(255,180,60,.8),0 4px 0 rgba(120,70,10,.35)}
 .taskRow{display:flex;gap:16px;align-items:center;padding:14px 6px;border-bottom:2px dashed rgba(168,106,36,.4)}
 .taskRow.ready{background:linear-gradient(90deg,rgba(255,215,106,.35),transparent);border-radius:14px;animation:signPulse 1.2s ease-in-out infinite}
@@ -239,3 +239,8 @@ body{background:#5d8f3e;font-family:"PingFang SC","Microsoft YaHei",sans-serif;o
  --fs-sub:23px;--fs-cap:20px;--fs-btn:36px;--fs-btn2:28px}
 .title{font-size:var(--fs-page)}
 .respill,.barWrap .txt,.statRow .v{font-variant-numeric:tabular-nums}
+
+/* 任务奖励：图标素材+文字，防 emoji 方框/undefined（2026-12-28 用户截图） */
+.taskReward{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;font-weight:800;color:#a86a24;font-size:23px;margin-top:6px;line-height:1.2}
+.rewItem{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.rewItem img{width:32px;height:32px;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(90,45,5,.35))}
