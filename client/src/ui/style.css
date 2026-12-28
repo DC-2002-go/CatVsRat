@@ -271,3 +271,21 @@ body{background:#5d8f3e;font-family:"PingFang SC","Microsoft YaHei",sans-serif;o
 .sideBtn label{left:8px;right:8px;bottom:0;color:#fff;font-size:22px;background:linear-gradient(#b97a3a,#8a5518);border:2px solid #6b3d10;border-radius:12px;text-shadow:1px 1px 0 rgba(90,45,5,.8);box-shadow:0 3px 0 rgba(60,35,0,.45),inset 0 2px 0 rgba(255,230,180,.6)}
 .node b{color:#fff8e6}
 .woodPanel{border-radius:30px}
+
+/* ===== 优化v3 对照效果图（节点土路/木盘节点/奶油面板/战斗大招钮分离） ===== */
+.node{width:118px;height:118px;z-index:13}
+.node.cur{width:140px;height:140px}
+.node.st-boss{width:132px;height:132px}
+.node.st-locked{width:100px;height:100px;opacity:.92}
+.node b{font-size:40px;padding-bottom:18px}
+.node .stars{top:-40px;font-size:28px;padding:2px 14px}
+.node .tag{bottom:-26px;font-size:23px;padding:3px 18px}
+.node.sel img{filter:drop-shadow(0 0 26px rgba(255,210,62,1)) drop-shadow(0 6px 4px rgba(60,35,0,.5))}
+.sideBtn{width:122px}
+.sideBtn img{height:88px;width:114px}
+.sideBtn label{font-size:23px;padding:2px 0}
+.woodPanel{background:linear-gradient(#fff6df,#ffe9bd 55%,#f7d894);border-color:#b97a2e;
+ box-shadow:inset 0 3px 0 #fff,inset 0 -6px 0 rgba(200,140,50,.35),0 8px 0 rgba(90,50,10,.35)}
+.ultBtn{width:104px;height:104px}
+.ultBtn b{bottom:-10px}
+.hudPill{border-radius:24px}

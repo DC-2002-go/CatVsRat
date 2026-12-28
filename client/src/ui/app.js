@@ -125,11 +125,21 @@ function showHome(){AudioSys.setScene('home');const lv=LEVELS.find(l=>l.n===S.se
  const starRow=st=>`<div class="stars" title="最佳通关 ${st} 星">${[1,2,3].map(i=>`<span class="${i<=st?'on':'off'}">★</span>`).join('')}</div>`;
  const nodes=LEVELS.filter(l=>l.chapter===viewChapter).map(l=>{const state=l.n<S.progress||S.stars[l.n]?'done':l.n===S.progress?'current':l.gate==='BOSS'?'boss':l.gate?'threshold':'locked';
   const st=Math.max(0,Math.min(3,S.stars[l.n]||0)); // 最佳通关星级（已通关才显示，未通关不显示）
-  return `<div class="node ${l.n===S.selLevel?'sel':''} ${state==='current'?'cur':''}" style="left:${Math.round(l.x+xOff)}px;top:${nodeY(l.y)}px" onclick="selLevel(${l.n})">
+  return `<div class="node st-${state} ${l.n===S.selLevel?'sel':''} ${state==='current'?'cur':''}" style="left:${Math.round(l.x+xOff)}px;top:${nodeY(l.y)}px" onclick="selLevel(${l.n})">
    ${st?starRow(st):''}
    ${img(U+'ui-node-'+state+'.png')}<b>${state==='locked'?'':l.stage}</b>
    ${l.gate?`<span class="tag">${l.gate==='BOSS'?'BOSS·'+(l.elite||'鼠王'):'精英·'+(l.elite||'精英鼠')}</span>`:l.n===S.selLevel?'<span class="tag" style="background:#58b62e">当前</span>':''}</div>`}).join('');
- screen(`${img(mapBg(viewChapter),'bgimg')}${resBar()}
+ const roadPts=LEVELS.filter(l=>l.chapter===viewChapter)
+  .map(l=>[Math.round(l.x+xOff),nodeY(l.y)]);
+ const roadPath=roadPts.map((pt,i)=>{if(!i)return 'M'+pt[0]+' '+pt[1];
+   const prev=roadPts[i-1],mx=Math.round((prev[0]+pt[0])/2),my=Math.round((prev[1]+pt[1])/2);
+   return 'Q'+prev[0]+' '+prev[1]+' '+mx+' '+my+(i===roadPts.length-1?' L'+pt[0]+' '+pt[1]:'')}).join(' ');
+ const roadSvg=`<svg style="position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none" viewBox="0 0 ${VIEW_W} ${VIEW_H}" preserveAspectRatio="none">
+  <path d="${roadPath}" fill="none" stroke="rgba(146,102,52,.9)" stroke-width="124" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${roadPath}" fill="none" stroke="#d9b47c" stroke-width="110" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${roadPath}" fill="none" stroke="rgba(255,240,205,.55)" stroke-width="10" stroke-dasharray="26 34" stroke-linecap="round"/>
+  ${roadPts.map(pt=>`<ellipse cx="${pt[0]}" cy="${pt[1]+34}" rx="58" ry="16" fill="rgba(120,78,35,.35)"/>`).join('')}</svg>`;
+ screen(`${img(mapBg(viewChapter),'bgimg')}${roadSvg}${resBar()}
   <div style="position:absolute;top:70px;left:0;right:0;text-align:center;z-index:15">
    ${img(A+'decor/decor-wheat.png','','position:absolute;left:118px;top:-6px;width:86px;transform:scaleX(-1)')}
    ${img(A+'decor/decor-wheat.png','','position:absolute;right:118px;top:-6px;width:86px')}
@@ -146,13 +156,13 @@ function showHome(){AudioSys.setScene('home');const lv=LEVELS.find(l=>l.n===S.se
   ${sideBtnHtml(530,A+'icons2/icon-bag.webp','背包','showBag()','','bag')}
   <div class="sideBtn" style="top:638px;height:108px" onclick="showEndless()">${img(A+'icons2/icon-chest.webp')}${endlessUnlocked()&&endlessScoredLeft()>0?'<span class="dot">!</span>':''}<label>${endlessUnlocked()?'无尽':'无尽🔒'}</label></div>
   <div class="iconRound" style="position:absolute;top:78px;right:16px;z-index:26;width:84px;height:84px" onclick="showSettings()">${img(A+'icons2/icon-settings.webp')}</div>
-  ${img(A+'decor/decor-signboard.png','','position:absolute;right:6px;top:352px;width:96px;z-index:1;opacity:.92')}${nodes}
+  ${nodes}
   <div class="woodPanel" style="bottom:14px;padding:40px 24px 16px">
    <div style="position:absolute;top:-26px;left:50%;transform:translateX(-50%);background:linear-gradient(#c97b2e,#9a5518);border:3px solid #6b3d10;border-radius:18px;color:#ffe9bd;font-weight:900;font-size:28px;padding:5px 34px;white-space:nowrap">🔥 战力 ${power} <span style="font-size:24px;color:${ok?'#a8ffb0':'#ffb0a0'}">/ 推荐 ${lv.rec} ${ok?'✓已达标':'差 '+(lv.rec-power)}</span></div>
    ${stuckGuideHtml(lv,true)}
    <div style="display:flex;gap:16px;justify-content:center">${S.lineup.map(id=>catCard(id,210,228,{onclick:`showDetail('${id}')`})).join('')}${Array.from({length:3-S.lineup.length},()=>`<div class="catcard locked" style="width:210px;height:228px;cursor:pointer" onclick="showGacha()">${img(U+'ui-quality-grey.png','frame')}<div style="position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#8a6a3a;font-weight:900"><span style="font-size:48px">＋</span><span style="font-size:25px">招募新角色</span><span style="font-size:21px">招募解锁上阵位</span></div></div>`).join('')}</div>
    <div style="display:flex;justify-content:center;margin-top:14px">${btn('🐾 开始战斗 »','btn-primary','enterBattle()')}</div>
-   <div style="text-align:center;color:#ffe0ae;font-weight:800;font-size:25px;margin-top:8px">第 ${lvLabel(lv.n)} 关 · ${lv.name}${lv.gate?' · '+(lv.gate==='BOSS'?'BOSS':'精英')+'关·'+(lv.elite||'')+'镇守，战力不足先回刷装备':''}${S.stars[lv.n]?' · 最佳 '+'★'.repeat(S.stars[lv.n])+'☆'.repeat(3-S.stars[lv.n]):' · 未通关'}　<span style="text-decoration:underline;cursor:pointer" onclick="showLevelIntro(${lv.n})">关卡简介</span>　<span style="text-decoration:underline;cursor:pointer" onclick="showLineup()">阵容搭配</span></div>
+   <div style="text-align:center;color:#8a5a20;font-weight:800;font-size:25px;margin-top:8px">第 ${lvLabel(lv.n)} 关 · ${lv.name}${lv.gate?' · '+(lv.gate==='BOSS'?'BOSS':'精英')+'关·'+(lv.elite||'')+'镇守，战力不足先回刷装备':''}${S.stars[lv.n]?' · 最佳 '+'★'.repeat(S.stars[lv.n])+'☆'.repeat(3-S.stars[lv.n]):' · 未通关'}　<span style="text-decoration:underline;cursor:pointer" onclick="showLevelIntro(${lv.n})">关卡简介</span>　<span style="text-decoration:underline;cursor:pointer" onclick="showLineup()">阵容搭配</span></div>
   </div>`);
 }
 
@@ -371,11 +381,11 @@ const BattleUI={
     <div class="iconRound" onclick="toggleSpeed()">${img(U+'ui-btn-icon.png')}<b id="speedTxt">×1</b></div>
     <div class="iconRound" onclick="pauseBattle()">${img(U+'ui-btn-icon.png')}<b>❚❚</b></div></div>
    <div id="bannerBox"></div>
-   <div style="position:absolute;left:24px;right:24px;bottom:292px;z-index:20">
+   <div style="position:absolute;left:24px;right:24px;bottom:304px;z-index:20">
     <div class="barWrap" style="height:44px">${img(A+'decor/decor-shield-paw.png','','position:absolute;left:-14px;top:-12px;width:64px;height:64px;z-index:3;filter:drop-shadow(0 0 10px rgba(120,230,90,.7))')}${img(U+'ui-bar-hp.png','frame')}<div class="fill" id="defFill" style="background:linear-gradient(#9dff6a,#3d9b1f);width:100%"></div><div class="txt" id="defTxt">粮仓耐久</div></div>
     <div class="barWrap" style="height:32px;margin-top:6px">${img(U+'ui-bar-exp.png','frame')}<div class="fill" id="expFill" style="background:linear-gradient(#8ad8ff,#2f80ed);width:0%"></div><div class="txt" id="expTxt" style="font-size:20px">Lv.1</div></div>
    </div>
-   ${b.cats.map((c,i)=>`<div class="ultBtn" id="ult${i}" style="left:${c.x}px;top:${VIEW_H-146}px" onclick="castUlt(${i})">
+   ${b.cats.map((c,i)=>`<div class="ultBtn" id="ult${i}" style="left:${c.x}px;top:${VIEW_H-122}px" onclick="castUlt(${i})">
      <div class="ring" style="--rc:${{fire:'#ff8a2a',ice:'#5ac8ff',bolt:'#b45aff',paw:'#ffd23e'}[c.c.elem]||'#ffd23e'}"></div>${img(A+'avatars/avatar-'+c.id+'.png')}<span class="ultPct" id="ultPct${i}">0%</span><b>${c.c.name}·${c.c.role}</b></div>`).join('')}
    <div id="tapHint" style="position:absolute;left:50%;transform:translateX(-50%);bottom:392px;z-index:19;background:rgba(90,45,5,.78);border:2px solid rgba(255,220,130,.9);border-radius:16px;padding:3px 22px;font-weight:900;color:#ffe9bd;font-size:23px;white-space:nowrap">👆 点击敌人集火 · 猫爪拍击就绪</div>
    <div id="choiceBox"></div><div id="pauseBox"></div>`);
