@@ -60,7 +60,7 @@ function drawWideRoad(g,season){ // 沿原土路柔和扩宽：多层羽化半�
   for(let i=0;i<=20;i++){const prog=i/20,y=top+prog*(bot-top),hw=64+(196-64)*prog;
    const x=roadCX(prog)+off*hw;i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()});
 }
-function staticLayer(){const season=MAP_SEASONS[((B.level.chapter||1)-1)%4],key=season+'|'+VIEW_H+'|'+(IMG['bg-'+season]?'1':'0');
+function staticLayer(){const season=(B.level.n?MAPS[mapOf(B.level.n)-1].season:MAP_SEASONS[((B.level.chapter||1)-1)%4]),key=season+'|'+VIEW_H+'|'+(IMG['bg-'+season]?'1':'0');
  if(STATIC_LAYER&&STATIC_KEY===key)return STATIC_LAYER;
  const c=document.createElement('canvas');c.width=750;c.height=VIEW_H;const g=c.getContext('2d');
  const im=IMG['bg-'+season]||IMG.bg;

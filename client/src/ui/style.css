@@ -413,3 +413,64 @@ body{line-height:1.3}
 .banner span{padding-bottom:6px;line-height:1.15}
 .sideBtn img{width:76px;height:60px;margin:0 auto}
 .sideBtn{height:94px}
+
+/* 地图系统+商城（2026-12-29 预览通过落地） */
+.worldSub{display:inline-block;margin-top:6px;background:rgba(90,45,5,.82);border:3px solid #a86a24;border-radius:22px;padding:4px 30px;font-weight:900;font-size:23px;color:#ffe9bd;line-height:1.3}
+.mapSwipe{position:absolute;top:238px;left:0;right:0;z-index:14;overflow:visible;touch-action:pan-y}
+.mapTrack{display:flex;transition:transform .35s ease}
+.mapCard{flex:0 0 auto;background:linear-gradient(#fff8e6,#ffeec9);border:5px solid #c97b2e;border-radius:30px;overflow:hidden;box-shadow:0 14px 30px rgba(60,35,0,.45)}
+.mapCard.locked .mapCardImg>img{filter:grayscale(.75) brightness(.75)}
+.mapCardImg{position:relative;height:calc(400px + var(--extra,0px)*.35)}
+.mapCardImg>img{width:100%;height:100%;object-fit:cover;display:block}
+.mapRange{position:absolute;left:18px;bottom:16px;background:rgba(60,30,5,.85);color:#ffe9bd;font-weight:900;font-size:24px;padding:3px 20px;border-radius:16px;line-height:1.3}
+.mapLock{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);background:rgba(60,30,5,.88);color:#ffe9bd;font-weight:900;font-size:26px;padding:8px 28px;border-radius:20px;white-space:nowrap}
+.mapArrow{position:absolute;top:50%;transform:translateY(-50%);width:52px;height:52px;border-radius:50%;background:rgba(255,243,214,.94);border:3px solid #a86a24;color:#7a3a00;font-size:38px;font-weight:900;display:grid;place-items:center;line-height:1;cursor:pointer;z-index:3}
+.mapArrow.left{left:14px}.mapArrow.right{right:14px}
+.mapCardBody{padding:18px 28px 22px}
+.mapCardName{font-size:42px;font-weight:900;color:#6b3d10;line-height:1.2;display:flex;align-items:center;gap:14px}
+.mapState{background:linear-gradient(#ffd76a,#f5a623);color:#7a3a00;font-size:22px;padding:2px 18px;border-radius:16px;line-height:1.35}
+.mapState.grey{background:#c9b18a;color:#6b5636}
+.mapCardDesc{font-weight:800;color:#a86a24;font-size:24px;margin-top:2px;line-height:1.35}
+.mapStarRow{display:flex;align-items:center;gap:16px;margin-top:14px}
+.mapStarBar{flex:1;height:20px;background:#e8d5ae;border:2px solid #a86a24;border-radius:12px;overflow:hidden}
+.mapStarBar i{display:block;height:100%;background:linear-gradient(90deg,#ffd76a,#f5a623)}
+.mapStarRow b{font-size:25px;color:#8a4b12;white-space:nowrap}
+.mapCardFoot{display:flex;align-items:center;justify-content:space-between;margin-top:14px;font-weight:900;color:#6b3d10;font-size:25px}
+.mapEnterBtn{border:4px solid #a86a24;border-radius:20px;background:linear-gradient(#ffd76a,#f5a623);color:#7a3a00;font-weight:900;font-size:30px;padding:8px 44px;cursor:pointer;line-height:1.25;box-shadow:0 4px 0 rgba(90,45,5,.45)}
+.mapEnterBtn.grey{background:linear-gradient(#d8c9a8,#bfae8c);color:#6b5636}
+.mapDots{position:absolute;left:0;right:0;top:calc(238px + 400px + var(--extra,0px)*.35 + 266px);display:flex;justify-content:center;gap:12px;z-index:15}
+.mapDots span{width:18px;height:18px;border-radius:50%;background:rgba(255,243,214,.65);border:2px solid rgba(138,75,18,.7);cursor:pointer}
+.mapDots span.on{background:#ffd23e;width:40px;border-radius:10px}
+.mapSwipeHint{position:absolute;left:0;right:0;top:calc(238px + 400px + var(--extra,0px)*.35 + 294px);text-align:center;font-weight:900;font-size:21px;color:#fff;text-shadow:1px 1px 0 #8a4b12;z-index:15}
+.mapNode{width:92px;height:92px}
+.mapNode b{display:grid;place-items:center;line-height:1;padding-bottom:6px;font-size:32px}
+.mapNode .tag{font-size:20px;padding:2px 12px;bottom:-22px}
+.mapSelPanel{position:absolute;left:26px;right:26px;bottom:calc(112px + var(--sab,0px));z-index:18;display:flex;align-items:center;gap:18px;background:linear-gradient(#fff8e6,#ffeec9);border:4px solid #c97b2e;border-radius:24px;padding:16px 22px;box-shadow:0 10px 24px rgba(60,35,0,.4)}
+.mapSelInfo{flex:1;display:flex;flex-direction:column;gap:2px}
+.mapSelInfo b{font-size:30px;color:#6b3d10;line-height:1.25}
+.mapSelInfo span{font-size:23px;font-weight:800;color:#a86a24;line-height:1.3}
+.mapStartBtn{border:4px solid #a86a24;border-radius:20px;background:linear-gradient(#ffd76a,#f5a623);color:#7a3a00;font-weight:900;font-size:32px;padding:14px 36px;cursor:pointer;line-height:1.25;box-shadow:0 4px 0 rgba(90,45,5,.45);white-space:nowrap}
+.shopTabs{position:relative;z-index:6;display:flex;margin:16px 30px 0;background:rgba(90,45,5,.88);border:3px solid #a86a24;border-radius:24px;overflow:hidden}
+.shopTabs span{flex:1;text-align:center;padding:10px 0;font-weight:900;font-size:27px;color:#ffe9bd;cursor:pointer;line-height:1.3}
+.shopTabs span.on{background:linear-gradient(#ffd76a,#f5a623);color:#6b3d10;border-radius:20px}
+.shopBody{position:relative;z-index:5;margin:14px 26px 0;max-height:calc(100% - 330px);overflow-y:auto;padding-bottom:130px;scrollbar-width:none}
+.shopBody::-webkit-scrollbar{display:none}
+.shopBanner{position:relative;height:210px;border:5px solid #c97b2e;border-radius:28px;overflow:hidden;cursor:pointer;box-shadow:0 10px 24px rgba(60,35,0,.4)}
+.shopBannerBg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.shopBannerImg{position:absolute;right:6px;bottom:0;height:230px;object-fit:contain;filter:drop-shadow(0 0 22px rgba(255,90,26,.85))}
+.shopBannerTxt{position:absolute;left:28px;top:22px;z-index:2}
+.shopBannerName{font-size:46px;font-weight:900;color:#fff;text-shadow:2px 2px 0 #8a4b12;line-height:1.25;margin:8px 0}
+.shopBannerBtn{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(#ffd76a,#f5a623);border:3px solid #a86a24;border-radius:18px;padding:4px 26px;font-weight:900;font-size:26px;color:#7a3a00;line-height:1.3}
+.shopBannerBtn img{width:30px;height:30px;object-fit:contain}
+.shopSec{font-size:32px;font-weight:900;color:#fff;text-shadow:2px 2px 0 #8a4b12;margin:20px 4px 10px;line-height:1.3}
+.shopGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.shopCard{position:relative;background:linear-gradient(#fff8e6,#ffeec9);border:4px solid #d9a45a;border-radius:24px;padding:16px 10px 14px;text-align:center;box-shadow:0 6px 16px rgba(60,35,0,.3)}
+.shopTag{position:absolute;top:-12px;left:10px;background:#e83a2a;color:#fff;font-weight:900;font-size:20px;padding:1px 14px;border-radius:12px;line-height:1.35;z-index:2}
+.shopImg{width:120px;height:120px;object-fit:contain;filter:drop-shadow(0 5px 5px rgba(60,35,0,.35))}
+.shopName{font-weight:900;color:#6b3d10;font-size:25px;line-height:1.3;margin-top:4px}
+.shopDesc{font-weight:800;color:#a86a24;font-size:20px;line-height:1.35;min-height:54px}
+.shopBuy{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:150px;border:3px solid #a86a24;border-radius:18px;background:linear-gradient(#ffd76a,#f5a623);color:#7a3a00;font-weight:900;font-size:26px;padding:5px 20px;cursor:pointer;line-height:1.3;box-shadow:0 3px 0 rgba(90,45,5,.45)}
+.shopBuy img{width:30px;height:30px;object-fit:contain}
+.shopBuy.free{background:linear-gradient(#8fd45a,#58b62e);border-color:#3d7a1f;color:#fff}
+.shopBuy.owned{background:linear-gradient(#d8c9a8,#bfae8c);border-color:#a08c64;color:#6b5636}
+.shopNote{font-weight:900;color:#fff;text-shadow:1px 1px 0 #8a4b12;font-size:22px;text-align:center;margin-top:18px;line-height:1.45}

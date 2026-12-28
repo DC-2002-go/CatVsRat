@@ -11,6 +11,21 @@ const MAX_LEVEL=150, CHAPTER_COUNT=15;
 const chapterOf=n=>Math.min(CHAPTER_COUNT,Math.max(1,Math.ceil(n/10)));
 const stageOf=n=>((n-1)%10)+1;
 const lvLabel=n=>chapterOf(Math.min(n,MAX_LEVEL))+'-'+stageOf(Math.min(n,MAX_LEVEL));
+/* 地图系统（2026-12-29 用户审核预览通过）：每图25关，地图只是分组层，
+   关号/存档/难度公式/装备阶数全部不动，老存档零迁移。守关怪每图5个（图内5/10/15/20/25）。 */
+const MAPS=[
+ {name:'春野粮仓',from:1,to:25,season:'spring',desc:'守住新粮 · 鼠潮初起',guards:['铁桶鼠','粮仓鼠王','爆爆队长','春野鼠王','丰收鼠皇']},
+ {name:'金秋麦原',from:26,to:50,season:'autumn',desc:'金色麦浪 · 丰收季鼠群抢粮',guards:['盾甲精英','麦原鼠王','疾风精英','金秋鼠王','麦浪鼠皇']},
+ {name:'雪原粮道',from:51,to:75,season:'winter',desc:'风雪运粮道 · 冰原鼠群围堵',guards:['疾风精英','雪原鼠王','铁桶鼠','冰原鼠王','极寒鼠皇']},
+ {name:'月夜菇林',from:76,to:100,season:'night',desc:'月夜菇林 · 夜袭不断',guards:['爆爆队长','菇林鼠王','盾甲精英','月夜鼠王','暗月鼠皇']},
+ {name:'枫火峡谷',from:101,to:125,season:'autumn',desc:'枫火峡谷 · 鼠群据险而守',guards:['爆爆队长','峡谷鼠王','盾甲精英','枫火鼠王','烈焰鼠皇']},
+ {name:'鼠王城堡',from:126,to:150,season:'night',desc:'终局决战 · 鼠王城堡',guards:['铁桶鼠','城堡鼠王','疾风精英','暗堡鼠王','终焉鼠皇']},
+];
+const mapOf=n=>Math.min(MAPS.length,Math.max(1,Math.ceil(Math.min(n,MAX_LEVEL)/25)));
+const mapPosOf=n=>((Math.min(n,MAX_LEVEL)-1)%25)+1; // 图内关序1-25
+const guardOf=n=>{const pos=mapPosOf(n);return pos%5===0?MAPS[mapOf(n)-1].guards[pos/5-1]:null};
+const guardLabel=n=>{const pos=mapPosOf(n),g=guardOf(n);if(!g)return null;
+ return (pos===25?'地图BOSS':pos%10===0?'BOSS':'精英')+'·'+g};
 const isBossLevel=n=>stageOf(n)===10, isEliteLevel=n=>stageOf(n)===5, isValleyLevel=n=>stageOf(n)===6;
 // 章节主题：place=地名（拼关卡名） hue=背景色相轮换（只有2张背景素材，用色相区分章节） elite/boss=镇守怪名
 const CHAPTERS=[
