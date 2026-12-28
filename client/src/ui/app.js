@@ -20,13 +20,16 @@ function fit(){const w=innerWidth,h=innerHeight;let s;
 addEventListener('resize',()=>{fit();if(document.querySelector('.node'))showHome()});
 addEventListener('orientationchange',()=>setTimeout(()=>{fit();if(document.querySelector('.node'))showHome()},80));fit();
 const img=(src,cls,style)=>`<img ${cls?`class="${cls}"`:''} src="${src}" ${style?`style="${style}"`:''} draggable="false">`;
+const fmtRes=n=>n>=100000?Math.floor(n/10000)+'万':n>=10000?(n/10000).toFixed(1).replace('.0','')+'万':''+n;
+const MAP_SEASONS=['spring','autumn','winter','night'];
+const mapBg=chapter=>A+'bg/bg-map-'+MAP_SEASONS[(chapter-1)%4]+'.webp';
 function resBar(){return `<div class="avatarTop" onclick="showAccount()">${img(A+'avatars/avatar-daju.png')}<span>${S.progress>MAX_LEVEL?'全通关':lvLabel(S.progress)+'关'}</span></div>
  <div class="accountPill" onclick="showAccount()">${CUR.uid==='guest'?'游客 · 登录':CUR.name}</div>
  <div class="resbar">
-  <div class="respill" onclick="toast('鱼干')">${img(A+'icons/icon-res-fish.png')}${S.fish}<span class="plus">+</span></div>
-  <div class="respill" onclick="toast('金币')">${img(A+'icons/icon-res-coin.png')}${S.coin}<span class="plus">+</span></div>
-  <div class="respill" onclick="showGacha()">${img(A+'icons/icon-res-ticket.png')}${S.ticket}<span class="plus">+</span></div>
-  <div class="respill gemPill" onclick="showGemShop()">${img(A+'icons/icon-res-gem.png')}${S.gem}<span class="plus">+</span></div>
+  <div class="respill" onclick="toast('鱼干')">${img(A+'icons/icon-res-fish.png')}<span class="resNum">${fmtRes(S.fish)}</span><span class="plus">+</span></div>
+  <div class="respill" onclick="toast('金币')">${img(A+'icons/icon-res-coin.png')}<span class="resNum">${fmtRes(S.coin)}</span><span class="plus">+</span></div>
+  <div class="respill" onclick="showGacha()">${img(A+'icons/icon-res-ticket.png')}<span class="resNum">${fmtRes(S.ticket)}</span><span class="plus">+</span></div>
+  <div class="respill gemPill" onclick="showGemShop()">${img(A+'icons/icon-res-gem.png')}<span class="resNum">${fmtRes(S.gem)}</span><span class="plus">+</span></div>
  </div>`}
 function btn(label,cls,onclick,extra=''){return `<button class="btn ${cls}" onclick="${onclick}" ${extra}>${img(U+(cls.includes('primary')?'ui-btn-primary.png':'ui-btn-secondary.png'),'bg')}<span>${label}</span></button>`}
 function toast(msg){const t=el('div','toast',msg);stage.appendChild(t);setTimeout(()=>t.remove(),1900)}
@@ -117,7 +120,7 @@ function showHome(){AudioSys.setScene('home');const lv=LEVELS.find(l=>l.n===S.se
  /* 关卡节点布局（修复节点错位）：配置坐标为 750×1334 设计稿位置，渲染时按实际地图区比例映射——
     纵向在标题下方(mapTop)到下方面板上方(mapBottom)之间均匀拉伸，高屏节点间距随之变大不重叠；
     横向宽屏整体居中偏移。禁止再用 margin-top 统一平移（选中节点 bob 动画会覆盖 margin 导致当前关错位被压） */
- const mapTop=336,mapBottom=VIEW_H-580,baseTop=268,baseBottom=798,xOff=(VIEW_W-750)/2;
+ const mapTop=336,mapBottom=VIEW_H-680,baseTop=268,baseBottom=798,xOff=(VIEW_W-750)/2;
  const nodeY=y=>Math.round(mapTop+(y-baseTop)/(baseBottom-baseTop)*(mapBottom-mapTop));
  const starRow=st=>`<div class="stars" title="最佳通关 ${st} 星">${[1,2,3].map(i=>`<span class="${i<=st?'on':'off'}">★</span>`).join('')}</div>`;
  const nodes=LEVELS.filter(l=>l.chapter===viewChapter).map(l=>{const state=l.n<S.progress||S.stars[l.n]?'done':l.n===S.progress?'current':l.gate==='BOSS'?'boss':l.gate?'threshold':'locked';
@@ -126,7 +129,7 @@ function showHome(){AudioSys.setScene('home');const lv=LEVELS.find(l=>l.n===S.se
    ${st?starRow(st):''}
    ${img(U+'ui-node-'+state+'.png')}<b>${state==='locked'?'':l.stage}</b>
    ${l.gate?`<span class="tag">${l.gate==='BOSS'?'BOSS·'+(l.elite||'鼠王'):'精英·'+(l.elite||'精英鼠')}</span>`:l.n===S.selLevel?'<span class="tag" style="background:#58b62e">当前</span>':''}</div>`}).join('');
- screen(`${img(A+'bg/bg-home-2x.webp','bgimg',`filter:hue-rotate(${ch.hue}deg)`)}${resBar()}
+ screen(`${img(mapBg(viewChapter),'bgimg')}${resBar()}
   <div style="position:absolute;top:70px;left:0;right:0;text-align:center;z-index:15">
    ${img(A+'decor/decor-wheat.png','','position:absolute;left:118px;top:-6px;width:86px;transform:scaleX(-1)')}
    ${img(A+'decor/decor-wheat.png','','position:absolute;right:118px;top:-6px;width:86px')}
@@ -137,12 +140,12 @@ function showHome(){AudioSys.setScene('home');const lv=LEVELS.find(l=>l.n===S.se
     <span style="background:rgba(107,61,16,.88);border:3px solid #ffd76a;border-radius:16px;padding:4px 28px;font-weight:900;color:#ffe9bd;font-size:26px;white-space:nowrap">第${viewChapter}章 · ${ch.name} <span style="color:#ffd76a;font-size:23px">★${chStars}/30</span></span>
     <span onclick="switchChapter(${viewChapter+1})" style="cursor:pointer;background:${viewChapter<maxCh?'linear-gradient(#ffd76a,#f5a623)':'rgba(200,180,150,.7)'};border:3px solid #a86a24;border-radius:16px;width:52px;height:44px;line-height:40px;font-size:30px;font-weight:900;color:#7a3a00">›</span>
    </div></div>
-  ${sideBtnHtml(206,U+'ui-side-paw.png','签到','showSign()',canSignToday()?'1':'','sign')}
-  ${sideBtnHtml(314,U+'ui-side-star.png','任务','showTasks()',taskClaimable()||'','tasks')}
-  ${sideBtnHtml(422,U+'ui-side-cat.png','招募','showGacha()','')}
-  ${sideBtnHtml(530,U+'ui-side-backpack.png','背包','showBag()','','bag')}
-  <div class="sideBtn" style="top:638px;height:108px" onclick="showEndless()">${img(A+'items/item-chest-red.png')}${endlessUnlocked()&&endlessScoredLeft()>0?'<span class="dot">!</span>':''}<label>${endlessUnlocked()?'无尽':'无尽🔒'}</label></div>
-  <div class="iconRound" style="position:absolute;top:78px;right:16px;z-index:26" onclick="showSettings()">${img(U+'ui-btn-icon.png')}<b>⚙</b></div>
+  ${sideBtnHtml(206,A+'icons2/icon-sign.webp','签到','showSign()',canSignToday()?'1':'','sign')}
+  ${sideBtnHtml(314,A+'icons2/icon-tasks.webp','任务','showTasks()',taskClaimable()||'','tasks')}
+  ${sideBtnHtml(422,A+'icons2/icon-gacha.webp','招募','showGacha()','')}
+  ${sideBtnHtml(530,A+'icons2/icon-bag.webp','背包','showBag()','','bag')}
+  <div class="sideBtn" style="top:638px;height:108px" onclick="showEndless()">${img(A+'icons2/icon-chest.webp')}${endlessUnlocked()&&endlessScoredLeft()>0?'<span class="dot">!</span>':''}<label>${endlessUnlocked()?'无尽':'无尽🔒'}</label></div>
+  <div class="iconRound" style="position:absolute;top:78px;right:16px;z-index:26;width:84px;height:84px" onclick="showSettings()">${img(A+'icons2/icon-settings.webp')}</div>
   ${img(A+'decor/decor-signboard.png','','position:absolute;right:6px;top:352px;width:96px;z-index:1;opacity:.92')}${nodes}
   <div class="woodPanel" style="bottom:14px;padding:40px 24px 16px">
    <div style="position:absolute;top:-26px;left:50%;transform:translateX(-50%);background:linear-gradient(#c97b2e,#9a5518);border:3px solid #6b3d10;border-radius:18px;color:#ffe9bd;font-weight:900;font-size:28px;padding:5px 34px;white-space:nowrap">🔥 战力 ${power} <span style="font-size:24px;color:${ok?'#a8ffb0':'#ffb0a0'}">/ 推荐 ${lv.rec} ${ok?'✓已达标':'差 '+(lv.rec-power)}</span></div>

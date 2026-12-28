@@ -259,3 +259,15 @@ body{background:#5d8f3e;font-family:"PingFang SC","Microsoft YaHei",sans-serif;o
 /* 皮肤预览光环（纯特效） */
 .skinAura{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);width:380px;height:150px;border-radius:50%;z-index:1;animation:skinAuraPulse 1.6s ease-in-out infinite}
 @keyframes skinAuraPulse{0%,100%{transform:translateX(-50%) scale(1);opacity:.75}50%{transform:translateX(-50%) scale(1.09);opacity:1}}
+
+/* ===== 优化v2（效果图：田园木质按钮/新图标/货币栏不溢出） ===== */
+.resbar{left:112px;right:12px;gap:8px}
+.respill{min-width:0;padding:0 6px 0 2px;font-size:22px;gap:3px;background:linear-gradient(#fffdf2,#ffe9bd);border-color:#b97a2e}
+.respill img{width:36px;height:36px;flex:0 0 auto}
+.respill .resNum{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.respill .plus{width:28px;height:28px;flex:0 0 auto;font-size:24px}
+.sideBtn{width:112px;left:10px}
+.sideBtn img{height:80px;width:104px;margin:0 auto;display:block;filter:drop-shadow(0 5px 4px rgba(60,35,0,.45))}
+.sideBtn label{left:8px;right:8px;bottom:0;color:#fff;font-size:22px;background:linear-gradient(#b97a3a,#8a5518);border:2px solid #6b3d10;border-radius:12px;text-shadow:1px 1px 0 rgba(90,45,5,.8);box-shadow:0 3px 0 rgba(60,35,0,.45),inset 0 2px 0 rgba(255,230,180,.6)}
+.node b{color:#fff8e6}
+.woodPanel{border-radius:30px}
