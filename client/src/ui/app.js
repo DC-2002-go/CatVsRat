@@ -81,6 +81,18 @@ function catCard(id,w,h,opts={}){const c=catById(id),st=S.cats[id];
   ${img(A+'icons/icon-elem-paw.png','cardPaw')}
   <div class="nm">${st.owned?c.name:'???'}</div><div class="lv">${st.owned?'Lv.'+st.lv:c.rarity}</div></div>`}
 function screen(html){stage.innerHTML=`<div class="screen">${html}</div>`}
+/* 返回上下文（2026-12-29 用户反馈角色页点击到处乱跳）：子页返回必须回来源页，
+   穿戴页曾固定回背包、详情固定回首页、皮肤固定回详情，从角色页进去全跳错 */
+let backCtx=null;
+function goBack(def){const c=backCtx;backCtx=null;
+ if(c==='char')return showChar();
+ if(c==='detail')return showDetail(S.selCat);
+ if(c==='bag')return showBag();
+ if(c==='shop')return showShop('skin');
+ if(def==='bag')return showBag();
+ if(def==='detail')return showDetail(S.selCat);
+ return showHome()}
+const backBtnTo=def=>`<div class="backBtn" onclick="goBack('${def}')">${img(U+'ui-btn-icon.png')}<b><svg viewBox="0 0 24 24" width="44" height="44"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#7a3a00" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></b></div>`;
 /* ---------- 主界面 ---------- */
 
 let viewMap=null; // 世界地图当前滑动到的地图（默认选中关所在图）
@@ -601,7 +613,7 @@ function doGacha(n){const cost=n;if(S.ticket<cost){toast('招募券不足，通�
 function showDetail(id){S.selCat=id;const c=catById(id),st=S.cats[id],cost=120+st.lv*22;
  const atk=Math.round(c.atk*(1+(st.lv-1)*.055)),hp=Math.round(c.hp*(1+(st.lv-1)*.05));
  screen(`${img(A+'bg/bg-home-2x.webp','bgimg',`filter:hue-rotate(${ch.hue}deg)`)}${resBar()}
- <div class="backBtn" onclick="showHome()">${img(U+'ui-btn-icon.png')}<b><svg viewBox="0 0 24 24" width="44" height="44"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#7a3a00" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></b></div>
+ ${backBtnTo('home')}
  <div style="position:relative;text-align:center;padding-top:76px">
   ${img(A+'decor/decor-wheat.png','','position:absolute;left:150px;top:92px;width:80px;transform:scaleX(-1)')}
   ${img(A+'decor/decor-wheat.png','','position:absolute;right:150px;top:92px;width:80px')}
@@ -627,7 +639,7 @@ function showDetail(id){S.selCat=id;const c=catById(id),st=S.cats[id],cost=120+s
  <div class="woodPanel" style="bottom:14px;padding:18px 26px;text-align:center">
   <div style="color:#ffe9bd;font-weight:900;font-size:32px;margin-bottom:10px">🔥 战力 ${teamPower()}</div>
   <div style="display:flex;gap:18px;justify-content:center;margin-bottom:12px">
-   ${btn('属性','btn-secondary',"toast('属性面板')",'style="width:150px"')}${btn('技能','btn-secondary',`toast('大招：${c.ult}')`,'style="width:150px"')}${btn('装备','btn-secondary',`showWear('${id}')`,'style="width:150px"')}${btn('✨ 皮肤','btn-primary',`showSkins('${id}')`,'style="width:170px"')}</div>
+   ${btn('属性','btn-secondary',"toast('属性面板')",'style="width:150px"')}${btn('技能','btn-secondary',`toast('大招：${c.ult}')`,'style="width:150px"')}${btn('装备','btn-secondary',`backCtx='detail';showWear('${id}')`,'style="width:150px"')}${btn('✨ 皮肤','btn-primary',`backCtx='detail';showSkins('${id}')`,'style="width:170px"')}</div>
   <div style="color:#ffe9bd;font-weight:800;font-size:25px;margin-bottom:10px">经验书库存 ${S.expBooks||0} 本（每本+50经验）</div>
   <div style="display:flex;gap:18px;justify-content:center">
    ${btn('用1本经验书','btn-secondary','useExpBook(1)')}
@@ -678,7 +690,7 @@ function showBag(tab){bagTab=tab||bagTab;
   <div style="font-weight:900;color:#6b3d10;font-size:26px;margin-bottom:8px">🐾 每名角色独立装备栏（点猫去装备）</div>
   <div style="display:flex;gap:12px;overflow-x:auto;padding-bottom:4px">
    ${owned.map(c=>{const eq=catEquipOf(c.id),n=Object.keys(eq).length;
-    return `<div style="text-align:center;flex:0 0 auto;cursor:pointer" onclick="showWear('${c.id}')">
+    return `<div style="text-align:center;flex:0 0 auto;cursor:pointer" onclick="backCtx='bag';showWear('${c.id}')">
      ${img(A+'avatars/avatar-'+c.id+'.png','','width:86px;height:86px;border-radius:50%;border:4px solid '+CLS[c.cls].color+';object-fit:cover')}
      <div style="font-weight:900;color:#6b3d10;font-size:22px">${c.name}</div>
      <div style="font-weight:800;color:${CLS[c.cls].color};font-size:20px">${CLS[c.cls].name} · 装备${n}/6</div></div>`}).join('')}
@@ -697,18 +709,18 @@ function showBag(tab){bagTab=tab||bagTab;
       <span class="bagNum">${c.cat==='equip'?c.num:'×'+c.num}</span></div>
      <div style="font-weight:900;color:#6b3d10;font-size:23px;line-height:1.25">${c.name}</div>
      <div style="font-weight:700;color:#a86a24;font-size:21px;line-height:1.25;min-height:48px">${c.desc}</div>
-     <div class="miniBtn" style="font-size:22px;padding:6px 14px" onclick="${c.act}">${c.actLabel}</div>
+     <div class="miniBtn" style="font-size:22px;padding:6px 14px" onclick="backCtx='bag';${c.act}">${c.actLabel}</div>
     </div>`).join('')}
   </div>`:`<div style="text-align:center;padding:50px 0;font-weight:900;color:#a86a24;font-size:26px">这一类暂时是空的<br>
    <span style="font-size:24px">通关完美评价掉礼包，签到/任务也有道具</span></div>`}
  </div>
  <div style="display:flex;justify-content:center;margin-top:16px">${btn('回主界面','btn-secondary','showHome()')}</div>
  <div id="giftBox"></div>${bottomNav('bag')}`)}
-function doSortBag(){sortBag();SFX.click();showBag();toast('背包已整理')}
+function doSortBag(stay){sortBag();SFX.click();if(!stay){showBag();toast('背包已整理')}}
 function openGift(id){const r=useItem(id);
  if(r.err){toast(r.err);return}
  const msg=rewardText(r.reward);
- SFX.gacha();showBag();
+ SFX.gacha();if(window.__scr==='char')showChar();else showBag();
  $('#giftBox').innerHTML=`<div class="modal"><div class="creamPanel" style="padding:40px 48px;width:600px;text-align:center">
   ${img(A+ITEMS[id].icon,'','width:190px;height:190px;object-fit:contain;filter:drop-shadow(0 0 30px rgba(255,210,62,.9))')}
   <div style="font-size:34px;font-weight:900;color:#8a4b12">${ITEMS[id].name} 开启！</div>
@@ -731,7 +743,7 @@ function showWear(catId,slot){if(catId)S.selCat=catId;if(slot)wearSlot=slot;
   .sort((a,b)=>equipScore(id,b)-equipScore(id,a));
  const statTxt=it=>[it.atk?'攻+'+it.atk:'',it.crit?'暴+'+it.crit+'%':'',it.hp?'生命+'+it.hp:'',it.heal?'治疗+'+it.heal:''].filter(Boolean).join(' ');
  screen(`${img(A+'bg/bg-home-2x.webp','bgimg',`filter:hue-rotate(${ch.hue}deg)`)}${resBar()}
- <div class="backBtn" onclick="showBag()">${img(U+'ui-btn-icon.png')}<b><svg viewBox="0 0 24 24" width="44" height="44"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#7a3a00" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></b></div>
+ ${backBtnTo('bag')}
  <div style="position:relative;text-align:center;padding-top:76px">
   <div class="title" style="font-size:54px">穿戴装备</div>
   <div style="display:inline-block;background:rgba(255,243,214,.94);border:3px solid ${CLS[c.cls].color};border-radius:16px;padding:2px 26px;font-weight:900;color:${CLS[c.cls].color};font-size:26px">
@@ -784,7 +796,7 @@ function showEquip(){showBag()} // 兼容旧入口：背包与穿戴已拆分
 /* ---------- 阵容 ---------- */
 function showLineup(){const bonds=activeBonds(),lv=LEVELS.find(l=>l.n===S.selLevel),power=teamPower();
  screen(`${img(A+'bg/bg-home-2x.webp','bgimg',`filter:hue-rotate(${ch.hue}deg)`)}${resBar()}
- <div class="backBtn" onclick="showHome()">${img(U+'ui-btn-icon.png')}<b><svg viewBox="0 0 24 24" width="44" height="44"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#7a3a00" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></b></div>
+ ${backBtnTo('home')}
  <div style="position:relative;text-align:center;padding-top:82px"><div class="title" style="font-size:56px">阵容搭配</div></div>
  <div style="position:relative;margin:14px 30px 0;height:calc(196px + var(--extra,0px)*.22);border-radius:24px;overflow:hidden;border:4px solid #8a4b12">
   ${img(A+'bg/bg-home-2x.webp','','width:100%;height:100%;object-fit:cover;object-position:bottom')}
@@ -1188,7 +1200,7 @@ function showSkins(id,previewId){S.selCat=id;const c=catById(id),list=skinsOf(id
  const owned=ownedSkins(id),eq=equippedSkin(id).id;
  const prev=list.find(x=>x.id===previewId)||list[1]||list[0];
  screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}${resBar()}
- <div class="backBtn" onclick="showDetail('${id}')">${img(U+'ui-btn-icon.png')}<b><svg viewBox="0 0 24 24" width="44" height="44"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#7a3a00" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></b></div>
+ ${backBtnTo('detail')}
  <div style="position:relative;text-align:center;padding-top:78px"><div class="title" style="font-size:54px">皮肤 · ${c.name}</div></div>
  <div style="position:relative;z-index:6;display:flex;justify-content:center;gap:10px;margin-top:12px">
   ${CATS.map(x=>`<div style="text-align:center;cursor:pointer;opacity:${S.cats[x.id].owned?1:.45}" onclick="showSkins('${x.id}')">
@@ -1300,7 +1312,7 @@ function claimDailyGift(){if(!S.shop)S.shop={dailyGift:''};
  S.shop.dailyGift=todayStr();S.fish+=500;S.coin+=300;save();SFX.gacha();
  toast('每日礼包：鱼干+500 金币+300');showShop()}
 function shopBuySkin(catId){const sk=skinsOf(catId)[1];
- if(ownedSkins(catId).includes(sk.id)){showSkins(catId,sk.id);return}
+ if(ownedSkins(catId).includes(sk.id)){backCtx='shop';showSkins(catId,sk.id);return}
  const r=buySkin(catId,sk.id);if(r.err){toast(r.err);return}
  equipSkin(catId,sk.id);save();SFX.gacha();toast('✨ 获得并穿戴 '+sk.name);showShop('skin')}
 /* ===== 对标布局落地：底部导航 / 活跃度 / 邮件 / 角色装备页 / 加载条 ===== */
@@ -1427,15 +1439,16 @@ async function deleteReadMail(){
  if(CUR.uid!=='guest'&&CloudStore.token)CloudStore.mailDeleteRead().catch(()=>{});
  save();SFX.click();showMail();toast('已删除已读邮件（未领附件的保留）')}
 /* 角色装备背包页（对标角色页布局） */
-function showChar(id){if(id)S.selCat=id;const cid=S.selCat||S.lineup[0],c=catById(cid),st=S.cats[cid];
+let charBagTab='all',charScheme=1;
+function showChar(id){window.__scr='char';if(id)S.selCat=id;const cid=S.selCat||S.lineup[0],c=catById(cid),st=S.cats[cid];
  const eq=catEquipOf(cid),owned=CATS.filter(x=>S.cats[x.id].owned);
  const cells=SLOTS.map(s=>{const it=S.bag.find(b=>b.uid===eq[s.id]);
-  return `<div class="charEquipCell" style="${it?'border-color:'+Q_COLOR[it.q]:''}" onclick="showWear('${cid}','${s.id}')">
+  return `<div class="charEquipCell" style="${it?'border-color:'+Q_COLOR[it.q]:''}" onclick="backCtx='char';showWear('${cid}','${s.id}')">
    ${it?`<span class="tier">${equipTierLabel(it)}</span>`:''}
    ${img(A+'equip/equip-'+s.id+'.png','eq')}
    <div class="slotName">${s.name}</div>
    ${it?`<span class="lv">Lv.${it.lv}</span>`:''}</div>`}).join('');
- const bag=bagCells().slice(0,8);
+ const allBag=bagCells(),bag=(charBagTab==='all'?allBag:allBag.filter(x=>x.cat===charBagTab)).slice(0,8);
  screen(`${img(mapBg(viewChapter||1),'bgimg')}${resBar()}
  <div style="position:relative;display:flex;gap:16px;margin:calc(var(--sat,0px) + 108px) 26px 0;z-index:6">
   <div style="flex:1;text-align:center">
@@ -1447,15 +1460,15 @@ function showChar(id){if(id)S.selCat=id;const cid=S.selCat||S.lineup[0],c=catByI
    <div style="display:inline-block;background:linear-gradient(#ff9a3a,#e86a1a);border:3px solid #fff;border-radius:20px;padding:4px 36px;font-weight:900;color:#fff;font-size:32px;box-shadow:0 4px 0 rgba(90,45,5,.5)">🔥 ${catPower(cid)}</div>
    <div style="font-weight:900;color:#fff;text-shadow:2px 2px 0 #8a4b12;font-size:26px;margin-top:8px">${c.name} · ${c.rarity} ${c.role} · Lv.${st.lv} ${'★'.repeat(st.star)}</div>
    <div style="display:flex;gap:12px;justify-content:center;margin-top:10px">
-    <div class="miniBtn" onclick="showDetail('${cid}')">升级</div>
-    <div class="miniBtn gold" onclick="showSkins('${cid}')">✨ 皮肤</div>
-    <div class="miniBtn" onclick="showLineup()">阵容</div>
+    <div class="miniBtn" onclick="backCtx='char';showDetail('${cid}')">升级</div>
+    <div class="miniBtn gold" onclick="backCtx='char';showSkins('${cid}')">✨ 皮肤</div>
+    <div class="miniBtn" onclick="backCtx='char';showLineup()">阵容</div>
    </div>
   </div>
   <div><div class="charEquipGrid">${cells}</div>
    <div style="display:flex;gap:8px;margin-top:12px;justify-content:center">
-    ${[1,2,3].map(i=>`<span style="cursor:pointer;padding:4px 22px;border-radius:14px;font-weight:900;font-size:23px;border:3px solid #a86a24;${i===1?'background:linear-gradient(#ffd76a,#f5a623);color:#6b3d10':'background:rgba(255,243,214,.9);color:#8a4b12'}"
-     onclick="toast('方案预留，先用方案1')">${i===1?'方案1':i}</span>`).join('')}
+    ${[1,2,3].map(i=>`<span style="cursor:pointer;padding:4px 22px;border-radius:14px;font-weight:900;font-size:23px;border:3px solid #a86a24;${i===charScheme?'background:linear-gradient(#ffd76a,#f5a623);color:#6b3d10':'background:rgba(255,243,214,.9);color:#8a4b12'}"
+     onclick="useScheme('${cid}',${i})">方案${i}</span>`).join('')}
    </div>
    <div class="miniBtn gold" style="text-align:center;margin-top:12px;font-size:27px;padding:12px 0" onclick="doAutoWearChar('${cid}')">一键穿戴</div>
   </div>
@@ -1463,8 +1476,8 @@ function showChar(id){if(id)S.selCat=id;const cid=S.selCat||S.lineup[0],c=catByI
  <div class="creamPanel" style="margin:18px 26px 0;padding:14px 18px">
   <div style="display:flex;align-items:center;gap:14px">
    <span style="font-weight:900;color:#6b3d10;font-size:27px;flex:1">我的背包</span>
-   <span class="miniBtn" onclick="showBag()">筛选</span>
-   <span class="miniBtn gold" onclick="doSortBag();showChar('${cid}')">整理</span>
+   <span class="miniBtn" onclick="cycleCharBagTab()">筛选</span>
+   <span class="miniBtn gold" onclick="doSortBag(true);showChar('${cid}');toast('背包已整理')">整理</span>
   </div>
   <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px">
    ${bag.map(x=>`<div class="bagItemCell">
@@ -1473,14 +1486,27 @@ function showChar(id){if(id)S.selCat=id;const cid=S.selCat||S.lineup[0],c=catByI
       ${img(x.icon,'','position:absolute;inset:10px;width:76px;height:76px;object-fit:contain')}
       <span class="bagNum">${x.cat==='equip'?x.num:'×'+x.num}</span></div>
      <div style="font-weight:900;color:#6b3d10;font-size:21px;line-height:1.25">${x.name}</div>
-     <div class="miniBtn" style="font-size:20px;padding:4px 12px" onclick="${x.act}">${x.actLabel}</div>
-    </div>`).join('')||'<div style="grid-column:span 4;text-align:center;font-weight:900;color:#a86a24;font-size:25px;padding:30px 0">背包是空的，通关关卡掉装备和道具</div>'}
+     <div class="miniBtn" style="font-size:20px;padding:4px 12px" onclick="backCtx='char';${x.act}">${x.actLabel}</div>
+    </div>`).join('')||'<div style="grid-column:span 4;text-align:center;font-weight:900;color:#a86a24;font-size:25px;padding:30px 0">这一类暂时是空的，通关关卡掉装备和道具</div>'}
   </div>
   <div style="display:flex;gap:10px;margin-top:14px">
-   ${BAG_TABS.map(([k,label])=>`<div class="taskTab" style="padding:7px 0;font-size:24px" onclick="showBag('${k}')">${label}</div>`).join('')}
+   ${BAG_TABS.map(([k,label])=>`<div class="taskTab ${charBagTab===k?'on':''}" style="padding:7px 0;font-size:24px" onclick="charBagTab='${k}';showChar('${cid}')">${label}</div>`).join('')}
   </div>
  </div>
+ <div id="giftBox"></div>
  ${bottomNav('char')}`)}
+function cycleCharBagTab(){const i=BAG_TABS.findIndex(t=>t[0]===charBagTab);
+ charBagTab=BAG_TABS[(i+1)%BAG_TABS.length][0];SFX.click();showChar()}
+/* 装备方案：点未保存方案=保存当前穿戴；点已保存方案=应用该方案（装备被转移走的部位跳过） */
+function useScheme(cid,i){if(!S.equipSchemes)S.equipSchemes={};
+ if(!S.equipSchemes[cid])S.equipSchemes[cid]={};
+ const saved=S.equipSchemes[cid][i];
+ if(i===charScheme||!saved){S.equipSchemes[cid][i]={...catEquipOf(cid)};charScheme=i;save();SFX.click();
+  showChar(cid);toast('方案'+i+' 已保存当前穿戴');return}
+ let applied=0;for(const slot in saved){const uid=saved[slot];
+  if(S.bag.some(b=>b.uid===uid)){wearEquipTo(cid,uid);applied++}}
+ charScheme=i;save();SFX.level();showChar(cid);
+ toast(applied?'已切换方案'+i+'（应用 '+applied+' 件）':'方案'+i+' 的装备已不在背包')}
 function doAutoWearChar(cid){const r=autoEquipCat(cid);save();SFX.level();showChar(cid);
  toast(`${catById(cid).name} 一键穿戴完成，战力 ${r.before} → ${r.after}`)}
 /* 加载进度条：真实预加载资源计数 + 最短展示，头像随进度移动 */
