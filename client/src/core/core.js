@@ -22,8 +22,11 @@ const LocalStore={
  load(){try{return JSON.parse(localStorage.getItem(DB_KEY))||null}catch(e){return null}},
  write(db){try{localStorage.setItem(DB_KEY,JSON.stringify(db))}catch(e){}},
 };
-const CloudStore={ // 自建后端（server/server.js，部署在 Altare）：地址可配置，云端不可达降级本地
- baseUrl:(()=>{try{return localStorage.getItem('catvsrat-api')||'https://catvsrat.go.altare.global'}catch(e){return 'https://catvsrat.go.altare.global'}})(),
+const CloudStore={ // 自建后端（server/server.js）：默认本地运行 http://localhost:8893（根目录 start.bat / node start.js 一键启动前后端）
+ // 云端地址保留可配置：CloudStore.setBase('https://catvsrat.go.altare.global') 切回云端，setBase('http://localhost:8893') 切本地
+ // 旧版默认存下的 Altare 地址视为旧默认，自动切本地；后端未启动时降级本地存档并提示启动方式
+ baseUrl:(()=>{const DEF='http://localhost:8893';try{const v=localStorage.getItem('catvsrat-api');
+  return(!v||v==='https://catvsrat.go.altare.global')?DEF:v}catch(e){return DEF}})(),
  token:(()=>{try{return localStorage.getItem('catvsrat-token')||''}catch(e){return ''}})(),
  online:false,
  async req(path,body){const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),6000);
@@ -60,7 +63,12 @@ if(!S.cats)S=defaultSave(true);
 DB.saves[CUR.uid]=S;
 function save(){DB.saves[CUR.uid]=S;LocalStore.write(DB);
  if(CloudStore.baseUrl&&CUR.uid!=='guest'&&CloudStore.token)CloudStore.pushSave(S).catch(e=>{
-  if(e.status===401)cloudSessionExpired()})}
+  if(e.status===401)cloudSessionExpired();else cloudOfflineHint()})}
+let _offlineHinted=false;
+function cloudOfflineHint(){ // 本地后端未启动：降级本地存档（游戏照常玩），提示启动方式，只提示一次
+ if(_offlineHinted)return;_offlineHinted=true;
+ console.warn('后端未连接（'+CloudStore.baseUrl+'），已降级本地存档。启动后端：项目根目录双击 start.bat 或运行 node start.js');
+ if(typeof toast==='function')toast('本地后端未启动，已用本地存档（双击 start.bat 启动）')}
 function cloudSessionExpired(){ // token 过期/被撤销：清 token 并提示重新登录，不假装云端已登录
  CloudStore.setToken('');CUR.cloudExpired=true;
  if(typeof toast==='function')toast('登录已过期，云端同步暂停，请重新登录');
@@ -85,7 +93,7 @@ async function registerAccount(name,pw){
  DB.accounts[name]={salt,hash,created:Date.now(),openid:null};
  DB.saves[name]=defaultSave(true);
  if(CloudStore.baseUrl){try{const r=await CloudStore.register(name,hash);
-   CloudStore.setToken(r.token)}catch(e){console.warn('云端注册失败，降级本地',e.message)}}
+   CloudStore.setToken(r.token)}catch(e){console.warn('后端注册失败，降级本地',e.message);cloudOfflineHint()}}
  switchUser(name);return name}
 async function loginAccount(name,pw){
  name=(name||'').trim();const acc=DB.accounts[name];
@@ -94,7 +102,7 @@ async function loginAccount(name,pw){
    const r=await CloudStore.login(name,hash);CloudStore.setToken(r.token);
    const pulled=await CloudStore.pullSave();
    if(pulled.data&&pulled.data.cats)DB.saves[name]=migrateSave(pulled.data);
-   switchUser(name);return name}catch(e){if(e.status===401)throw new Error('密码错误');console.warn('云端不可达，降级本地登录',e.message)}}
+   switchUser(name);return name}catch(e){if(e.status===401)throw new Error('密码错误');console.warn('后端不可达，降级本地登录',e.message);cloudOfflineHint()}}
  if(!acc)throw new Error('账号不存在，请先注册');
  if(await hashPw(pw||'',acc.salt)!==acc.hash)throw new Error('密码错误');
  switchUser(name);return name}

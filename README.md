@@ -19,7 +19,8 @@ CatVsRat/
 │       └── runtime/         # 运行时裁切副本（9-slice 控件等）
 ├── server/                  # 自建后端（零依赖 Node API，端口 8893）
 │   ├── server.js            # 注册/登录/存档/排行榜，scrypt 加盐哈希 + token
-│   └── deploy.sh            # Altare 服务器一键部署
+│   └── deploy.sh            # 服务器一键部署（云端备用）
+├── start.js / start.bat     # 本地一键启动（前端8892+后端8893）
 ├── assets-src/              # 素材源文件（不入仓，见 .gitignore）
 │   ├── raw/                 # 生图原始图
 │   ├── model-raw/           # 生图素材表（可复切）
@@ -30,22 +31,28 @@ CatVsRat/
 └── screenshots/             # 验收截图（不入仓）
 ```
 
-## 运行预览
+## 本地运行（前端+后端+数据库全本地，推荐）
 
-前端：
+前提：装好 Node.js 18+（https://nodejs.org/）和 Git。
+
 ```bash
-cd client
-python -m http.server 8892
-# 浏览器打开 http://localhost:8892（手机同 Wi-Fi 访问电脑局域网 IP:8892）
+git clone https://github.com/DC-2002-go/CatVsRat.git
+cd CatVsRat
+# 以后更新：git pull
 ```
 
-后端（本地）：
-```bash
-cd server
-node server.js        # 监听 :8893，GET /api/health 验证
-```
-前端切云端存档：浏览器 console 执行 `CloudStore.setBase('http://<后端地址>')`；
-云端不可达时自动降级本地存档。部署到服务器见 `server/deploy.sh`。
+启动（二选一，一个命令同时起前端+后端）：
+- Windows：双击根目录 `start.bat`（自动打开浏览器）
+- 命令行：`node start.js`
+
+然后浏览器打开 **http://localhost:8892**，登录页用管理员 `admin` 登录（初始密码见交付汇报），或注册新账号/游客进入。
+后端接口 http://localhost:8893/api/health 可验证后端在跑。停止服务在启动窗口按 Ctrl+C。
+
+- 前端默认后端地址 `http://localhost:8893`，注册/登录/存档自动同步到本地后端。
+- 本地后端未启动时游戏照常玩，自动降级浏览器本地存档并提示启动方式。
+- 数据库是本地文件 `server/data.json`（不入 git）：**备份**=复制该文件；**重置**=停服后删除该文件再启动。
+- 只想跑前端：`cd client && python -m http.server 8892`。
+- 切回云端后端：浏览器 console 执行 `CloudStore.setBase('https://catvsrat.go.altare.global')`（Altare 关联故障，暂不可用）；切回本地 `CloudStore.setBase('http://localhost:8893')`。
 
 ## 说明
 
