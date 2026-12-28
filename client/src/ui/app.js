@@ -498,7 +498,7 @@ function showDetail(id){S.selCat=id;const c=catById(id),st=S.cats[id],cost=120+s
  <div class="woodPanel" style="bottom:14px;padding:18px 26px;text-align:center">
   <div style="color:#ffe9bd;font-weight:900;font-size:32px;margin-bottom:10px">🔥 战力 ${teamPower()}</div>
   <div style="display:flex;gap:18px;justify-content:center;margin-bottom:12px">
-   ${btn('🐾 属性','btn-secondary',"toast('属性面板')")}${btn('技能','btn-secondary',"toast('大招：${c.ult}')")}${btn('装备','btn-secondary',"showWear('${id}')")}</div>
+   ${btn('🐾 属性','btn-secondary',"toast('属性面板')")}${btn('技能','btn-secondary',`toast('大招：${c.ult}')`)}${btn('装备','btn-secondary',`showWear('${id}')`)}</div>
   <div style="color:#ffe9bd;font-weight:800;font-size:25px;margin-bottom:10px">上阵打关自动涨经验 · 经验书库存 ${S.expBooks||0} 本（每本+50经验）</div>
   <div style="display:flex;gap:18px;justify-content:center">
    ${btn('用1本经验书','btn-secondary','useExpBook(1)')}
@@ -526,12 +526,12 @@ function bagCells(){
  for(const id in ITEMS){const n=(S.items||{})[id]||0;if(n>0)
   cells.push({cat:'gift',icon:A+ITEMS[id].icon,name:ITEMS[id].name,num:n,desc:ITEMS[id].desc,
    act:`openGift('${id}')`,actLabel:'开启'})}
- // 装备（在背包只查看，穿戴跳单独页）
- [...S.bag].forEach(it=>{const owner=equipOwner(it.uid);
+ // 装备（已穿戴到小猫身上的不在背包显示，卸下后才回背包显示；穿戴跳单独页）
+ [...S.bag].filter(it=>!equipOwner(it.uid)).forEach(it=>{
   cells.push({cat:'equip',icon:A+'equip/equip-'+it.slot+'.png',q:it.q,
    name:equipName(it),num:equipTierLabel(it),
-   desc:'<span style="color:'+Q_COLOR[it.q]+'">'+equipQualityLabel(it)+'</span> Lv.'+it.lv+'<br>'+(owner?catById(owner).name+'穿戴中':'未穿戴'),
-   act:`showWear('${owner||S.selCat}','${it.slot}')`,actLabel:owner?'查看':'去穿戴'})});
+   desc:'<span style="color:'+Q_COLOR[it.q]+'">'+equipQualityLabel(it)+'</span> Lv.'+it.lv+'<br>未穿戴',
+   act:`showWear('${S.selCat}','${it.slot}')`,actLabel:'去穿戴'})});
  return cells}
 function showBag(tab){bagTab=tab||bagTab;
  const all=bagCells(),cells=bagTab==='all'?all:all.filter(c=>c.cat===bagTab);
@@ -543,7 +543,7 @@ function showBag(tab){bagTab=tab||bagTab;
   ${img(A+'decor/decor-wheat.png','','position:absolute;right:170px;top:86px;width:76px')}
   <div class="title" style="font-size:56px">背包</div>
   <div style="display:inline-block;background:rgba(255,243,214,.94);border:3px solid #a86a24;border-radius:16px;padding:2px 26px;font-weight:900;color:#8a4b12;font-size:25px">
-   道具 ${all.filter(c=>c.cat!=='equip').length} 类 · 装备 ${S.bag.length} 件 · 货币看顶部栏</div>
+   道具 ${all.filter(c=>c.cat!=='equip').length} 类 · 装备 ${all.filter(c=>c.cat==='equip').length} 件（已穿戴的不在背包显示） · 货币看顶部栏</div>
  </div>
  <div class="creamPanel" style="margin:16px 30px 0;padding:12px 18px">
   <div style="font-weight:900;color:#6b3d10;font-size:26px;margin-bottom:8px">🐾 每只小猫独立装备栏（点猫去穿戴）</div>
