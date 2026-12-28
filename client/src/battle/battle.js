@@ -14,6 +14,7 @@ async function preload(){const jobs=[];
 const CAT_SHOT=Object.fromEntries(CATS.map(c=>[c.id,c.shot]));
 const ATK_STYLE=Object.fromEntries(CATS.map(c=>[c.id,c.atkStyle]));
 let B=null;
+const hexRgb=h=>{const n=parseInt(h.slice(1),16);return((n>>16)&255)+','+((n>>8)&255)+','+(n&255)};
 function startBattle(level,ui,opts){
  AudioSys.setScene(opts&&opts.endless?'endless':'battle');
  opts=opts||{};
@@ -24,7 +25,7 @@ function startBattle(level,ui,opts){
   mods:{atk:1,spd:1,crit:0,critDmg:1.8,multi:0,pierce:0,splash:48,burn:0,ice:0,chain:0,poison:0,ultRate:1,expMul:1,eliteMul:1,freezeT:0},
   lineup:S.lineup.slice(),cats:S.lineup.map((id,i)=>{const c=catById(id),st=S.cats[id];
    const xs=S.lineup.length===1?[375]:S.lineup.length===2?[260,490]:[150,375,600];
-   return{id,c,x:xs[i],y:VIEW_H-222,cd:rnd(0,.4),ult:rnd(38,58),atkAnim:0,ultAnim:0,phase:rnd(0,6.28),
+   const skin=equippedSkin(id);return{id,c,skin,x:xs[i],y:VIEW_H-222,cd:rnd(0,.4),ult:rnd(38,58),atkAnim:0,ultAnim:0,phase:rnd(0,6.28),
     atk:(c.atk*(1+(st.lv-1)*.055)+equipStatsFor(id).atk*.9)*(.36+Math.min(ratio,1.7)*.24),
     spd:c.spd,crit:c.crit+equipStatsFor(id).crit,healBonus:equipStatsFor(id).heal}}),
   bannerShown:{},shake:0,focus:null,focusT:0,pawCd:0,pawFx:null,last:performance.now(),raf:0,freezeCd:20};
@@ -41,6 +42,10 @@ function startBattle(level,ui,opts){
  }
  if(activeBonds().length)B.mods.atk*=1.08;
  ui.buildBattle(B);
+ // 皮肤入场特效：光环扩散+粒子（纯表现，不影响数值）
+ B.cats.forEach((cat,i)=>{const fx=cat.skin.fx;
+  B.rings.push({x:cat.x,y:cat.y-30,r:18,life:.8,color:hexRgb(fx.entry),grow:360});
+  for(let k=0;k<22;k++){const aa=k/22*6.283;B.parts.push({x:cat.x,y:cat.y-30,vx:Math.cos(aa)*rnd(90,240),vy:Math.sin(aa)*rnd(90,240)-70,life:rnd(.4,.8),color:fx.entry,r:rnd(3,7),grav:60})}});
  if(B.endless){B.ui.banner('第 '+B.endless.wave+' 波 · '+B.endless.affix.name)}
  else{const initN=level.n<=2?14:18;for(let i=0;i<initN;i++){spawnRat();B.rats[i].y=76+(i%5)*54+Math.floor(i/5)*18;B.rats[i].x=105+(i*83)%540}}
  B.raf=requestAnimationFrame(loop);
@@ -150,7 +155,8 @@ function tick(dt){
   if(cat.atkAnim>0)cat.atkAnim=Math.max(0,cat.atkAnim-dt*5.2);
   if(cat.ultAnim>0)cat.ultAnim=Math.max(0,cat.ultAnim-dt*2.2);
   if(cat.cd<=0&&B.rats.length){
-   const shot=CAT_SHOT[cat.id]||CATS[0].shot;
+   const baseShot=CAT_SHOT[cat.id]||CATS[0].shot,fx=cat.skin.fx;
+   const shot={...baseShot,color:fx.shot,core:fx.core,muzzle:fx.muzzle}; // 皮肤只换弹道/拖尾/枪口颜色，伤害攻速不变
    cat.cd=1/(cat.spd*B.mods.spd);
    cat.atkAnim=1; // 触发后坐/前扑动作
    const sorted=[...B.rats].sort((a,b)=>(b.y-Math.min(b.hp,3200)*.12)-(a.y-Math.min(a.hp,3200)*.12));
@@ -312,10 +318,10 @@ function tapBattle(x,y){ // P0给手指事干：点鼠=全队集火标记；同�
   if(hit)addText(x,y-70,'猫爪拍击 ×'+hit,'#ffd23e',34)}
  else if(!best||bd>=150)toast('猫爪拍击冷却 '+Math.ceil(B.pawCd)+' 秒，点老鼠可集火')}
 function castUlt(i){const cat=B.cats[i];if(!cat||cat.ult<100||B.paused||B.over)return;cat.ult=0;cat.ultAnim=1;SFX.ult(cat.id);
- B.ui.banner(cat.c.ult+'！');B.rings.push({x:cat.x,y:cat.y-40,r:30,life:.6,color:'255,220,100'});B.ultFlash=.35;
- const shot0=CAT_SHOT[cat.id]||CATS[0].shot;
+ const ufx=cat.skin.fx;B.ui.banner(cat.c.ult+'！');B.rings.push({x:cat.x,y:cat.y-40,r:30,life:.6,color:hexRgb(ufx.ult)});B.ultFlash=.35;B.ultColor=ufx.ult;
+ const shot0={...(CAT_SHOT[cat.id]||CATS[0].shot),color:ufx.ult};
  for(let k=0;k<34;k++){const aa=k/34*6.283;B.parts.push({x:cat.x,y:cat.y-30,vx:Math.cos(aa)*rnd(160,380),vy:Math.sin(aa)*rnd(160,380)-90,life:rnd(.45,.85),color:shot0.color,r:rnd(4,9),grav:120})}
- B.rings.push({x:cat.x,y:cat.y-30,r:16,life:.55,color:'255,220,100',grow:640});
+ B.rings.push({x:cat.x,y:cat.y-30,r:16,life:.55,color:hexRgb(ufx.ult),grow:640});
  if(cat.c.ultType==='heal'){let healAmt=B.defMax*.22;
   if(B.endless){healAmt=Math.min(healAmt,Math.max(0,B.defMax*.15-B.endless.healedWave));B.endless.healedWave+=healAmt}
   B.def=clamp(B.def+healAmt,0,B.defMax);addText(375,VIEW_H-384,'防线修复','#7dff8a',44);
@@ -413,11 +419,12 @@ function endEndless(win){ // win=true 仅表示主动撤退；防线攻破 win=f
  const isNewBest=score.total>(en.bestScore||0);
  en.bestScore=Math.max(en.bestScore||0,score.total);
  en.bestWave=Math.max(en.bestWave||0,reached);
+ const newSkins=checkMilestoneSkins(); // 里程碑皮肤补发（纯特效）
  trackStat('battles');trackStat('kills',B.kills);trackStat('endlessRuns');
  S.stats.endlessBestWave=Math.max(S.stats.endlessBestWave||0,reached);
  save();e.retreat?SFX.win():SFX.lose();
  B.ui.showEndlessResult({detail,score,reached,tier:e.tier,scored:e.scored,runId:e.runId,
-  rewards:capped,rawRewards:rew,drops,milestones,catExp,ups,isNewBest,
+  rewards:capped,rawRewards:rew,drops,milestones,newSkins,catExp,ups,isNewBest,
   kills:B.kills,time:B.t,choices:Object.values(B.stacks).reduce((a,b)=>a+b,0),
   power:e.power,affix:e.affix,retreat:e.retreat});
 }
@@ -426,7 +433,7 @@ function draw(){
  ctx.save();if(B.shake>0){ctx.translate(rnd(-B.shake,B.shake),rnd(-B.shake,B.shake));B.shake*=.82;if(B.shake<.4)B.shake=0}
  ctx.filter=`saturate(1.18) brightness(1.06) contrast(1.04) hue-rotate(${B.level.hue||0}deg)`;if(IMG.bg){const iw=IMG.bg.width,ih=IMG.bg.height,sc=Math.max(750/iw,VIEW_H/ih),dw=iw*sc,dh=ih*sc;ctx.drawImage(IMG.bg,(750-dw)/2,(VIEW_H-dh)/2,dw,dh)}ctx.filter='none';
  {const g=ctx.createRadialGradient(375,300,80,375,560,780);g.addColorStop(0,'rgba(255,205,110,.20)');g.addColorStop(.55,'rgba(255,180,80,0)');g.addColorStop(1,'rgba(50,25,0,.30)');ctx.fillStyle=g;ctx.fillRect(0,0,750,VIEW_H)}
- if(B.ultFlash>0){ctx.fillStyle=`rgba(255,220,130,${B.ultFlash*.55})`;ctx.fillRect(0,0,750,VIEW_H)}
+ if(B.ultFlash>0){ctx.fillStyle=`rgba(${hexRgb(B.ultColor||'#ffdc82')},${B.ultFlash*.55})`;ctx.fillRect(0,0,750,VIEW_H)}
  ctx.fillStyle='rgba(70,38,8,.28)';ctx.fillRect(0,VIEW_H-306,750,14);
  const sorted=[...B.rats].sort((a,b)=>a.y-b.y);
  for(const r of sorted){const img=IMG['rat-'+r.type],s=r.d.scale;
@@ -524,6 +531,13 @@ function draw(){
   const ultSpin=u>0&&st.ultSpin?Math.sin(u*Math.PI)*.9:0;
   const cy=cat.y+idle+dy-ultJump;
   const sq=1+Math.sin(B.t*2.6+cat.phase)*.012;
+  // 皮肤光环：脚下脉冲光圈（纯特效）
+  {const fx=cat.skin.fx,pr=82+Math.sin(B.t*4+cat.phase)*8;
+   const ag=ctx.createRadialGradient(cat.x,cat.y+62,8,cat.x,cat.y+62,pr+30);
+   ag.addColorStop(0,`rgba(${hexRgb(fx.aura)},.42)`);ag.addColorStop(1,`rgba(${hexRgb(fx.aura)},0)`);
+   ctx.fillStyle=ag;ctx.beginPath();ctx.ellipse(cat.x,cat.y+62,pr+30,(pr+30)*.34,0,0,7);ctx.fill();
+   ctx.strokeStyle=`rgba(${hexRgb(fx.aura)},.75)`;ctx.lineWidth=4;
+   ctx.beginPath();ctx.ellipse(cat.x,cat.y+62,pr,pr*.34,0,0,7);ctx.stroke()}
   ctx.fillStyle='rgba(60,35,0,.35)';ctx.beginPath();
   ctx.ellipse(cat.x,cat.y+86,74*(1-ultJump*.003),17,0,0,7);ctx.fill(); // 阴影随跃起缩小
   if(cat.ult>=100||u>0){const pr=(86+Math.sin(B.t*7)*7)*(u>0?1.5:1);
@@ -533,7 +547,7 @@ function draw(){
    ctx.strokeStyle='rgba(255,215,90,.9)';ctx.lineWidth=5;ctx.beginPath();ctx.arc(cat.x,cat.y,pr,0,7);ctx.stroke()}
   ctx.save();ctx.translate(cat.x+dx,cy+70);ctx.rotate(rot+ultSpin);
   ctx.scale(scX*ultScale*(2-sq),scY*ultScale*sq);
-  if(img)ctx.drawImage(img,-s/2,-s/2-70,s,s);
+  if(img){ctx.filter=`hue-rotate(${cat.skin.fx.hue||0}deg) saturate(${cat.skin.fx.sat||1})`;ctx.drawImage(img,-s/2,-s/2-70,s,s);ctx.filter='none'}
   ctx.restore()}
  // 枪口闪光
  for(const f of B.flashes){const a=clamp(f.life*9,0,1);

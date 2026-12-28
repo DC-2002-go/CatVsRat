@@ -2,9 +2,9 @@
 import fs from 'node:fs';import vm from 'node:vm';import path from 'node:path';
 const root=path.join(path.dirname(new URL(import.meta.url).pathname),'..');
 const ctx={console};vm.createContext(ctx);
-for(const f of ['registry','cats','rats','skills','levels','items','drops','config'])
+for(const f of ['registry','cats','rats','skills','levels','items','drops','config','endless','skins'])
   vm.runInContext(fs.readFileSync(path.join(root,'client/src/data',f+'.js'),'utf8'),ctx,{filename:f});
-vm.runInContext('globalThis.__D={CATS,RATS,SKILLS,LEVELS,ITEMS,BONDS,CLS,DROP_TABLES,MAX_LEVEL,CHAPTERS}',ctx);const {CATS,RATS,SKILLS,LEVELS,ITEMS,BONDS,CLS,DROP_TABLES,MAX_LEVEL,CHAPTERS}=ctx.__D;let err=0;
+vm.runInContext('globalThis.__D={CATS,RATS,SKILLS,LEVELS,ITEMS,BONDS,CLS,DROP_TABLES,MAX_LEVEL,CHAPTERS,SKINS}',ctx);const {CATS,RATS,SKILLS,LEVELS,ITEMS,BONDS,CLS,DROP_TABLES,MAX_LEVEL,CHAPTERS,SKINS}=ctx.__D;let err=0;
 const need=p=>{if(!fs.existsSync(path.join(root,'client',p))){console.log('缺素材',p);err++}};
 CATS.forEach(c=>{['cats/cat-','portraits/portrait-','avatars/avatar-'].forEach(d=>need('assets/model/'+d+c.id+'.png'));
   if(!CLS[c.cls]){console.log(c.id,'职业不存在',c.cls);err++}});
@@ -28,5 +28,12 @@ for(let n=1;n<=MAX_LEVEL;n++){const t=DROP_TABLES[n];if(!t){console.log('缺掉�
  const tier=Math.ceil(n/10); // 阶数：装等须落在该阶区间 [(阶-1)*10+1,(阶-1)*10+12]
  if(t.equipLv[0]<(tier-1)*10+1||t.equipLv[1]>(tier-1)*10+13){console.log('装等超出阶数区间',n,tier,t.equipLv);err++}
  if(n>10&&t.quality.grey){console.log('2阶起不应掉白色',n);err++}}
-console.log(`猫${CATS.length} 鼠${Object.keys(RATS).length} 技能${SKILLS.length} 关卡${LEVELS.length} 道具${Object.keys(ITEMS).length} 羁绊${BONDS.length}，错误${err}`);
+let skinN=0;CATS.forEach(c=>{const list=SKINS[c.id]||[];skinN+=list.length;
+ if(list.length<3){console.log(c.id,'皮肤少于3套',list.length);err++}
+ if(!list[0]||list[0].source!=='default'){console.log(c.id,'首套皮肤应为默认');err++}
+ list.forEach(sk=>{for(const k of['atk','hp','crit','power','spd','heal'])if(k in sk||k in sk.fx){console.log('皮肤禁止数值字段',sk.id,k);err++}
+  for(const k of['aura','shot','core','muzzle','ult','entry'])if(!/^#[0-9a-f]{6}$/i.test(sk.fx[k]||'')){console.log('皮肤特效色异常',sk.id,k);err++}
+  if(sk.source==='gem'&&!(sk.price>0)){console.log('钻石皮肤缺价格',sk.id);err++}
+  if(sk.source==='milestone'&&!(sk.wave>0)){console.log('里程碑皮肤缺波次',sk.id);err++}})});
+console.log(`猫${CATS.length} 皮肤${skinN} 鼠${Object.keys(RATS).length} 技能${SKILLS.length} 关卡${LEVELS.length} 道具${Object.keys(ITEMS).length} 羁绊${BONDS.length}，错误${err}`);
 process.exit(err?1:0);

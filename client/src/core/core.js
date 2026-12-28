@@ -9,6 +9,7 @@ function defaultSave(fresh){return{
  lineup:['daju'],selCat:'daju',pity:0,sinceSSR:0,sound:true,audio:{music:true,sfx:true,musicVol:.7,sfxVol:.9},
  equip:{},catEquip:{},bag:[],items:{gift_small:1},uid:1,claimed:{},sign:{start:null,signed:[]},wins:0,ver:9,
  stats:{kills:0,battles:0,gacha:0,upgrades:0,equips:0,signs:0,starups:0,decomposed:0,endlessRuns:0,endlessBestWave:0},daily:null,tasksClaimed:{},expBooks:3,dropPity:{blue:0,purple:0,bossRed:0},
+ skins:{owned:{},equipped:{}},
  endless:{bestScore:0,bestWave:0,milestones:[],titles:[],daily:{date:'',scored:0,fish:0,coin:0,expBooks:0,expRuns:0},weeklyRed:{week:'',used:0}},
 }}
 /* ============ 用户数据层（账号 + 每用户独立存档） ============
@@ -247,7 +248,16 @@ function migrateSave(sv){if(!sv||!sv.cats)return sv;
  if(sv.stats.endlessBestWave==null)sv.stats.endlessBestWave=en.bestWave||0;
  sv.progress=Math.max(1,Math.min(MAX_LEVEL+1,sv.progress||1));
  sv.selLevel=Math.max(1,Math.min(MAX_LEVEL,sv.selLevel||1));
- sv.ver=11;return sv}
+ if(!sv.skins||typeof sv.skins!=='object')sv.skins={owned:{},equipped:{}};
+ if(!sv.skins.owned||typeof sv.skins.owned!=='object')sv.skins.owned={};
+ if(!sv.skins.equipped||typeof sv.skins.equipped!=='object')sv.skins.equipped={};
+ for(const c of CATS){const list=skinsOf(c.id);if(!list.length)continue;
+  if(!Array.isArray(sv.skins.owned[c.id]))sv.skins.owned[c.id]=[];
+  if(!sv.skins.owned[c.id].includes(list[0].id))sv.skins.owned[c.id].push(list[0].id);
+  // 里程碑皮肤按历史最佳波次补发（只补发特效皮肤，不影响数值）
+  list.forEach(sk=>{if(sk.source==='milestone'&&(en.bestWave||0)>=(sk.wave||999)&&!sv.skins.owned[c.id].includes(sk.id))sv.skins.owned[c.id].push(sk.id)});
+  if(!sv.skins.owned[c.id].includes(sv.skins.equipped[c.id]))sv.skins.equipped[c.id]=list[0].id}
+ sv.ver=12;return sv}
 function catStatsAt(id,star,lv){const c=catById(id),st=S.cats[id];
  star=star||st.star;lv=lv||st.lv;
  return{atk:Math.round(c.atk*(1+(lv-1)*.055)*STAR_ATK_MUL(star)),
@@ -299,3 +309,31 @@ function useItem(id){const def=ITEMS[id];
  S.fish+=r.fish||0;S.coin+=r.coin||0;S.ticket+=r.ticket||0;S.gem+=r.gem||0;
  S.expBooks=(S.expBooks||0)+(r.expBooks||0);save();
  return{ok:true,reward:r}}
+
+/* ============ 皮肤系统（只增加特效，不增加数值） ============
+   皮肤只改光环/弹道/大招/入场特效与立绘色相；catPower/teamPower/战斗伤害均不读皮肤。 */
+function skinState(){if(!S.skins)S.skins={owned:{},equipped:{}};
+ if(!S.skins.owned)S.skins.owned={};if(!S.skins.equipped)S.skins.equipped={};return S.skins}
+function ownedSkins(catId){const st=skinState();if(!Array.isArray(st.owned[catId]))st.owned[catId]=[];
+ const def=skinsOf(catId)[0];if(def&&!st.owned[catId].includes(def.id))st.owned[catId].push(def.id);
+ return st.owned[catId]}
+function equippedSkin(catId){const st=skinState();const id=st.equipped[catId];
+ return ownedSkins(catId).includes(id)?skinById(catId,id):skinsOf(catId)[0]}
+function skinUnlocked(catId,skin){ // 里程碑皮肤按无尽历史最佳波次判定
+ return skin.source==='milestone'&&((S.endless&&S.endless.bestWave)||0)>=(skin.wave||999)}
+function grantSkin(catId,skinId){const list=ownedSkins(catId);
+ if(list.includes(skinId))return false;list.push(skinId);save();return true}
+function checkMilestoneSkins(){let got=[]; // 无尽结算后调用：新解锁里程碑皮肤补发
+ for(const c of CATS)for(const sk of skinsOf(c.id))
+  if(skinUnlocked(c.id,sk)&&grantSkin(c.id,sk.id))got.push(c.name+'·'+sk.name);
+ return got}
+function buySkin(catId,skinId){const sk=skinById(catId,skinId);
+ if(!sk||sk.id!==skinId)return{err:'皮肤不存在'};
+ if(ownedSkins(catId).includes(skinId))return{err:'已拥有该皮肤'};
+ if(sk.source==='milestone'){if(!skinUnlocked(catId,sk))return{err:`无尽到达第 ${sk.wave} 波解锁（历史最佳 ${S.endless.bestWave||0} 波）`};
+  grantSkin(catId,skinId);return{ok:true,skin:sk}}
+ if(sk.source!=='gem')return{err:'该皮肤暂未开放获取（活动预留）'};
+ if((S.gem||0)<sk.price)return{err:`钻石不足：需要 ${sk.price}，当前 ${S.gem||0}（签到/任务/完美通关获得）`};
+ S.gem-=sk.price;grantSkin(catId,skinId);save();return{ok:true,skin:sk}}
+function equipSkin(catId,skinId){if(!ownedSkins(catId).includes(skinId))return{err:'未拥有该皮肤'};
+ skinState().equipped[catId]=skinId;save();return{ok:true,skin:skinById(catId,skinId)}}

@@ -256,3 +256,6 @@ body{background:#5d8f3e;font-family:"PingFang SC","Microsoft YaHei",sans-serif;o
 .respill{font-size:23px;cursor:pointer}
 .respill img{width:40px;height:40px}
 .gemPill{border-color:#3a9ad4;background:linear-gradient(#f2fbff,#d8f0ff);color:#14608a}
+/* 皮肤预览光环（纯特效） */
+.skinAura{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);width:380px;height:150px;border-radius:50%;z-index:1;animation:skinAuraPulse 1.6s ease-in-out infinite}
+@keyframes skinAuraPulse{0%,100%{transform:translateX(-50%) scale(1);opacity:.75}50%{transform:translateX(-50%) scale(1.09);opacity:1}}
