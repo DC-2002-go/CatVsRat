@@ -24,36 +24,42 @@ function glowSprite(color){if(GLOW[color])return GLOW[color];const c=document.cr
 function drawGlow(ctx,x,y,r,color,alpha){ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=alpha==null?1:alpha;
  ctx.drawImage(glowSprite(color),x-r,y-r,r*2,r*2);ctx.restore()}
 let STATIC_LAYER=null,STATIC_KEY='';
-/* 怪物入口合理性：鼠只能从地面鼠洞钻出（左草丛洞/中土路尽头大洞/右草丛洞），禁止从天空凭空出现 */
-const BURROWS=[{x:148,w:.26},{x:375,w:.48},{x:602,w:.26}];
+/* 怪物入口合理性：鼠从远处地面沿土路走出、由远到近透视放大，无鼠洞、不从天空凭空出现 */
 const spawnY=()=>Math.round(Math.min(452,Math.max(372,VIEW_H*.30)));
 const defY=()=>VIEW_H-299;
-function pickBurrow(rand){const r=(rand||Math.random)();let acc=0;
- for(const b of BURROWS){acc+=b.w;if(r<=acc)return b}return BURROWS[1]}
-function assignSpawn(r,rand){const b=pickBurrow(rand),j=((rand||Math.random)()-.5)*56;
- r.burrowX=b.x;r.lane=clamp(b.x+j-375,-262,262);r.x=b.x+j;r.y=spawnY()+((rand||Math.random)()-.5)*16;
- r.emerge=.55;r.emergeMax=.55;
- for(let i=0;i<7;i++)B.parts.push({x:r.x+rnd(-30,30),y:r.y+8,vx:rnd(-70,70),vy:rnd(-120,-30),
-  life:rnd(.3,.6),color:'rgba(160,110,60,.9)',r:rnd(3,7),grav:340}); // 钻出带起土粒
+const roadCX=prog=>402-27*prog; // 土路中心线：远处偏右，近处回中（与地图原路走向一致）
+function assignSpawn(r,rand){const rnd01=rand||Math.random;
+ r.lane=(rnd01()*2-1)*238; // 车道偏移，远处收窄、近处拓宽
+ r.x=roadCX(0)+r.lane*.30;r.y=spawnY()+(rnd01()-.5)*14;
+ r.emerge=.35;r.emergeMax=.35; // 远处淡入，避免凭空弹出
  return r}
-function drawBurrow(g,x,y,scale){ // 土堆+黑洞口+草叶+碎石（静态层预合成，不进热循环）
- g.save();g.translate(x,y);g.scale(scale,scale*.62);
- const mg=g.createRadialGradient(0,-6,6,0,0,86);
- mg.addColorStop(0,'#c99a5e');mg.addColorStop(.7,'#a9783e');mg.addColorStop(1,'rgba(140,95,45,0)');
- g.fillStyle=mg;g.beginPath();g.ellipse(0,4,88,52,0,0,7);g.fill();
- g.fillStyle='#8a5f2c';g.beginPath();g.ellipse(0,10,62,34,0,0,7);g.fill();
- const hg=g.createRadialGradient(0,2,4,0,8,52);
- hg.addColorStop(0,'#120a04');hg.addColorStop(.75,'#2a1808');hg.addColorStop(1,'#54340f');
- g.fillStyle=hg;g.beginPath();g.ellipse(0,6,44,25,0,0,7);g.fill();
- g.fillStyle='rgba(190,140,80,.95)';g.beginPath();g.ellipse(0,30,58,15,0,0,Math.PI);g.fill();
- g.strokeStyle='rgba(255,225,170,.55)';g.lineWidth=4;
- g.beginPath();g.ellipse(0,6,44,25,0,Math.PI*1.08,Math.PI*1.92);g.stroke();
- g.fillStyle='rgba(120,84,40,.9)';
- [[-66,26,9],[-44,36,7],[58,30,10],[74,18,7],[30,40,6]].forEach(o=>{g.beginPath();g.ellipse(o[0],o[1],o[2],o[2]*.6,0,0,7);g.fill()});
- g.strokeStyle='#4e9b2e';g.lineWidth=5;g.lineCap='round';
- [[-74,18,-86,-8],[-62,24,-68,-6],[66,16,80,-8],[54,26,58,-4],[-18,-20,-24,-40],[22,-20,30,-38]]
-  .forEach(o=>{g.beginPath();g.moveTo(o[0],o[1]);g.quadraticCurveTo(o[0]+(o[2]-o[0])*.3,o[1]-22,o[2],o[3]);g.stroke()});
- g.restore()}
+function drawWideRoad(g,season){ // 沿原土路柔和扩宽：多层羽化半透明带，保留地图原样式（已通过预览58）
+ const top=spawnY()-64,bot=VIEW_H-336; // 平台上沿
+ const layers=[ // [扩宽倍率, alpha] 外层最淡做羽化
+  [1.34,.10],[1.20,.13],[1.07,.16],[.95,.19]];
+ const tint=season==='winter'?'232,238,244':season==='night'?'196,178,150':'238,214,164';
+ for(const [mul,alpha] of layers){
+  const hwTop=64*mul,hwBot=196*mul;
+  g.beginPath();
+  g.moveTo(roadCX(0)-hwTop,top);
+  g.bezierCurveTo(roadCX(.3)-hwTop*1.55,top+(bot-top)*.32,roadCX(.62)-hwBot*.82,top+(bot-top)*.62,roadCX(1)-hwBot,bot);
+  g.lineTo(roadCX(1)+hwBot,bot);
+  g.bezierCurveTo(roadCX(.62)+hwBot*.82,top+(bot-top)*.62,roadCX(.3)+hwTop*1.55,top+(bot-top)*.32,roadCX(0)+hwTop,top);
+  g.closePath();
+  const gr=g.createLinearGradient(0,top,0,bot);
+  gr.addColorStop(0,`rgba(${tint},${alpha*.55})`);gr.addColorStop(.45,`rgba(${tint},${alpha})`);gr.addColorStop(1,`rgba(${tint},${alpha*1.12})`);
+  g.fillStyle=gr;g.fill()}
+ // 路面碎石/车辙细节（静态预合成，确定性伪随机避免每帧变化）
+ let seed=12345;const sr=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648};
+ for(let i=0;i<130;i++){const prog=Math.pow(sr(),.8),y=top+prog*(bot-top);
+  const hw=(64+(196-64)*prog)*.92,x=roadCX(prog)+(sr()*2-1)*hw;
+  g.fillStyle=sr()<.5?'rgba(176,138,84,.20)':'rgba(255,240,205,.22)';
+  g.beginPath();g.ellipse(x,y,3+prog*8,2+prog*4.5,0,0,7);g.fill()}
+ g.strokeStyle='rgba(166,126,70,.16)';g.lineCap='round';
+ [-.42,.42].forEach(off=>{g.lineWidth=7;g.beginPath();
+  for(let i=0;i<=20;i++){const prog=i/20,y=top+prog*(bot-top),hw=64+(196-64)*prog;
+   const x=roadCX(prog)+off*hw;i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()});
+}
 function staticLayer(){const season=MAP_SEASONS[((B.level.chapter||1)-1)%4],key=season+'|'+VIEW_H+'|'+(IMG['bg-'+season]?'1':'0');
  if(STATIC_LAYER&&STATIC_KEY===key)return STATIC_LAYER;
  const c=document.createElement('canvas');c.width=750;c.height=VIEW_H;const g=c.getContext('2d');
@@ -61,7 +67,8 @@ function staticLayer(){const season=MAP_SEASONS[((B.level.chapter||1)-1)%4],key=
  if(im){const sc=Math.max(750/im.width,VIEW_H/im.height)*1.06,dw=im.width*sc,dh=im.height*sc;
   g.drawImage(im,(750-dw)/2,(VIEW_H-dh)/2-46,dw,dh)} // 背景上移压天空，地面占画面主体
  const py=VIEW_H-336;
- /* 战斗场景用地图原景（农场土路/栅栏/草垛），不自创土路覆盖；鼠从地面入口钻出 */
+ /* 战斗场景用地图原景，沿原土路柔和扩宽（预览58已通过）；鼠从远处沿路走出 */
+ drawWideRoad(g,season);
  const gr=g.createRadialGradient(375,300,80,375,560,820);
  gr.addColorStop(0,'rgba(255,205,110,.14)');gr.addColorStop(.55,'rgba(255,180,80,0)');gr.addColorStop(1,'rgba(50,25,0,.26)');
  g.fillStyle=gr;g.fillRect(0,0,750,VIEW_H);
@@ -119,7 +126,7 @@ function startBattle(level,ui,opts){
  if(B.endless){B.ui.banner('第 '+B.endless.wave+' 波 · '+B.endless.affix.name)}
  else{const initN=level.n<=2?14:18;for(let i=0;i<initN;i++){spawnRat();const r=B.rats[i];
    const prog=(i%6)/6+Math.floor(i/6)*.07;r.y=spawnY()+26+prog*(defY()-spawnY()-190);
-   r.x=375+r.lane*(.34+.66*clamp((r.y-spawnY())/(defY()-spawnY()),0,1))+rnd(-16,16);r.emerge=0}}
+   const pp=clamp((r.y-spawnY())/(defY()-spawnY()),0,1);r.x=roadCX(pp)+r.lane*(.30+.70*pp)+rnd(-16,16);r.emerge=0}}
  B.raf=requestAnimationFrame(loop);
 }
 function spawnRat(){
@@ -277,12 +284,12 @@ function tick(dt){
   if(r.hp<=0)continue;
   if(r.frozen>0){r.frozen-=dt;continue}
   const slow=r.slowT>0?(r.slowT-=dt,1-r.slow):1;
-  if(r.emerge>0)r.emerge=Math.max(0,r.emerge-dt); // 探头钻出阶段
+  if(r.emerge>0)r.emerge=Math.max(0,r.emerge-dt); // 远处淡入阶段
   const emergeK=r.emerge>0?1-r.emerge/(r.emergeMax||.55):1;
-  const vy=r.spd*slow*(.25+.75*emergeK);
+  const vy=r.spd*slow*(.55+.45*emergeK);
   r.y+=vy*dt;
   const prog=clamp((r.y-spawnY())/Math.max(1,defY()-spawnY()),0,1);
-  const laneX=375+(r.lane||0)*(.34+.66*prog); // 沿土路透视拓宽推进，不横穿草地
+  const laneX=roadCX(prog)+(r.lane||0)*(.30+.70*prog); // 沿扩宽土路透视推进，远窄近宽
   r.x+=(laneX-r.x)*Math.min(1,dt*2.4)+Math.sin(B.t*2.2+r.wob)*10*dt;
   if(r.knockV){r.y-=r.knockV*dt;r.knockV*=Math.pow(.02,dt);if(r.knockV<4)r.knockV=0}
   // 走动：步频随速度，冻结/减速时变慢
@@ -555,7 +562,7 @@ function draw(){
  const sorted=[...B.rats].sort((a,b)=>a.y-b.y);
  for(const r of sorted){const img=IMG['rat-'+r.type];
   const emergeK=r.emerge>0?1-r.emerge/(r.emergeMax||.55):1;
-  const s=r.d.scale*(.70+.62*clamp((r.y-spawnY())/Math.max(1,defY()-spawnY()),0,1))*(.32+.68*emergeK); // 透视+钻出放大
+  const s=r.d.scale*(.70+.62*clamp((r.y-spawnY())/Math.max(1,defY()-spawnY()),0,1)); // 透视放大（远小近大）
   // 走动动画：起伏 + 左右摇摆倾斜 + 挤压拉伸（冻结时静止）
   const walking=r.frozen<=0, ph=r.phase;
   const bob=walking?-Math.abs(Math.sin(ph))*s*.075:0;
@@ -564,7 +571,7 @@ function draw(){
   const swayX=walking?Math.sin(ph)*s*.03:0;
   ctx.fillStyle='rgba(60,35,0,.3)';ctx.beginPath();
   ctx.ellipse(r.x,r.y+8,s*.34*(1+bob*.004),s*.11,0,0,7);ctx.fill();
-  ctx.save();ctx.globalAlpha=.35+.65*emergeK;ctx.translate(r.x+swayX,r.y+14+bob+(1-emergeK)*s*.55);ctx.rotate(tilt);ctx.scale(sqX,sqY);
+  ctx.save();ctx.globalAlpha=.35+.65*emergeK;ctx.translate(r.x+swayX,r.y+14+bob);ctx.rotate(tilt);ctx.scale(sqX,sqY);
   if(img)ctx.drawImage(img,-s/2,-s,s,s);
   if(r.flash>0){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.55;
    if(img)ctx.drawImage(img,-s/2,-s,s,s);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
