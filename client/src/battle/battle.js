@@ -124,8 +124,9 @@ function startBattle(level,ui,opts){
   for(let k=0;k<22;k++){const aa=k/22*6.283;B.parts.push({x:cat.x,y:cat.y-30,vx:Math.cos(aa)*rnd(90,240),vy:Math.sin(aa)*rnd(90,240)-70,life:rnd(.4,.8),color:fx.entry,r:rnd(3,7),grav:60})}
   if(isPremiumSkin(cat.skin)){B.skinFxCount++;for(let k=0;k<46;k++)B.parts.push({x:cat.x+rnd(-52,52),y:cat.y+70,vx:rnd(-24,24),vy:rnd(-560,-260),life:rnd(.45,.9),color:k%3?fx.entry:fx.core,r:rnd(3,8),grav:160,shape:fx.proj})}});
  if(B.endless){B.ui.banner('第 '+B.endless.wave+' 波 · '+B.endless.affix.name)}
- else{const initN=level.n<=2?14:18;for(let i=0;i<initN;i++){spawnRat();const r=B.rats[i];
-   const prog=(i%6)/6+Math.floor(i/6)*.07;r.y=spawnY()+26+prog*(defY()-spawnY()-190);
+ else{const initN=level.n<=2?10:12;for(let i=0;i<initN;i++){spawnRat();const r=B.rats[i];
+   // 初始鼠群只分布在远处路段（prog≤0.36），禁止一开局就贴到防线/角色脸上
+   const prog=(i%5)/5*.30+Math.floor(i/5)*.06;r.y=spawnY()+18+prog*(defY()-spawnY()-190);
    const pp=clamp((r.y-spawnY())/(defY()-spawnY()),0,1);r.x=roadCX(pp)+r.lane*(.30+.70*pp)+rnd(-16,16);r.emerge=0}}
  B.raf=requestAnimationFrame(loop);
 }
