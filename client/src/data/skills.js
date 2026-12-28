@@ -7,7 +7,7 @@ registerSkill({id:'freeze',name:'极寒领域',elem:'ice',icon:'icon-elem-ice',d
 registerSkill({id:'chain',name:'冰电连锁',elem:'bolt',icon:'icon-elem-bolt',desc:'闪电在鼠群间连锁跳跃',tag:'组合',apply:m=>m.chain++});
 registerSkill({id:'bolt',name:'雷电弹',elem:'bolt',icon:'icon-elem-bolt',desc:'攻击附带闪电链伤害',tag:'电系',apply:m=>{m.chain++;m.atk*=1.06}});
 registerSkill({id:'speed',name:'连射强化',elem:'paw',icon:'icon-elem-paw',desc:'攻速提升 15%',tag:'连射',apply:m=>m.spd*=1.15});
-registerSkill({id:'multi',name:'双管齐下',elem:'paw',icon:'icon-elem-paw',desc:'每只猫 +1 发子弹',tag:'连射',apply:m=>m.multi++});
+registerSkill({id:'multi',name:'双管齐下',elem:'paw',icon:'icon-elem-paw',desc:'每名角色 +1 发子弹',tag:'连射',apply:m=>m.multi++});
 registerSkill({id:'pierce',name:'穿透弹',elem:'paw',icon:'icon-elem-paw',desc:'子弹穿透 +2 个目标',tag:'连射',apply:m=>m.pierce+=2});
 registerSkill({id:'crit',name:'致命爪击',elem:'poison',icon:'icon-elem-poison',desc:'暴击率 +12%，暴伤 +40%',tag:'毒系',apply:m=>{m.crit+=12;m.critDmg+=.4}});
 registerSkill({id:'poison',name:'剧毒弹',elem:'poison',icon:'icon-elem-poison',desc:'命中中毒，持续掉血',tag:'毒系',apply:m=>m.poison++});

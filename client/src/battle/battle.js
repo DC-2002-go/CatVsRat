@@ -1,7 +1,7 @@
 // 战斗引擎：Canvas 渲染（素材图）+ DOM HUD
 // 技能特效：灼烧火焰粒子/冰冻冰晶/电链闪电/毒泡/溅射爆炸，选了什么看得见什么
 // 动画：鼠走动（起伏+摇摆+挤压+脚步尘土）、猫攻击动作（后坐/前扑/武器闪光）
-// 差异化：每只猫弹道形态/颜色/效果不同（见 CAT_SHOT）
+// 差异化：每名角色弹道形态/颜色/效果不同（见 CAT_SHOT）
 const IMG={};
 function loadImg(key,src){return new Promise(r=>{const i=new Image();i.onload=()=>{IMG[key]=i;r()};i.onerror=()=>r();i.src=src})}
 async function preload(){const jobs=[];
@@ -10,7 +10,7 @@ async function preload(){const jobs=[];
  ['fire','ice','bolt','poison'].forEach(e=>jobs.push(loadImg('icon-'+e,A+'icons/icon-elem-'+e+'.png')));
  jobs.push(loadImg('bg',A+'bg/bg-battle-2x.webp'));
  await Promise.all(jobs)}
-// 攻击形态/动作由猫配置派生（data/cats.js 的 shot/atkStyle），加新猫不改这里
+// 攻击形态/动作由猫配置派生（data/cats.js 的 shot/atkStyle），加新角色不改这里
 const CAT_SHOT=Object.fromEntries(CATS.map(c=>[c.id,c.shot]));
 const ATK_STYLE=Object.fromEntries(CATS.map(c=>[c.id,c.atkStyle]));
 let B=null;
@@ -21,7 +21,7 @@ function startBattle(level,ui,opts){
  const power=teamPower(), ratio=power/level.rec;
  const total=level.total, dur=level.dur; // 难度表见 config LEVELS：随玩家成长提升
  B={level,ui,t:0,spawned:0,total,dur,kills:0,defMax:8500,def:8500,exp:0,expNeed:8,lv:1,
-  rats:[],bullets:[],texts:[],parts:[],rings:[],zaps:[],flashes:[],speed:1,paused:false,over:false,refresh:2,stacks:{},
+  rats:[],bullets:[],texts:[],parts:[],rings:[],zaps:[],flashes:[],booms:[],corpses:[],speed:1,paused:false,over:false,refresh:2,stacks:{},
   mods:{atk:1,spd:1,crit:0,critDmg:1.8,multi:0,pierce:0,splash:48,burn:0,ice:0,chain:0,poison:0,ultRate:1,expMul:1,eliteMul:1,freezeT:0},
   lineup:S.lineup.slice(),cats:S.lineup.map((id,i)=>{const c=catById(id),st=S.cats[id];
    const xs=S.lineup.length===1?[375]:S.lineup.length===2?[260,490]:[150,375,600];
@@ -36,7 +36,7 @@ function startBattle(level,ui,opts){
    waveSpawned:0,waveTotal:0,waveKills:0,waveStartT:0,clearedWaves:[],speedWaves:[],
    killScoreByWave:{},pendingChoices:0,limitCount:0,healedWave:0,specials:[],retreat:false,
    rng:endlessRng(e.seed||1)};
-  B.refresh=e.scored?1:2; // 计分局免费刷新1次且禁用钻石刷新；练习2次
+  B.refresh=e.scored?1:2; // 排名挑战免费刷新1次且禁用钻石刷新；练习2次
   B.total=999999;B.dur=999999;
   setupEndlessWave(B.endless.wave,true);
  }
@@ -196,7 +196,7 @@ function tick(dt){
   if(r.poisonT>0){r.poisonT-=dt;dot+=r.poisonDps*dt;dotColor='#7ee83a'}
   if(dot>0){r.dotAcc+=dot;r.dotShow+=dt;
    damage(r,dot,null,true);
-   if(r.dotShow>=.5&&r.hp>0){addText(r.x+rnd(-18,18),r.y-r.d.scale-16,'-'+Math.round(r.dotAcc),dotColor,30);r.dotAcc=0;r.dotShow=0}}
+   if(r.dotShow>=.5&&r.hp>0){addText(r.x+rnd(-18,18),r.y-r.d.scale-16,'-'+Math.round(r.dotAcc),dotColor,22);r.dotAcc=0;r.dotShow=0}}
   statusFx(r,dt);
   if(r.hp<=0)continue;
   if(r.frozen>0){r.frozen-=dt;continue}
@@ -220,6 +220,8 @@ function tick(dt){
  for(const g of B.rings){g.r+=(g.grow||260)*dt;g.life-=dt}B.rings=B.rings.filter(g=>g.life>0);
  for(const z of B.zaps)z.life-=dt;B.zaps=B.zaps.filter(z=>z.life>0);
  for(const f of B.flashes)f.life-=dt;B.flashes=B.flashes.filter(f=>f.life>0);
+ for(const bm of B.booms)bm.life-=dt;B.booms=B.booms.filter(bm=>bm.life>0);
+ for(const cp of B.corpses)cp.life-=dt;B.corpses=B.corpses.filter(cp=>cp.life>0);
  if(B.endless){const e=B.endless;
   if(e.waveSpawned>=e.waveTotal&&!B.rats.length&&!B.over){
    e.clearedWaves.push(e.wave);
@@ -256,7 +258,7 @@ function hitRat(r,b){
  let dmg=b.dmg*(crit?B.mods.critDmg:1);
  if(r.d.armor)dmg*=1-r.d.armor;
  if(r.type==='elite'||r.type==='boss')dmg*=B.mods.eliteMul;
- damage(r,dmg,crit?'#ffd23e':'#ffffff',false,crit);
+ damage(r,dmg,crit?'#ffd23e':'#ffffff',false,crit);r.knockV=Math.max(r.knockV||0,crit?95:42); // 受击击退
  // —— 技能与猫固有效果（看得见） ——
  const burnLv=B.mods.burn+(shot.burn||0);
  if(burnLv>0){r.burnT=2.6;r.burnDps=Math.max(r.burnDps,b.dmg*.16*burnLv);
@@ -273,8 +275,8 @@ function hitRat(r,b){
   B.parts.push({x:b.cat.x+rnd(-40,40),y:b.cat.y-70,vx:rnd(-16,16),vy:rnd(-90,-50),life:.7,color:'#7dff8a',r:5,grav:-60})}
  // 溅射（技能爆裂弹头 + 大橘/花花/船长固有）
  const splashR=Math.max(B.mods.splash,shot.splash||0);
- if(splashR>52||shot.splash){B.rings.push({x:r.x,y:r.y-18,r:12,life:.3,color:'255,150,50',grow:splashR*3.4});
-  burst(r.x,r.y-16,'#ff9040',10)}
+ if(splashR>52||shot.splash){explosion(r.x,r.y-18,(b.cat.skin&&b.cat.skin.fx.ult)||shot.color,Math.min(1.5,splashR/95));
+  B.rats.forEach(o=>{if(o.hp>0&&Math.hypot(o.x-r.x,o.y-r.y)<splashR)o.knockV=Math.max(o.knockV||0,150)})} // 爆炸推怪
  B.rats.forEach(o=>{if(o!==r&&o.hp>0&&Math.hypot(o.x-r.x,o.y-r.y)<splashR){
   damage(o,dmg*.38,null,true);
   if(burnLv>0){o.burnT=Math.max(o.burnT,1.6);o.burnDps=Math.max(o.burnDps,b.dmg*.1*burnLv)}}});
@@ -290,10 +292,20 @@ function hitRat(r,b){
  B.rings.push({x:r.x,y:r.y-18,r:8,life:.28,color:crit?'255,210,62':'255,160,60'});
  crit?SFX.crit():SFX.hit();
 }
+function explosion(x,y,color,scale){ // P0爆炸光团:中心高亮+火焰环+烟尘+冲击环,颜色读皮肤
+ if(B.booms.length>=6)B.booms.shift();
+ B.booms.push({x,y,color,scale:scale||1,life:.42,max:.42});
+ B.rings.push({x,y,r:14,life:.34,color:hexRgb(color),grow:520*(scale||1)});
+ for(let i=0;i<16;i++){const aa=i/16*6.283+rnd(-.2,.2);B.parts.push({x,y,vx:Math.cos(aa)*rnd(120,300)*(scale||1),vy:Math.sin(aa)*rnd(120,300)-60,life:rnd(.25,.5),color:i%3?color:'#ffd23e',r:rnd(5,11),grav:180,flame:1})}
+ for(let i=0;i<7;i++)B.parts.push({x:x+rnd(-30,30),y:y+rnd(-16,16),vx:rnd(-40,40),vy:rnd(-90,-30),life:rnd(.4,.7),color:'rgba(120,100,85,.55)',r:rnd(8,16),grav:-40});
+ B.shake=Math.max(B.shake,3)}
 function damage(r,dmg,color,silent,crit){
  if(r.hp<=0)return;r.hp-=dmg;r.flash=.09;
- if(!silent&&B.texts.length<52)addText(r.x+rnd(-24,24),r.y-58,Math.round(dmg)+(crit?'!':''),color||'#fff',crit?46:33);
+ if(!silent){const now=B.t; // 数字分层:普通白小26/暴击红大40,同怪0.15s合并小数字,同屏上限40保暴击
+  if(crit||now-(r.lastTextT||-9)>=.15){if(B.texts.length<40||crit){addText(r.x+rnd(-24,24),r.y-58,Math.round(dmg)+(crit?'!':''),crit?'#ff4030':(color||'#fff'),crit?40:26);r.lastTextT=now}}}
  if(r.hp<=0&&!r.escaped){B.kills++;SFX.die();burst(r.x,r.y-10,'#ffe9a8',12);
+  B.corpses.push({x:r.x,y:r.y,type:r.type,scale:r.d.scale,life:.45,rot:rnd(.9,1.4)*(Math.random()<.5?-1:1)}); // 死亡倒地淡出
+  if(r.type==='elite'||r.type==='boss')explosion(r.x,r.y-r.d.scale*.45,r.type==='boss'?'#ff5040':'#ffb02a',r.type==='boss'?1.7:1.25);
   if(B.endless){const e=B.endless,w=r.wave||e.wave;
    if(w===e.wave)e.waveKills++;
    e.killScoreByWave[w]=(e.killScoreByWave[w]||0)+(ENDLESS_KILL_BASE[r.type]||2)*Math.pow(1.12,w-1)}
@@ -316,7 +328,7 @@ function tapBattle(x,y){ // P0给手指事干：点鼠=全队集火标记；同�
   let hit=0;for(const r of[...B.rats])if(Math.hypot(r.x-x,(r.y-r.d.scale*.45)-y)<125){damage(r,base*1.35*B.mods.atk,'#ffd23e',false,true);hit++}
   burst(x,y,'#ffd23e',hit?16:8);B.rings.push({x,y,r:16,life:.4,color:'255,210,62',grow:300});SFX.crit();
   if(hit)addText(x,y-70,'猫爪拍击 ×'+hit,'#ffd23e',34)}
- else if(!best||bd>=150)toast('猫爪拍击冷却 '+Math.ceil(B.pawCd)+' 秒，点老鼠可集火')}
+ else if(!best||bd>=150)toast('猫爪拍击冷却 '+Math.ceil(B.pawCd)+' 秒，点击敌人可集火')}
 function castUlt(i){const cat=B.cats[i];if(!cat||cat.ult<100||B.paused||B.over)return;cat.ult=0;cat.ultAnim=1;SFX.ult(cat.id);
  const ufx=cat.skin.fx;B.ui.banner(cat.c.ult+'！');B.rings.push({x:cat.x,y:cat.y-40,r:30,life:.6,color:hexRgb(ufx.ult)});B.ultFlash=.35;B.ultColor=ufx.ult;
  const shot0={...(CAT_SHOT[cat.id]||CATS[0].shot),color:ufx.ult};
@@ -386,7 +398,7 @@ function endEndless(win){ // win=true 仅表示主动撤退；防线攻破 win=f
  // 猫经验：约1局主线，每日计2局全额
  const catExp=Math.round((40+reached*25)*(en.daily.expRuns<2?1:0.3));en.daily.expRuns++;
  const ups=S.lineup.map(id=>({id,ups:gainCatExp(id,catExp)}));
- // 装备掉落：精英波25%/BOSS波60%，阶数=min(层级阶,已通关章节)，红色半概率+每周上限1
+ // 装备掉落：精英波25%/BOSS波60%，等阶=min(层级阶,已通关章节)，红色半概率+每周上限1
  const drops=[];const week=endlessWeek();
  if(en.weeklyRed.week!==week.key)en.weeklyRed={week:week.key,used:0};
  const clearedChapter=chapterOf(Math.min(S.progress-1,MAX_LEVEL));
@@ -435,6 +447,7 @@ function draw(){
  {const g=ctx.createRadialGradient(375,300,80,375,560,780);g.addColorStop(0,'rgba(255,205,110,.20)');g.addColorStop(.55,'rgba(255,180,80,0)');g.addColorStop(1,'rgba(50,25,0,.30)');ctx.fillStyle=g;ctx.fillRect(0,0,750,VIEW_H)}
  if(B.ultFlash>0){ctx.fillStyle=`rgba(${hexRgb(B.ultColor||'#ffdc82')},${B.ultFlash*.55})`;ctx.fillRect(0,0,750,VIEW_H)}
  ctx.fillStyle='rgba(70,38,8,.28)';ctx.fillRect(0,VIEW_H-306,750,14);
+ for(const cp of B.corpses){const im=IMG['rat-'+cp.type],k=1-cp.life/.45;ctx.save();ctx.globalAlpha=1-k;ctx.translate(cp.x,cp.y+14+k*16);ctx.rotate(cp.rot*k);if(im)ctx.drawImage(im,-cp.scale/2,-cp.scale,cp.scale,cp.scale);ctx.restore()}
  const sorted=[...B.rats].sort((a,b)=>a.y-b.y);
  for(const r of sorted){const img=IMG['rat-'+r.type],s=r.d.scale;
   // 走动动画：起伏 + 左右摇摆倾斜 + 挤压拉伸（冻结时静止）
@@ -487,10 +500,10 @@ function draw(){
  for(const b of B.bullets){if(b.delay>0)continue;
   const shot=b.shot,tx=b.tgt?b.tgt.x:b.x,ty=b.tgt?b.tgt.y-10:b.y,dx=tx-b.x,dy=ty-b.y,d=Math.hypot(dx,dy)||1;
   const ux=dx/d,uy=dy/d,ang=Math.atan2(dy,dx);
-  const grd=ctx.createLinearGradient(b.x-ux*70,b.y-uy*70,b.x,b.y);
+  const grd=ctx.createLinearGradient(b.x-ux*130,b.y-uy*130,b.x,b.y);
   grd.addColorStop(0,'rgba(0,0,0,0)');grd.addColorStop(1,shot.color);
   ctx.globalAlpha=.75;ctx.strokeStyle=grd;ctx.lineWidth=shot.size*.62;
-  ctx.beginPath();ctx.moveTo(b.x-ux*70,b.y-uy*70);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.globalAlpha=1;
+  ctx.beginPath();ctx.moveTo(b.x-ux*130,b.y-uy*130);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.globalAlpha=1;
   ctx.save();ctx.translate(b.x,b.y);ctx.shadowColor=shot.color;ctx.shadowBlur=16;
   if(shot.kind==='boltArrow'){ctx.rotate(ang);ctx.fillStyle=shot.color;
    ctx.beginPath();ctx.moveTo(20,0);ctx.lineTo(-14,-6);ctx.lineTo(-8,0);ctx.lineTo(-14,6);ctx.closePath();ctx.fill();
@@ -512,7 +525,7 @@ function draw(){
    if(shot.kind==='fireball'){ctx.rotate(b.spin);ctx.strokeStyle='rgba(255,160,60,.8)';ctx.lineWidth=3;
     ctx.beginPath();ctx.arc(0,0,shot.size*.72,.4,2.4);ctx.stroke();ctx.beginPath();ctx.arc(0,0,shot.size*.72,3.6,5.6);ctx.stroke()}}
   ctx.restore();ctx.shadowBlur=0}
- // 猫：2D 攻击起手式（蓄力下蹲→前扑/后坐+倾斜旋转+伪3D缩放→回位），每只猫动作不同
+ // 猫：2D 攻击起手式（蓄力下蹲→前扑/后坐+倾斜旋转+伪3D缩放→回位），每名角色动作不同
  for(const cat of B.cats){const img=IMG['cat-'+cat.id],s=196,st=ATK_STYLE[cat.id]||CATS[0].atkStyle;
   const idle=Math.sin(B.t*2.6+cat.phase)*3.5;
   const a=cat.atkAnim; // 1=刚出手 → 0=回位
@@ -570,6 +583,9 @@ function draw(){
   else if(p.bubble){ctx.beginPath();ctx.arc(p.x,p.y,Math.max(0,p.r),0,7);ctx.strokeStyle=p.color;ctx.lineWidth=2;ctx.stroke();
    ctx.fillStyle='rgba(255,255,255,.65)';ctx.beginPath();ctx.arc(p.x-p.r*.3,p.y-p.r*.3,p.r*.28,0,7);ctx.fill()}
   else{ctx.beginPath();ctx.arc(p.x,p.y,Math.max(0,p.r),0,7);ctx.fill()}}
+ for(const bm of B.booms){const k=1-bm.life/bm.max,R=(34+k*105)*bm.scale;ctx.save();ctx.globalCompositeOperation='lighter';
+  const bg2=ctx.createRadialGradient(bm.x,bm.y,2,bm.x,bm.y,R);bg2.addColorStop(0,`rgba(255,255,235,${.95*(1-k)})`);bg2.addColorStop(.35,`rgba(${hexRgb(bm.color)},${.75*(1-k)})`);bg2.addColorStop(1,'rgba(255,120,20,0)');
+  ctx.fillStyle=bg2;ctx.beginPath();ctx.arc(bm.x,bm.y,R,0,7);ctx.fill();ctx.restore()}
  ctx.globalAlpha=1;ctx.textAlign='center';
  for(const t of B.texts){ctx.font=`900 ${t.size}px "PingFang SC","Microsoft YaHei",sans-serif`;
   ctx.lineWidth=7;ctx.strokeStyle='rgba(90,40,0,.9)';ctx.shadowColor=t.color;ctx.shadowBlur=12;ctx.strokeText(t.txt,t.x,t.y);ctx.fillStyle=t.color;ctx.fillText(t.txt,t.x,t.y);ctx.shadowBlur=0}

@@ -5,7 +5,7 @@ const SLOTS=[{id:'collar',name:'项圈'},{id:'claw',name:'爪套'},{id:'vest',na
 const QUALITY=[{q:'grey',color:'白色',name:'普通',mul:1,affix:0},{q:'green',color:'绿色',name:'优秀',mul:1.6,affix:1},
  {q:'blue',color:'蓝色',name:'稀有',mul:2.4,affix:1},{q:'purple',color:'紫色',name:'史诗',mul:3.6,affix:2},
  {q:'gold',color:'金色',name:'传说',mul:5.2,affix:3},{q:'red',color:'红色',name:'神话',mul:7.5,affix:3}];
-// 职业系别：物理/法师/治疗/坦克/控制，装备按系别适配（适配+25%，通用100%，不适配60%）
+// 职业职业：物理/法师/治疗/坦克/控制，装备按职业适配（适配+25%，通用100%，不适配60%）
 const CLS={
  phys:{name:'物理系',icon:'icon-elem-paw',color:'#f07f13'},
  mage:{name:'法师系',icon:'icon-elem-fire',color:'#e83a3a'},
@@ -16,7 +16,7 @@ const CLS={
 };
 registerItem({id:'gift_small',name:'新手礼包',cat:'gift',icon:'items/item-gift-box.png',desc:'开启得鱼干300+经验书3',reward:{fish:300,expBooks:3}});
 registerItem({id:'gift_fish',name:'鱼干礼包',cat:'gift',icon:'items/item-gift-box.png',desc:'开启得鱼干800',reward:{fish:800}});
-registerItem({id:'gift_ticket',name:'招募礼包',cat:'gift',icon:'items/item-gacha-box.png',desc:'开启得抽猫券5',reward:{ticket:5}});
+registerItem({id:'gift_ticket',name:'招募礼包',cat:'gift',icon:'items/item-gacha-box.png',desc:'开启得招募券5',reward:{ticket:5}});
 registerItem({id:'gift_mix',name:'豪华礼包',cat:'gift',icon:'items/item-chest-red.png',desc:'开启得鱼干1000+金币1500+钻石10+经验书5',reward:{fish:1000,coin:1500,gem:10,expBooks:5}});
 registerBond({ids:['daju','xueqiu'],name:'橘白组合',desc:'爆炸带冻结'});
 registerBond({ids:['yeying','chuanzhang'],name:'夜行双枪',desc:'暴击增伤'});

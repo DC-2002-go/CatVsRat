@@ -3,7 +3,7 @@ const $=s=>document.querySelector(s), el=(t,c,h)=>{const e=document.createElemen
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), rnd=(a,b)=>a+Math.random()*(b-a), ri=(a,b)=>Math.floor(rnd(a,b+1));
 const catById=id=>CATS.find(c=>c.id===id);
 function defaultSave(fresh){return{
- // 新号开局：只有 1 只大橘 Lv.1、无装备无背包、基础资源；其余猫靠抽猫、装备靠关卡掉落
+ // 新号开局：只有 1 只大橘 Lv.1、无装备无背包、基础资源；其余猫靠招募、装备靠关卡掉落
  fish:300,coin:800,ticket:1,gem:0,progress:1,stars:{},selLevel:1,
  cats:Object.fromEntries(CATS.map(c=>[c.id,{owned:c.id==='daju',lv:1,exp:0,star:1,shard:0,dupe:0}])),frag:0,
  lineup:['daju'],selCat:'daju',pity:0,sinceSSR:0,sound:true,audio:{music:true,sfx:true,musicVol:.7,sfxVol:.9},
@@ -118,7 +118,7 @@ function logoutAccount(){if(CloudStore.baseUrl&&CloudStore.token)
 function mkEquip(slot,q,lv,cls,opts){opts=opts||{};const base={collar:22,claw:38,vest:30,goggles:18,boots:16,tail:20}[slot];
  const qd=QUALITY.find(x=>x.q===q),m=qd.mul;
  if(!cls)cls=weightedPick(DROP_CLS_WEIGHTS,opts.rng);
- // 阶数：掉落关卡定阶（opts.tier），旧调用/旧存档按装等推导；属性=部位基础×品质倍率×阶数因子
+ // 等阶：掉落关卡定阶（opts.tier），旧调用/旧存档按装等推导；属性=部位基础×品质倍率×等阶因子
  const tier=opts.tier||Math.max(1,Math.ceil(lv/10)),stage=opts.stage||((lv-1)%10)+1;
  const it={uid:S.uid++,slot,q,lv,tier,cls,atk:0,crit:0,hp:0,heal:0,affixes:[]};
  if(opts.special){it.special=opts.special;it.name='鼠王专属·'+SLOTS.find(x=>x.id===slot).name}
@@ -130,7 +130,7 @@ function mkEquip(slot,q,lv,cls,opts){opts=opts||{};const base={collar:22,claw:38
  else if(cls==='tank'){it.atk=Math.round(atkBase*.6);it.hp=Math.round(90*m*F)}
  else if(cls==='ctrl'){it.atk=Math.round(atkBase*.9);it.crit=Math.round(2*m)}
  else{it.atk=atkBase;it.crit=slot==='claw'||slot==='goggles'?Math.round(3*m):0}
- // 副词条：条数由品质定（白0绿蓝1紫2金红3），数值随阶数×√品质倍率，小幅随机
+ // 副词条：条数由品质定（白0绿蓝1紫2金红3），数值随等阶×√品质倍率，小幅随机
  const rng=opts.rng||Math.random,affPool=['atk','crit','hp','heal'];
  for(let i=0;i<(qd.affix||0);i++){const k=affPool[Math.floor(rng()*affPool.length)],r=0.85+rng()*0.3;
   const v=k==='atk'?Math.round(4*F*Math.sqrt(m)*r):k==='crit'?1:k==='hp'?Math.round(35*F*Math.sqrt(m)*r):Math.max(1,Math.round(1.2*F*Math.sqrt(m)*r));
@@ -194,7 +194,7 @@ function trackStat(key,n=1){if(!S.stats)S.stats={kills:0,battles:0,gacha:0,upgra
  if(!S.daily||S.daily.date!==today)S.daily={date:today,prog:{},claimed:[]};
  S.daily.prog[key]=(S.daily.prog[key]||0)+n;save()}
 
-// 小猫等级：经验来源=上阵打关 + 经验书道具；上限随星级与章节解锁
+// 角色等级：经验来源=上阵挑战关卡 + 经验书道具；上限随星级与章节解锁
 const expNeedLv=lv=>80+lv*40;                       // 升到下一级所需经验
 const chapterLvCap=()=>Math.round(12+(chapterOf(Math.min(S.progress||1,MAX_LEVEL))-1)*3.5);
 const catLvCap=id=>{const st=S.cats[id];            // 星级上限与章节上限取小
@@ -209,9 +209,9 @@ function gainCatExp(id,amount){const st=S.cats[id];if(!st||!st.owned)return 0;
  return ups}
 
 /* ============ 升星 / 分解（用户反馈7） ============
-   重复猫不再自动转碎片自动升星：抽到重复 = 本体 dupe+1，玩家二选一：
-   A. 升星：消耗本体（或通用猫咪碎片 frag）提升星级，属性与等级上限提升；
-   B. 分解：本体分解为通用猫咪碎片 frag，可给任意猫升星或兑换经验书/抽猫券。
+   重复角色不再自动转碎片自动升星：抽到重复 = 本体 dupe+1，玩家二选一：
+   A. 升星：消耗本体（或通用角色碎片 frag）提升星级，属性与等级上限提升；
+   B. 分解：本体分解为通用角色碎片 frag，可给任意猫升星或兑换经验书/招募券。
    旧存档迁移：旧 shard（每重复+10）按 10=1本体折算，余数转 frag。 */
 const STAR_COST={1:{dupe:1,frag:20},2:{dupe:1,frag:30},3:{dupe:2,frag:50},4:{dupe:2,frag:80}}; // 当前星->下一星
 const DECOMPOSE_FRAG={R:10,SR:20,SSR:40};   // 分解1个重复本体得通用碎片
@@ -228,7 +228,7 @@ function migrateSave(sv){if(!sv||!sv.cats)return sv;
   const owner=(sv.lineup&&sv.lineup[0])||'daju';
   if(sv.equip&&Object.keys(sv.equip).length)sv.catEquip[owner]={...sv.equip}}
  (sv.bag||[]).forEach(it=>{if(!it.cls)it.cls='any';if(it.hp==null)it.hp=0;if(it.heal==null)it.heal=0;
-  if(!it.tier)it.tier=Math.max(1,Math.ceil((it.lv||1)/10));if(!it.affixes)it.affixes=[]}); // 旧装备按装等补阶数，属性不重算不贬值
+  if(!it.tier)it.tier=Math.max(1,Math.ceil((it.lv||1)/10));if(!it.affixes)it.affixes=[]}); // 旧装备按装等补等阶，属性不重算不贬值
  if(!sv.items)sv.items={gift_small:1};
  if(!sv.audio||typeof sv.audio!=='object')sv.audio={music:sv.sound!==false,sfx:sv.sound!==false,musicVol:.7,sfxVol:.9};
  sv.audio.musicVol=Math.max(0,Math.min(1,sv.audio.musicVol??.7));sv.audio.sfxVol=Math.max(0,Math.min(1,sv.audio.sfxVol??.9));
@@ -268,9 +268,9 @@ function starUpCat(id,pay){const st=S.cats[id];
  if(!st.owned)return{err:'还没招募到这只猫'};
  if(st.star>=5)return{err:'已满星（5星）'};
  const cost=STAR_COST[st.star];
- if(pay==='dupe'){if((st.dupe||0)<cost.dupe)return{err:`重复本体不足：需要 ${cost.dupe} 个，当前 ${st.dupe||0} 个（抽到重复猫获得）`};
+ if(pay==='dupe'){if((st.dupe||0)<cost.dupe)return{err:`重复本体不足：需要 ${cost.dupe} 个，当前 ${st.dupe||0} 个（抽到重复角色获得）`};
   st.dupe-=cost.dupe}
- else{if((S.frag||0)<cost.frag)return{err:`猫咪碎片不足：需要 ${cost.frag}，当前 ${S.frag||0}（分解重复猫获得）`};
+ else{if((S.frag||0)<cost.frag)return{err:`角色碎片不足：需要 ${cost.frag}，当前 ${S.frag||0}（分解重复角色获得）`};
   S.frag-=cost.frag}
  st.star++;trackStat('starups');save();
  return{ok:true,star:st.star}}
@@ -279,10 +279,10 @@ function decomposeDupes(id,n){const st=S.cats[id],c=catById(id);
  if(n<=0)return{err:'没有可分解的重复本体'};
  st.dupe-=n;const gain=n*DECOMPOSE_FRAG[c.rarity];S.frag=(S.frag||0)+gain;
  trackStat('decomposed',n);save();return{ok:true,n,gain}}
-function exchangeFrag(kind){ // 碎片兑换：经验书 / 抽猫券
- const table={expBooks:{cost:10,gain:1,label:'经验书'},ticket:{cost:30,gain:1,label:'抽猫券'}};
+function exchangeFrag(kind){ // 碎片兑换：经验书 / 招募券
+ const table={expBooks:{cost:10,gain:1,label:'经验书'},ticket:{cost:30,gain:1,label:'招募券'}};
  const t=table[kind];if(!t)return{err:'未知兑换'};
- if((S.frag||0)<t.cost)return{err:`猫咪碎片不足：需要 ${t.cost}，当前 ${S.frag||0}`};
+ if((S.frag||0)<t.cost)return{err:`角色碎片不足：需要 ${t.cost}，当前 ${S.frag||0}`};
  S.frag-=t.cost;S[kind]=(S[kind]||0)+t.gain;save();
  return{ok:true,msg:`${t.label} +${t.gain}`}}
 
@@ -301,7 +301,7 @@ function autoEquipCat(catId){ // 只穿未被其他猫占用的最适配装备�
   if(best)catEquipOf(catId)[s.id]=best.uid});
  trackStat('equips');save();return{before,after:catPower(catId)}}
 function sortBag(){const qo={red:0,gold:1,purple:2,blue:3,green:4,grey:5};
- S.bag.sort((a,b)=>((b.tier||1)-(a.tier||1))||(qo[a.q]-qo[b.q])||(b.atk-a.atk));save()} // 阶数优先，其次品质
+ S.bag.sort((a,b)=>((b.tier||1)-(a.tier||1))||(qo[a.q]-qo[b.q])||(b.atk-a.atk));save()} // 等阶优先，其次品质
 function useItem(id){const def=ITEMS[id];
  if(!def)return{err:'道具不存在'};
  if(!(S.items&&S.items[id]>0))return{err:'背包里没有这个道具'};

@@ -1,4 +1,4 @@
-// 猫配置表：加新猫 = 复制一条改数值/行为 + 放 3 张素材（全身/立绘/头像），其余全自动（抽卡/阵容/装备/战斗/图鉴）
+// 猫配置表：加新角色 = 复制一条改数值/行为 + 放 3 张素材（全身/立绘/头像），其余全自动（抽卡/阵容/装备/战斗/图鉴）
 // shot=弹道组件(kind/color/spd/size + splash溅射/pierce穿透/heal回防/slow减速/knock击退/burn点燃/shots连发)
 // atkStyle=攻击动作组件(lunge前扑/recoil后坐/tilt倾斜/spin旋身/hop跳跃/sway摇摆) ultType=大招组件(heal/freeze/shield/volley/nuke)
 // passive.defReduce=防线减伤(0.82=只受82%)，无被动不写
