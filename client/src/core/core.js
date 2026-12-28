@@ -9,7 +9,7 @@ function defaultSave(fresh){return{
  lineup:['daju'],selCat:'daju',pity:0,sinceSSR:0,sound:true,audio:{music:true,sfx:true,musicVol:.7,sfxVol:.9},
  equip:{},catEquip:{},bag:[],items:{gift_small:1},uid:1,claimed:{},sign:{start:null,signed:[]},wins:0,ver:9,
  stats:{kills:0,battles:0,gacha:0,upgrades:0,equips:0,signs:0,starups:0,decomposed:0,endlessRuns:0,endlessBestWave:0},daily:null,tasksClaimed:{},expBooks:3,dropPity:{blue:0,purple:0,bossRed:0},
- skins:{owned:{},equipped:{}},
+ skins:{owned:{},equipped:{}},mail:[],activity:{date:'',week:'',daily:0,weekly:0,claimedDaily:[],claimedWeekly:[]},
  endless:{bestScore:0,bestWave:0,milestones:[],titles:[],daily:{date:'',scored:0,fish:0,coin:0,expBooks:0,expRuns:0},weeklyRed:{week:'',used:0}},
 }}
 /* ============ 用户数据层（账号 + 每用户独立存档） ============
@@ -50,6 +50,11 @@ const CloudStore={ // 自建后端（server/server.js）：默认本地运行 ht
  endlessSubmit:(runId,detail)=>CloudStore.req('/api/endless/submit',{runId,detail}),
  endlessBoard:type=>CloudStore.req('/api/endless/board?type='+type,{},'GET'),
  endlessMe:()=>CloudStore.req('/api/endless/me',{},'GET'),
+ mailList:()=>CloudStore.req('/api/mail',{},'GET'),
+ mailClaim:id=>CloudStore.req('/api/mail/claim',{id}),
+ mailRead:id=>CloudStore.req('/api/mail/read',{id}),
+ mailDeleteRead:()=>CloudStore.req('/api/mail/delete-read',{}),
+ mailSend:m=>CloudStore.req('/api/mail/send',m),
 };
 let DB=LocalStore.load()||{accounts:{},saves:{},session:null};
 if(!DB.accounts)DB={accounts:{},saves:{},session:null};
@@ -257,7 +262,9 @@ function migrateSave(sv){if(!sv||!sv.cats)return sv;
   // 里程碑皮肤按历史最佳波次补发（只补发特效皮肤，不影响数值）
   list.forEach(sk=>{if(sk.source==='milestone'&&(en.bestWave||0)>=(sk.wave||999)&&!sv.skins.owned[c.id].includes(sk.id))sv.skins.owned[c.id].push(sk.id)});
   if(!sv.skins.owned[c.id].includes(sv.skins.equipped[c.id]))sv.skins.equipped[c.id]=list[0].id}
- sv.ver=12;return sv}
+ if(!Array.isArray(sv.mail))sv.mail=[];
+ if(!sv.activity||typeof sv.activity!=='object')sv.activity={date:'',week:'',daily:0,weekly:0,claimedDaily:[],claimedWeekly:[]};
+ sv.ver=13;return sv}
 function catStatsAt(id,star,lv){const c=catById(id),st=S.cats[id];
  star=star||st.star;lv=lv||st.lv;
  return{atk:Math.round(c.atk*(1+(lv-1)*.055)*STAR_ATK_MUL(star)),

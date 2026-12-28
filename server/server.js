@@ -3,9 +3,10 @@
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
 const PORT=process.env.PORT||8893;
 const DB_FILE=process.env.DB_FILE||path.join(__dirname,'data.json');
-let db={users:{},saves:{},tokens:{},endless:{runs:{},best:{},daily:{},seasonPower:{}}};
+let db={users:{},saves:{},tokens:{},endless:{runs:{},best:{},daily:{},seasonPower:{}},mail:{users:{},broadcasts:[]}};
 try{db=JSON.parse(fs.readFileSync(DB_FILE,'utf8'))}catch(e){}
 if(!db.endless)db.endless={runs:{},best:{},daily:{},seasonPower:{}};
+if(!db.mail)db.mail={users:{},broadcasts:[]};
 let saveTimer=null;
 function persist(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>{
   fs.writeFileSync(DB_FILE+'.tmp',JSON.stringify(db));fs.renameSync(DB_FILE+'.tmp',DB_FILE)},200)}
@@ -214,6 +215,53 @@ const server=http.createServer(async(req,res)=>{
       const best=db.endless.best[name+'|'+week.key]||null;
       return send(res,200,{remaining:Math.max(0,3-used),week:week.key,
         affix:week.affix,best})}
+
+    /* ----- 邮件系统：发奖/公告（管理员发，broadcasts 全服、users 定向） ----- */
+    if(url==='/api/mail'&&req.method==='GET'){
+      if(!name)return send(res,401,{error:'未登录'});
+      const mine=(db.mail.users[name]||[]).map(m=>({...m,src:'user'}));
+      const bc=db.mail.broadcasts.map(m=>{const st=(m.state||{})[name]||{};
+        return{id:m.id,title:m.title,body:m.body,reward:m.reward,ts:m.ts,src:'broadcast',
+          read:!!st.read,claimed:!!st.claimed,deleted:!!st.deleted}});
+      const list=[...mine,...bc].filter(m=>!m.deleted).sort((a,b)=>b.ts-a.ts);
+      return send(res,200,{list,unread:list.filter(m=>!m.read).length})}
+    if(url==='/api/mail/send'&&req.method==='POST'){
+      if(!name||!(db.users[name]&&db.users[name].role==='admin'))
+        return send(res,403,{error:'只有管理员可以发邮件'});
+      const{to,title,body:mb,reward}=await body(req);
+      if(!title)return send(res,400,{error:'标题不能为空'});
+      const clean={};for(const key of['fish','coin','ticket','gem','expBooks','frag'])
+        if(reward&&reward[key]>0)clean[key]=Math.floor(reward[key]);
+      const m={id:crypto.randomBytes(8).toString('hex'),title:String(title).slice(0,60),
+        body:String(mb||'').slice(0,500),reward:clean,ts:Date.now(),read:false,claimed:false};
+      if(!to||to==='all'){m.state={};db.mail.broadcasts.push(m)}
+      else{if(!db.users[to])return send(res,404,{error:'收件账号不存在'});
+        (db.mail.users[to]=db.mail.users[to]||[]).push(m)}
+      persist();return send(res,200,{ok:true,id:m.id})}
+    if(url.startsWith('/api/mail/')&&req.method==='POST'){
+      if(!name)return send(res,401,{error:'未登录'});
+      const{id}=await body(req);
+      const find=()=>{
+        const u=(db.mail.users[name]||[]).find(m=>m.id===id);
+        if(u)return{get:()=>u,set:(k,val)=>{u[k]=val}};
+        const b=db.mail.broadcasts.find(m=>m.id===id);
+        if(b){b.state=b.state||{};b.state[name]=b.state[name]||{};
+          return{get:()=>({...b,...b.state[name]}),
+            set:(k,val)=>{b.state[name][k]=val}}}
+        return null};
+      if(url==='/api/mail/delete-read'){
+        db.mail.users[name]=(db.mail.users[name]||[]).filter(m=>!m.read||(m.reward&&Object.keys(m.reward).length&&!m.claimed));
+        db.mail.broadcasts.forEach(m=>{const st=(m.state||{})[name];
+          if(st&&st.read&&(!m.reward||!Object.keys(m.reward).length||st.claimed))st.deleted=true});
+        persist();return send(res,200,{ok:true})}
+      const f=find();if(!f)return send(res,404,{error:'邮件不存在'});
+      if(url==='/api/mail/read'){f.set('read',true);persist();return send(res,200,{ok:true})}
+      if(url==='/api/mail/claim'){const m=f.get();
+        if(!m.reward||!Object.keys(m.reward).length)return send(res,400,{error:'这封邮件没有附件奖励'});
+        if(m.claimed)return send(res,409,{error:'附件已经领取过了'});
+        f.set('claimed',true);f.set('read',true);persist();
+        return send(res,200,{ok:true,reward:m.reward})}
+      return send(res,404,{error:'not found'})}
     send(res,404,{error:'not found'});
   }catch(e){send(res,500,{error:String(e.message||e)})}
 });
