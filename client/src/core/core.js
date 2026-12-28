@@ -8,7 +8,8 @@ function defaultSave(fresh){return{
  cats:Object.fromEntries(CATS.map(c=>[c.id,{owned:c.id==='daju',lv:1,exp:0,star:1,shard:0,dupe:0}])),frag:0,
  lineup:['daju'],selCat:'daju',pity:0,sinceSSR:0,sound:true,
  equip:{},catEquip:{},bag:[],items:{gift_small:1},uid:1,claimed:{},sign:{start:null,signed:[]},wins:0,ver:9,
- stats:{kills:0,battles:0,gacha:0,upgrades:0,equips:0,signs:0,starups:0,decomposed:0},daily:null,tasksClaimed:{},expBooks:3,dropPity:{blue:0,purple:0,bossRed:0},
+ stats:{kills:0,battles:0,gacha:0,upgrades:0,equips:0,signs:0,starups:0,decomposed:0,endlessRuns:0,endlessBestWave:0},daily:null,tasksClaimed:{},expBooks:3,dropPity:{blue:0,purple:0,bossRed:0},
+ endless:{bestScore:0,bestWave:0,milestones:[],titles:[],daily:{date:'',scored:0,fish:0,coin:0,expBooks:0,expRuns:0},weeklyRed:{week:'',used:0}},
 }}
 /* ============ 用户数据层（账号 + 每用户独立存档） ============
    接口抽象 SaveStore：本地实现 LocalStore（localStorage）与云端实现 CloudStore（预留）。
@@ -29,10 +30,10 @@ const CloudStore={ // 自建后端（server/server.js）：默认本地运行 ht
   return(!v||v==='https://catvsrat.go.altare.global')?DEF:v}catch(e){return DEF}})(),
  token:(()=>{try{return localStorage.getItem('catvsrat-token')||''}catch(e){return ''}})(),
  online:false,
- async req(path,body){const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),6000);
-  try{const r=await fetch(this.baseUrl+path,{method:'POST',signal:ctl.signal,
+ async req(path,body,method){const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),6000);
+  try{const r=await fetch(this.baseUrl+path,{method:method||'POST',signal:ctl.signal,
    headers:{'Content-Type':'application/json',...(this.token?{Authorization:'Bearer '+this.token}:{})},
-   body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));
+   ...(method==='GET'?{}:{body:JSON.stringify(body)})});const j=await r.json().catch(()=>({}));
    if(!r.ok){const e=new Error(j.error||('cloud '+r.status));e.status=r.status;throw e}this.online=true;return j}
   catch(e){this.online=false;throw e}finally{clearTimeout(tm)}},
  setBase(u){this.baseUrl=(u||'').replace(/\/$/,'');
@@ -44,6 +45,10 @@ const CloudStore={ // 自建后端（server/server.js）：默认本地运行 ht
  wxLogin:code=>CloudStore.req('/api/wx-login',{code}),
  pullSave:()=>CloudStore.req('/api/save/pull',{}),
  pushSave:data=>CloudStore.req('/api/save/push',{data,ver:data.ver||4}),
+ endlessStart:(tier,scored)=>CloudStore.req('/api/endless/start',{tier,scored}),
+ endlessSubmit:(runId,detail)=>CloudStore.req('/api/endless/submit',{runId,detail}),
+ endlessBoard:type=>CloudStore.req('/api/endless/board?type='+type,{},'GET'),
+ endlessMe:()=>CloudStore.req('/api/endless/me',{},'GET'),
 };
 let DB=LocalStore.load()||{accounts:{},saves:{},session:null};
 if(!DB.accounts)DB={accounts:{},saves:{},session:null};
@@ -249,9 +254,17 @@ function migrateSave(sv){if(!sv||!sv.cats)return sv;
   sv.stars[n]=v||(n<(sv.progress||1)?1:0);if(!sv.stars[n])delete sv.stars[n]}
  if(!sv.dropPity||typeof sv.dropPity!=='object')sv.dropPity={blue:0,purple:0,gold:0,bossRed:0};
  ['blue','purple','gold','bossRed'].forEach(k=>{if(!(sv.dropPity[k]>=0))sv.dropPity[k]=0});
+ if(!sv.endless||typeof sv.endless!=='object')sv.endless={};
+ const en=sv.endless;
+ if(!(en.bestScore>=0))en.bestScore=0;if(!(en.bestWave>=0))en.bestWave=0;
+ if(!Array.isArray(en.milestones))en.milestones=[];if(!Array.isArray(en.titles))en.titles=[];
+ if(!en.daily||typeof en.daily!=='object')en.daily={date:'',scored:0,fish:0,coin:0,expBooks:0,expRuns:0};
+ if(!en.weeklyRed||typeof en.weeklyRed!=='object')en.weeklyRed={week:'',used:0};
+ if(sv.stats.endlessRuns==null)sv.stats.endlessRuns=0;
+ if(sv.stats.endlessBestWave==null)sv.stats.endlessBestWave=en.bestWave||0;
  sv.progress=Math.max(1,Math.min(MAX_LEVEL+1,sv.progress||1));
  sv.selLevel=Math.max(1,Math.min(MAX_LEVEL,sv.selLevel||1));
- sv.ver=10;return sv}
+ sv.ver=11;return sv}
 function catStatsAt(id,star,lv){const c=catById(id),st=S.cats[id];
  star=star||st.star;lv=lv||st.lv;
  return{atk:Math.round(c.atk*(1+(lv-1)*.055)*STAR_ATK_MUL(star)),

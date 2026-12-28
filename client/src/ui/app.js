@@ -110,10 +110,11 @@ function showHome(){const lv=LEVELS.find(l=>l.n===S.selLevel),power=teamPower(),
     <span style="background:rgba(107,61,16,.88);border:3px solid #ffd76a;border-radius:16px;padding:4px 28px;font-weight:900;color:#ffe9bd;font-size:26px;white-space:nowrap">第${viewChapter}章 · ${ch.name} <span style="color:#ffd76a;font-size:23px">★${chStars}/30</span></span>
     <span onclick="switchChapter(${viewChapter+1})" style="cursor:pointer;background:${viewChapter<maxCh?'linear-gradient(#ffd76a,#f5a623)':'rgba(200,180,150,.7)'};border:3px solid #a86a24;border-radius:16px;width:52px;height:44px;line-height:40px;font-size:30px;font-weight:900;color:#7a3a00">›</span>
    </div></div>
-  <div class="sideBtn" style="top:236px" onclick="showSign()">${img(U+'ui-side-paw.png')}${canSignToday()?'<span class="dot">1</span>':''}<label>签到</label></div>
-  <div class="sideBtn" style="top:362px" onclick="showTasks()">${img(U+'ui-side-star.png')}${taskClaimable()?`<span class="dot">${taskClaimable()}</span>`:''}<label>任务</label></div>
-  <div class="sideBtn" style="top:488px" onclick="showGacha()">${img(U+'ui-side-cat.png')}<label>抽猫</label></div>
-  <div class="sideBtn" style="top:614px" onclick="showBag()">${img(U+'ui-side-backpack.png')}<label>背包</label></div>
+  <div class="sideBtn" style="top:206px;height:108px" onclick="showSign()">${img(U+'ui-side-paw.png')}${canSignToday()?'<span class="dot">1</span>':''}<label>签到</label></div>
+  <div class="sideBtn" style="top:314px;height:108px" onclick="showTasks()">${img(U+'ui-side-star.png')}${taskClaimable()?`<span class="dot">${taskClaimable()}</span>`:''}<label>任务</label></div>
+  <div class="sideBtn" style="top:422px;height:108px" onclick="showGacha()">${img(U+'ui-side-cat.png')}<label>抽猫</label></div>
+  <div class="sideBtn" style="top:530px;height:108px" onclick="showBag()">${img(U+'ui-side-backpack.png')}<label>背包</label></div>
+  <div class="sideBtn" style="top:638px;height:108px" onclick="showEndless()">${img(A+'items/item-chest-red.png')}${endlessUnlocked()&&endlessScoredLeft()>0?'<span class="dot">!</span>':''}<label>${endlessUnlocked()?'无尽':'无尽🔒'}</label></div>
   <div class="iconRound" style="position:absolute;top:78px;right:16px;z-index:26" onclick="toast('设置：音效开关在主界面左下')">${img(U+'ui-btn-icon.png')}<b>⚙</b></div>
   ${img(A+'decor/decor-signboard.png','','position:absolute;right:6px;top:352px;width:96px;z-index:1;opacity:.92')}${nodes}
   <div class="woodPanel" style="bottom:14px;padding:40px 24px 16px">
@@ -182,6 +183,7 @@ function taskDefs(){
   {id:'d_gacha',name:'招募 1 次猫咪',cur:(dailyState().prog.gacha||0),goal:1,reward:{ticket:1}},
   {id:'d_sign',name:'完成今日签到',cur:(dailyState().prog.signs||0),goal:1,reward:{fish:100}},
   {id:'d_upgrade',name:'升级 1 次小猫',cur:(dailyState().prog.upgrades||0),goal:1,reward:{coin:200+Math.min(p,60)*50}},
+  ...(p>10?[{id:'d_endless',name:'完成 1 次鼠潮无尽挑战',cur:(dailyState().prog.endlessRuns||0),goal:1,reward:{fish:400,gem:2}}]:[]),
  ];
  const main=[
   ...[2,3,5,7,10,15,20,30,40,50,65,80,100,120,150].map(n=>({id:'m_lv'+n,name:`通关第 ${lvLabel(n-1)} 关，推进到第 ${lvLabel(n)} 关`,cur:Math.min(p,n),goal:n,reward:{ticket:2+Math.floor(n/30),fish:200*n}})),
@@ -193,6 +195,7 @@ function taskDefs(){
   ...[5,15,30,80,200].map(n=>({id:'a_win'+n,name:`累计通关 ${n} 次`,cur:S.wins||0,goal:n,reward:{ticket:3,gem:5}})),
   ...[10,30,80].map(n=>({id:'a_gacha'+n,name:`累计招募 ${n} 次`,cur:st.gacha||0,goal:n,reward:{ticket:5}})),
   ...[10,30].map(n=>({id:'a_up'+n,name:`累计升级小猫 ${n} 次`,cur:st.upgrades||0,goal:n,reward:{fish:800,expBooks:5}})),
+  ...[10,15,20].map(n=>({id:'a_endless'+n,name:`鼠潮无尽到达第 ${n} 波`,cur:st.endlessBestWave||0,goal:n,reward:{gem:10,ticket:2}})),
  ];
  return{daily,main,achieve}}
 function taskClaimable(){const t=taskDefs();let n=0;
@@ -255,7 +258,7 @@ function signInfo(now=new Date()){
  let streak=0;for(let i=day;i>=1;i--){if(S.sign.signed.includes(i)||i===day)streak++;else break}
  return{day,signed:S.sign.signed,canSign:!S.sign.signed.includes(day),streak}}
 function canSignToday(){return signInfo().canSign}
-function grantReward(r){S.fish+=r.fish||0;S.coin+=r.coin||0;S.ticket+=r.ticket||0;S.gem+=r.gem||0;S.expBooks=(S.expBooks||0)+(r.expBooks||0);
+function grantReward(r){S.fish+=r.fish||0;S.coin+=r.coin||0;S.ticket+=r.ticket||0;S.gem+=r.gem||0;S.frag=(S.frag||0)+(r.frag||0);S.expBooks=(S.expBooks||0)+(r.expBooks||0);
  return rewardText(r)}
 function doSignDay(day,makeup){
  const info=signInfo();
@@ -304,7 +307,7 @@ async function enterBattle(){SFX.click();await preload();const lv=LEVELS.find(l=
 const BattleUI={
  buildBattle(b){
   screen(`<canvas id="battleCanvas" width="750" height="${VIEW_H}"></canvas>
-   <div class="hudTop"><div class="hudPill" style="display:flex;align-items:center;gap:6px">${img(A+'decor/decor-shield-paw.png','','width:36px;height:36px;object-fit:contain')}${lvLabel(b.level.n)} ${b.level.name}</div>
+   <div class="hudTop"><div class="hudPill" style="display:flex;align-items:center;gap:6px">${img(A+'decor/decor-shield-paw.png','','width:36px;height:36px;object-fit:contain')}${b.endless?'鼠潮无尽 '+'ⅠⅡⅢⅣⅤⅥ'[b.endless.tier-1]:lvLabel(b.level.n)+' '+b.level.name}</div>
     <div class="barWrap" style="flex:1;height:44px">${img(U+'ui-bar-wave.png','frame')}<div class="fill" id="waveFill" style="background:linear-gradient(#ffe27a,#f5a623);width:0%"></div><div class="txt" id="waveTxt">波次 0/${b.total}</div></div>
     <div class="iconRound" onclick="toggleSpeed()">${img(U+'ui-btn-icon.png')}<b id="speedTxt">×1</b></div>
     <div class="iconRound" onclick="pauseBattle()">${img(U+'ui-btn-icon.png')}<b>❚❚</b></div></div>
@@ -318,7 +321,11 @@ const BattleUI={
    <div id="choiceBox"></div><div id="pauseBox"></div>`);
  },
  updateHud(b){const wf=$('#waveFill');if(!wf)return;
-  wf.style.width=(b.kills/b.total*100)+'%';$('#waveTxt').textContent=`已击退 ${b.kills}/${b.total}`;
+  if(b.endless){const e=b.endless;
+   wf.style.width=Math.min(100,e.waveKills/Math.max(1,e.waveTotal)*100)+'%';
+   $('#waveTxt').textContent=`第${e.wave}波 积分${endlessLiveScore().toLocaleString()}${e.scored?'':'·练习'}`;
+  }else{
+  wf.style.width=(b.kills/b.total*100)+'%';$('#waveTxt').textContent=`已击退 ${b.kills}/${b.total}`;}
   $('#defFill').style.width=(b.def/b.defMax*100)+'%';
   $('#defTxt').textContent=`粮仓耐久 ${Math.ceil(b.def)}/${b.defMax}`;
   $('#expFill').style.width=(b.exp/b.expNeed*100)+'%';$('#expTxt').textContent='Lv.'+b.lv+' 经验 '+Math.floor(b.exp/b.expNeed*100)+'%';
@@ -328,10 +335,16 @@ const BattleUI={
   box.innerHTML=`<div class="banner">${img(U+'ui-ribbon-banner.png')}<span>${txt}</span></div>`;
   setTimeout(()=>{if(box)box.innerHTML=''},1500)},
  showChoice(b){b.paused=true;const pool=[...SKILLS];
+  const rng=b.endless?b.endless.rng:Math.random;
+  const pickFrom=arr=>arr[Math.floor(rng()*arr.length)];
   const topTag=Object.entries(b.stacks).sort((x,y)=>y[1]-x[1])[0];
   let picks=[];const related=topTag?pool.filter(s=>s.tag===SKILLS.find(k=>k.id===topTag[0])?.tag):[];
-  if(related.length)picks.push(related[ri(0,related.length-1)]);
-  while(picks.length<3){const s=pool[ri(0,pool.length-1)];if(!picks.includes(s))picks.push(s)}
+  if(related.length)picks.push(pickFrom(related));
+  while(picks.length<3){const s=pickFrom(pool);if(!picks.includes(s))picks.push(s)}
+  // 无尽后期技能池叠满后进入极限强化（递减攻击加成，追不上鼠血增长）
+  if(b.endless&&Object.values(b.stacks).reduce((a,v)=>a+v,0)>=24)
+   picks[2]={id:'limit',name:'极限强化',elem:'fire',icon:'icon-elem-fire',tag:'极限',
+    desc:'全队攻击 +'+Math.max(2,6-(b.endless.limitCount||0)*0.5)+'%',apply:m=>{}};
   $('#choiceBox').innerHTML=`<div class="modal" style="background:rgba(35,18,4,.55)"><div style="text-align:center;width:724px;margin:0 auto">
    <div class="title" style="font-size:48px">选择强化</div>
    <div class="creamPanel" style="display:inline-block;padding:8px 30px;font-weight:900;color:#6b3d10;font-size:24px;margin:8px 0 18px">当前流派 ${Object.entries(b.stacks).map(([k,v])=>SKILLS.find(s=>s.id===k).tag+'×'+v).join(' · ')||'尚未成型'}</div>
@@ -341,6 +354,7 @@ const BattleUI={
      ${img(A+'icons/'+s.icon+'.png','icon')}<h3>${s.name}</h3><p>${s.desc}</p>
      <div class="stack">已持有 ${[1,2,3].map(i=>`<span class="dot ${(b.stacks[s.id]||0)>=i?'on':''}"></span>`).join('')}<span>${b.stacks[s.id]||0}/3</span></div></div>`).join('')}</div>
    <div style="margin-top:24px">${b.refresh>0?btn('↻ 免费刷新（剩'+b.refresh+'次）','btn-secondary','refreshChoice()','style="width:400px;height:84px;font-size:30px"')
+    :b.endless&&b.endless.scored?btn('计分局不可钻石刷新','btn-secondary',"toast('计分局禁用钻石刷新，保证公平')",'style="width:440px;height:84px;font-size:30px"')
     :btn('↻ 钻石刷新（3钻石 · 当前'+S.gem+'）','btn-secondary','refreshChoiceGem()','style="width:440px;height:84px;font-size:30px"')}</div>
   </div></div>`},
  showRevive(b){$('#pauseBox').innerHTML=`<div class="modal" style="background:rgba(35,18,4,.6)"><div class="creamPanel" style="padding:38px 48px;width:600px;text-align:center">
@@ -350,15 +364,23 @@ const BattleUI={
    <div style="display:grid;gap:16px">${btn('💎 10钻石复活续关','btn-primary','reviveBattle()')}
    ${btn('放弃本局','btn-secondary','giveUpBattle()')}</div></div></div>`},
  showResult(r){showResult(r)},
+ showEndlessResult(r){showEndlessResult(r)},
 };
-function pickSkill(id){applySkill(SKILLS.find(s=>s.id===id));SFX.level();$('#choiceBox').innerHTML='';B.paused=false;B.last=performance.now()}
+function pickSkill(id){
+ if(id==='limit'){B.stacks.limit=(B.stacks.limit||0)+1;
+  B.mods.atk*=1+Math.max(.02,.06-(B.endless.limitCount||0)*.005);B.endless.limitCount=(B.endless.limitCount||0)+1}
+ else applySkill(SKILLS.find(s=>s.id===id));
+ SFX.level();$('#choiceBox').innerHTML='';
+ if(B.endless&&B.endless.pendingChoices>0){B.endless.pendingChoices--;BattleUI.showChoice(B);return}
+ B.paused=false;B.last=performance.now()}
 function refreshChoice(){if(B.refresh<=0){toast('免费刷新用完了，可用 3 钻石刷新');return}B.refresh--;SFX.click();BattleUI.showChoice(B)}
-function refreshChoiceGem(){if(S.gem<3){toast('钻石不足，刷新需要 3 钻石');return}S.gem-=3;save();SFX.click();BattleUI.showChoice(B);toast('钻石 -3，强化已刷新')}
+function refreshChoiceGem(){if(B.endless&&B.endless.scored){toast('计分局禁用钻石刷新');return}if(S.gem<3){toast('钻石不足，刷新需要 3 钻石');return}S.gem-=3;save();SFX.click();BattleUI.showChoice(B);toast('钻石 -3，强化已刷新')}
 function toggleSpeed(){B.speed=B.speed>=4?1:B.speed*2;$('#speedTxt').textContent='×'+B.speed;SFX.click()}
 function pauseBattle(){B.paused=true;$('#pauseBox').innerHTML=`<div class="modal"><div class="creamPanel" style="padding:44px 54px;text-align:center">
  <div class="title" style="font-size:40px;color:#8a4b12;text-shadow:none">暂停</div>
  <div style="display:grid;gap:18px;margin-top:26px">${btn('继续战斗','btn-primary','resumeBattle()')}
- ${btn('撤退回主界面','btn-secondary','quitBattle()')}</div></div></div>`}
+ ${B.endless?btn('撤退结算（保留防线加分）','btn-secondary','retreatEndless()'):''}
+ ${btn(B.endless?'放弃本局回主界面':'撤退回主界面','btn-secondary','quitBattle()')}</div></div></div>`}
 function resumeBattle(){$('#pauseBox').innerHTML='';B.paused=false;B.last=performance.now()}
 function quitBattle(){B.over=true;cancelAnimationFrame(B.raf);showHome()}
 function reviveBattle(){if(S.gem<10){toast('钻石不足，复活续关需要 10 钻石');return}
@@ -837,6 +859,196 @@ function showAccount(){const names=Object.keys(DB.accounts);
 function doLogout(){logoutAccount();toast('已退出，当前为游客存档');showHome()}
 function doReset(){if(confirm('重置存档，从第1关重新开始？（回到1只大橘、无装备）')){resetSave();toast('存档已重置，从头开始');showHome()}}
 function doAdminGrant(){adminGrant();toast('已发放鱼干/金币各10000、招募券/钻石各100');showAccount()}
+
+/* ---------- 无限模式「鼠潮无尽」+ 本地排行榜（设计见 docs/无限模式与排行榜设计.md） ----------
+   通关1-10解锁；每日3次计分（服务端计数，离线本地计数不上榜）+练习不限；
+   战力四分段周榜+总榜，服务端算分校验。当前后端本地运行，UI 如实标注「本地排行榜」。 */
+const endlessUnlocked=()=>S.progress>10;
+function endlessDaily(){const today=new Date().toDateString();
+ if(!S.endless)S.endless={bestScore:0,bestWave:0,milestones:[],titles:[],
+  daily:{date:today,scored:0,fish:0,coin:0,expBooks:0,expRuns:0},weeklyRed:{week:'',used:0}};
+ if(S.endless.daily.date!==today)S.endless.daily={date:today,scored:0,fish:0,coin:0,expBooks:0,expRuns:0};
+ return S.endless.daily}
+const endlessScoredLeft=()=>Math.max(0,ENDLESS_DAILY_SCORED-endlessDaily().scored);
+const endlessMaxTier=()=>{const clearedChapter=chapterOf(Math.min(Math.max(1,S.progress-1),MAX_LEVEL));
+ let t=1;ENDLESS_TIERS.forEach(x=>{if(clearedChapter>=x.unlockChapter)t=x.tier});return t};
+let endlessTierSel=null,boardTab='division';
+function backBtnHtml(){return `<div class="backBtn" onclick="showHome()">${img(U+'ui-btn-icon.png')}<b><svg viewBox="0 0 24 24" width="44" height="44"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#7a3a00" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></b></div>`}
+function showEndless(){
+ if(!endlessTierSel||endlessTierSel>endlessMaxTier())endlessTierSel=endlessMaxTier();
+ const week=endlessWeek(),en=S.endless||{bestScore:0,bestWave:0,milestones:[]};
+ const power=teamPower(),div=endlessDivision(power),left=endlessScoredLeft();
+ const nextMs=ENDLESS_MILESTONES.find(m=>!(en.milestones||[]).includes(m.wave));
+ const tierBtns=ENDLESS_TIERS.map(t=>{const locked=t.tier>endlessMaxTier(),on=t.tier===endlessTierSel;
+  return `<div onclick="${locked?`toast('通关 ${t.unlockChapter}-10 解锁层级 ${t.name}')`:`endlessTierSel=${t.tier};SFX.click();showEndless()`}"
+   style="flex:1;text-align:center;cursor:pointer;border-radius:16px;padding:10px 2px;border:3px solid ${on?'#e83a2a':'#a86a24'};
+   background:${on?'linear-gradient(#ffe27a,#f5a623)':locked?'rgba(200,180,150,.75)':'rgba(255,243,214,.95)'};
+   font-weight:900;color:${locked?'#8a7a5a':'#6b3d10'}">
+   <div style="font-size:27px">${'ⅠⅡⅢⅣⅤⅥ'[t.tier-1]}${locked?' 🔒':''}</div>
+   <div style="font-size:20px;white-space:nowrap">${t.name.split(' ')[1]}</div>
+   <div style="font-size:20px;color:#a86a24">第${t.startWave}波起</div></div>`}).join('');
+ screen(`${img(A+'bg/bg-battle-2x.webp','bgimg',`filter:hue-rotate(${ch.hue}deg) saturate(1.1)`)}${resBar()}${backBtnHtml()}
+ <div style="position:relative;text-align:center;padding-top:86px">
+  ${img(A+'decor/decor-wheat.png','','position:absolute;left:110px;top:96px;width:80px;transform:scaleX(-1)')}
+  ${img(A+'decor/decor-wheat.png','','position:absolute;right:110px;top:96px;width:80px')}
+  <div class="title" style="font-size:56px">鼠潮无尽</div>
+  <div style="display:inline-block;background:rgba(255,243,214,.94);border:3px solid #a86a24;border-radius:16px;padding:2px 26px;font-weight:900;color:#8a4b12;font-size:25px">
+   本周词缀：${week.affix.name} · ${week.affix.desc}${week.affix.coef!==1?' · 积分×'+week.affix.coef.toFixed(2):''}</div>
+ </div>
+ ${endlessUnlocked()?`
+ <div class="creamPanel" style="margin:calc(20px + var(--extra,0px)*.12) 30px 0;padding:20px 26px">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+   <div><div style="font-weight:900;color:#6b3d10;font-size:30px">我的最佳 ${Number(en.bestScore||0).toLocaleString()} 分</div>
+   <div style="font-weight:800;color:#a86a24;font-size:24px">到达第 ${en.bestWave||0} 波 · ${div.name}（战力 ${power}）${(en.titles||[]).length?' · 称号「'+en.titles[en.titles.length-1]+'」':''}</div></div>
+   ${img(A+'items/item-chest-red.png','','width:104px;height:104px;object-fit:contain;filter:drop-shadow(0 0 18px rgba(255,120,60,.8))')}
+  </div>
+  <div style="font-weight:900;color:#6b3d10;font-size:26px;margin-top:14px">起始层级（按已通关章节解锁）</div>
+  <div style="display:flex;gap:10px;margin-top:10px">${tierBtns}</div>
+  <div style="display:flex;gap:14px;justify-content:center;align-items:center;margin-top:18px">
+   ${S.lineup.map(id=>catCard(id,150,164,{onclick:"showLineup()"})) .join('')}
+   <div style="font-weight:900;color:#8a4b12;font-size:25px;line-height:1.6">阵容战力 ${power}<br><span style="text-decoration:underline;cursor:pointer" onclick="showLineup()">调整阵容</span></div>
+  </div>
+  <div style="text-align:center;font-weight:900;color:#6b3d10;font-size:26px;margin-top:16px">
+   今日计分次数 ${'●'.repeat(left)}${'○'.repeat(ENDLESS_DAILY_SCORED-left)} ${left}/${ENDLESS_DAILY_SCORED}
+   <span style="color:#a86a24;font-size:22px">（取最佳单局上榜 · 练习不限次）</span></div>
+  <div style="text-align:center;font-weight:800;color:#a86a24;font-size:23px;margin-top:8px">
+   ${nextMs?`里程碑：首次到达第 ${nextMs.wave} 波得 ${rewardText(nextMs.reward)}${nextMs.title?' + 称号「'+nextMs.title+'」':''}`:'里程碑已全部达成 🎉'}
+   · 每5波精英 · 每10波BOSS鼠王</div>
+ </div>
+ <div style="display:grid;gap:16px;justify-items:center;margin-top:calc(22px + var(--extra,0px)*.08)">
+  ${btn(left>0?'🐾 开始计分挑战':'今日计分次数已用完','btn-primary',left>0?'enterEndless(true)':"toast('今日3次计分已用完，可练习模式继续玩')",'style="width:500px"')}
+  <div style="display:flex;gap:18px">
+   ${btn('练习模式','btn-secondary','enterEndless(false)','style="width:280px"')}
+   ${btn('本地排行榜','btn-secondary',"showEndlessBoard('division')",'style="width:280px"')}
+  </div>
+  <div style="font-weight:800;color:#ffe0ae;font-size:22px;text-shadow:1px 1px 0 #8a4b12">计分局禁用钻石复活/刷新 · 后端本地运行，榜单为本地排行榜</div>
+ </div>`
+ :`<div class="creamPanel" style="margin:60px 40px 0;padding:44px 40px;text-align:center">
+   ${img(A+'items/item-chest-red.png','','width:190px;height:190px;object-fit:contain;filter:grayscale(.5) drop-shadow(0 6px 8px rgba(60,35,0,.4))')}
+   <div class="title" style="font-size:42px;color:#8a4b12;text-shadow:none;margin-top:12px">尚未解锁</div>
+   <div style="font-weight:800;color:#a86a24;font-size:26px;line-height:1.65;margin-top:10px">
+    通关第 1-10 关 BOSS·鼠王后解锁鼠潮无尽<br>波次无限递增 · 积分上榜 · 每日3次计分挑战</div>
+   <div style="margin-top:26px">${btn('去打第 '+lvLabel(Math.min(S.progress,10))+' 关','btn-primary',`S.selLevel=${Math.min(S.progress,10)};save();showHome()`,'style="width:420px"')}</div>
+  </div>`}`);
+}
+async function enterEndless(scored){
+ if(!endlessUnlocked()){toast('通关 1-10 后解锁鼠潮无尽');return}
+ const tier=ENDLESS_TIERS[endlessTierSel-1]||ENDLESS_TIERS[0];
+ let runId=null,seed=endlessWeek().seed,affix=endlessWeek().affix,serverScored=false;
+ if(scored){
+  if(CUR.uid==='guest'){toast('计分上榜需要登录账号，游客可先练习');showLogin('login');return}
+  if(endlessScoredLeft()<=0){toast('今日3次计分已用完，可练习模式继续玩');return}
+  // 先推存档（服务端从存档重算战力定组），再开局拿 runId/种子/词缀
+  try{
+   if(CloudStore.token)await CloudStore.pushSave(S);
+   const r=await CloudStore.endlessStart(tier.tier,true);
+   runId=r.runId;seed=r.seed;affix=r.affix;serverScored=true;
+   endlessDaily().scored=ENDLESS_DAILY_SCORED-(r.remaining!=null?r.remaining:endlessScoredLeft()-1);
+  }catch(e){
+   if(e.status===429){toast(e.message);return}
+   if(e.status===401){cloudSessionExpired();return}
+   // 后端未启动：本地计分不上榜，如实提示
+   endlessDaily().scored++;toast('本地后端未启动，本局本地计分不上榜（双击 start.bat 启动）');
+  }
+  save();
+ }
+ SFX.click();await preload();
+ const level={n:10,chapter:1,name:'鼠潮无尽',rec:endlessRec(tier.startWave),
+  hp:endlessHp(tier.startWave),dmg:endlessDmg(tier.startWave),spd:endlessSpd(tier.startWave),
+  total:999999,dur:999999,hue:0,gate:null};
+ startBattle(level,BattleUI,{endless:{tier:tier.tier,startWave:tier.startWave,
+  scored:!!scored,runId,seed,affix}});
+ if(scored&&!serverScored&&runId==null)B.endless.localOnly=true;
+}
+async function showEndlessBoard(tab){
+ boardTab=tab||boardTab;
+ const tabs=[['division','分段周榜'],['total','总榜']];
+ screen(`${img(A+'bg/bg-home-2x.webp','bgimg',`filter:hue-rotate(${ch.hue}deg)`)}${resBar()}${backBtnHtml()}
+ <div style="position:relative;text-align:center;padding-top:86px">
+  ${img(A+'decor/decor-wheat.png','','position:absolute;left:130px;top:96px;width:80px;transform:scaleX(-1)')}
+  ${img(A+'decor/decor-wheat.png','','position:absolute;right:130px;top:96px;width:80px')}
+  <div class="title" style="font-size:56px">本地排行榜</div>
+  <div style="display:inline-block;background:rgba(255,243,214,.94);border:3px solid #a86a24;border-radius:16px;padding:2px 26px;font-weight:900;color:#8a4b12;font-size:25px">
+   本周 ${endlessWeek().key} · 词缀 ${endlessWeek().affix.name} · 后端本地运行</div>
+ </div>
+ <div style="display:flex;gap:12px;justify-content:center;margin:22px 30px 0;position:relative;z-index:6">
+  ${tabs.map(([k,label])=>`<div class="taskTab ${boardTab===k?'on':''}" onclick="showEndlessBoard('${k}')">${label}</div>`).join('')}
+ </div>
+ <div class="creamPanel" id="boardPanel" style="margin:18px 30px 0;padding:18px 22px;max-height:calc(780px + var(--extra,0px)*.5);overflow-y:auto;overflow-x:hidden;box-sizing:border-box">
+  <div style="text-align:center;font-weight:800;color:#a86a24;font-size:25px;padding:30px 0">加载中…</div>
+ </div>
+ <div style="display:flex;gap:18px;justify-content:center;margin-top:20px">
+  ${btn('回无尽主页','btn-secondary','showEndless()','style="width:280px"')}
+  ${btn('回主界面','btn-secondary','showHome()','style="width:280px"')}
+ </div>`);
+ const panel=document.querySelector('#boardPanel');
+ try{
+  const r=await CloudStore.endlessBoard(boardTab);
+  const medal=['#e8a00c','#9aa5b1','#c97b2e'];
+  const rows=(r.list||[]).map((x,i)=>`<div class="taskRow" style="${x.name===CUR.name?'background:linear-gradient(90deg,rgba(255,215,106,.5),transparent);border-radius:14px':''}">
+   <div style="width:64px;text-align:center;font-weight:900;font-size:34px;color:${medal[i]||'#8a4b12'}">${i+1}</div>
+   <div style="display:flex;gap:4px">${(x.lineup||[]).map(id=>img(A+'avatars/avatar-'+id+'.png','','width:52px;height:52px;border-radius:50%;border:3px solid #f5a623;object-fit:cover')).join('')}</div>
+   <div style="flex:1;min-width:0">
+    <div style="font-weight:900;color:#6b3d10;font-size:27px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${x.name}${x.name===CUR.name?'（我）':''}</div>
+    <div style="font-weight:800;color:#a86a24;font-size:22px">第${x.wave}波·战力${x.power}·${x.divisionName||''}·层级${'ⅠⅡⅢⅣⅤⅥ'[x.tier-1]||x.tier}</div>
+   </div>
+   <div style="font-weight:900;color:#d43a2a;font-size:32px;white-space:nowrap">${Number(x.score).toLocaleString()}</div>
+  </div>`).join('');
+  const me=r.me?`<div style="position:sticky;bottom:0;background:linear-gradient(#fff3d6,#ffe9bd);border-top:3px solid #c98a3a;padding:14px 6px;font-weight:900;color:#6b3d10;font-size:26px;text-align:center">
+   我的排名：第 ${r.me.rank} 名 · ${Number(r.me.score).toLocaleString()} 分 · 超过本地 ${r.me.percentile}% 玩家</div>`
+   :`<div style="padding:14px 6px;font-weight:800;color:#a86a24;font-size:24px;text-align:center">本周还没有计分成绩，完成一局计分挑战上榜</div>`;
+  panel.innerHTML=(rows||'<div style="text-align:center;font-weight:800;color:#a86a24;font-size:25px;padding:30px 0">本周暂无成绩，来打第一局计分挑战吧</div>')+me;
+ }catch(e){
+  panel.innerHTML=`<div style="text-align:center;font-weight:800;color:#a86a24;font-size:25px;line-height:1.7;padding:30px 10px">
+   本地后端未启动，排行榜暂时不可用<br>项目根目录双击 start.bat 启动前后端后重试<br>
+   <span style="color:#6b3d10">我的本地最佳：${Number((S.endless||{}).bestScore||0).toLocaleString()} 分 · 第 ${(S.endless||{}).bestWave||0} 波</span></div>`;
+ }
+}
+function showEndlessResult(r){
+ const sc=r.score;
+ screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}
+  <div style="position:absolute;inset:0;background:linear-gradient(rgba(255,240,200,.12),rgba(90,45,5,.34))"></div>
+  <div style="position:relative;text-align:center;padding-top:calc(var(--sat,0px) + 36px + var(--extra,0px)*.08)">
+   ${img(A+'decor/decor-wheat.png','','position:absolute;left:92px;top:60px;width:96px;transform:scaleX(-1)')}
+   ${img(A+'decor/decor-wheat.png','','position:absolute;right:92px;top:60px;width:96px')}
+   <div class="title" style="font-size:64px">${r.retreat?'撤退结算':'鼠潮结算'}</div>
+   <div style="display:inline-block;background:rgba(255,243,214,.94);border:3px solid #a86a24;border-radius:16px;padding:2px 28px;font-weight:900;color:#8a4b12;font-size:25px">
+    鼠潮无尽 · 层级${'ⅠⅡⅢⅣⅤⅥ'[r.tier-1]} · ${r.scored?'计分挑战':'练习模式'} · 词缀 ${r.affix.name}</div>
+   <div style="font-weight:900;color:#fff;font-size:30px;text-shadow:2px 2px 0 #8a4b12;margin-top:14px">总积分</div>
+   <div style="font-weight:900;color:#ffd23e;font-size:84px;line-height:1.05;text-shadow:3px 3px 0 #8a4b12,0 0 30px rgba(255,210,62,.8)">${sc.total.toLocaleString()}</div>
+   ${r.isNewBest?'<span style="background:#e83a2a;border:2px solid #fff;border-radius:14px;padding:2px 18px;font-weight:900;color:#fff;font-size:25px">新纪录！</span>':''}
+   <div class="creamPanel" style="margin:16px 30px 0;padding:18px 26px;text-align:left">
+    <div style="font-weight:900;color:#6b3d10;font-size:26px;line-height:1.65">
+     到达第 ${r.reached} 波 · 击退 ${r.kills} 只 · ${Math.floor(r.time/60)}分${Math.floor(r.time%60)}秒 · 三选一 ${r.choices} 次<br>
+     波次分 ${sc.waveScore.toLocaleString()} · 进度分 ${sc.progressScore.toLocaleString()} · 击退分 ${sc.killScore.toLocaleString()}<br>
+     速度分 ${sc.speedScore.toLocaleString()} · 防线分 ${sc.defScore.toLocaleString()} · 词缀系数 ×${sc.coef.toFixed(2)}
+    </div>
+    <div id="endlessRankLine" style="font-weight:900;color:#d43a2a;font-size:25px;margin-top:8px">
+     ${r.scored?(r.runId?'正在提交成绩到本地排行榜…':'本地计分（后端未启动，不上榜）'):'练习模式不上榜'}</div>
+    <div style="font-weight:800;color:#a86a24;font-size:24px;margin-top:8px;line-height:1.6">
+     单局奖励：${rewardText(r.rewards)}（每日封顶，超限10%）<br>
+     上阵小猫经验 +${r.catExp}${(r.ups||[]).filter(u=>u.ups).map(u=>' · '+catById(u.id).name+'升级Lv.'+S.cats[u.id].lv+'🎉').join('')}
+     ${r.drops.length?'<br>装备掉落：'+r.drops.map(d=>`<span style="color:${Q_COLOR[d.q]}">${equipTierLabel(d)}${equipQualityLabel(d)}·${equipName(d)} Lv.${d.lv}</span>`).join('　'):''}
+     ${r.milestones.length?'<br><span style="color:#2e8b1f">里程碑达成：'+r.milestones.map(m=>'第'+m.wave+'波 '+rewardText(m.reward)+(m.title?' + 称号「'+m.title+'」':'')).join('；')+'</span>':''}
+    </div>
+   </div>
+   <div style="display:flex;gap:16px;justify-content:center;align-items:center;margin-top:calc(20px + var(--extra,0px)*.06)">
+    ${btn('‹ 返回','btn-secondary','showEndless()','style="width:196px;font-size:28px"')}
+    ${btn('再来一局','btn-secondary',`enterEndless(${r.scored&&endlessScoredLeft()>0})`,'style="width:220px;font-size:28px"')}
+    ${btn('本地排行榜 »','btn-primary',"showEndlessBoard('division')",'style="width:280px;font-size:30px"')}
+   </div>
+  </div>`);
+ // 计分局提交服务端算分上榜（服务端重算，改分无效）
+ if(r.scored&&r.runId){
+  CloudStore.endlessSubmit(r.runId,r.detail).then(res=>{
+   const line=document.querySelector('#endlessRankLine');if(!line)return;
+   line.textContent=res.rank?`本地排行榜：${res.divisionName} 第 ${res.rank} 名 · 超过本地 ${res.percentile}% 玩家（服务端核分 ${Number(res.score).toLocaleString()}）`
+    :(res.note||'成绩已提交');
+  }).catch(e=>{const line=document.querySelector('#endlessRankLine');
+   if(line)line.textContent='成绩提交失败：'+e.message+'（本地最佳已保存）'});
+ }
+}
+
 // 启动：有登录会话直接进主界面，否则先登录页（可游客进入）
 if(DB.session&&DB.accounts[DB.session]){showHome();
  // 云端 token 启动校验：过期/失效提示重新登录，不假装云端已登录（本地进度不受影响）

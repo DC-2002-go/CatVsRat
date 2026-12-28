@@ -14,7 +14,8 @@ async function preload(){const jobs=[];
 const CAT_SHOT=Object.fromEntries(CATS.map(c=>[c.id,c.shot]));
 const ATK_STYLE=Object.fromEntries(CATS.map(c=>[c.id,c.atkStyle]));
 let B=null;
-function startBattle(level,ui){
+function startBattle(level,ui,opts){
+ opts=opts||{};
  const power=teamPower(), ratio=power/level.rec;
  const total=level.total, dur=level.dur; // 难度表见 config LEVELS：随玩家成长提升
  B={level,ui,t:0,spawned:0,total,dur,kills:0,defMax:8500,def:8500,exp:0,expNeed:8,lv:1,
@@ -27,8 +28,20 @@ function startBattle(level,ui){
     spd:c.spd,crit:c.crit+equipStatsFor(id).crit,healBonus:equipStatsFor(id).heal}}),
   bannerShown:{},shake:0,last:performance.now(),raf:0,freezeCd:20};
  B.defMax+=Math.round(S.lineup.reduce((a,id)=>a+equipStatsFor(id).hp,0)*1.6);B.def=B.defMax;
+ if(opts.endless){const e=opts.endless;
+  B.endless={tier:e.tier,scored:!!e.scored,runId:e.runId||null,seed:e.seed||1,
+   affix:e.affix||endlessWeek().affix,power:power,startWave:e.startWave,wave:e.startWave,
+   waveSpawned:0,waveTotal:0,waveKills:0,waveStartT:0,clearedWaves:[],speedWaves:[],
+   killScoreByWave:{},pendingChoices:0,limitCount:0,healedWave:0,specials:[],retreat:false,
+   rng:endlessRng(e.seed||1)};
+  B.refresh=e.scored?1:2; // 计分局免费刷新1次且禁用钻石刷新；练习2次
+  B.total=999999;B.dur=999999;
+  setupEndlessWave(B.endless.wave,true);
+ }
  if(activeBonds().length)B.mods.atk*=1.08;
- ui.buildBattle(B);const initN=level.n<=2?6:12;for(let i=0;i<initN;i++){spawnRat();B.rats[i].y=96+i*36;B.rats[i].x=130+(i*97)%490}
+ ui.buildBattle(B);
+ if(B.endless){B.ui.banner('第 '+B.endless.wave+' 波 · '+B.endless.affix.name)}
+ else{const initN=level.n<=2?6:12;for(let i=0;i<initN;i++){spawnRat();B.rats[i].y=96+i*36;B.rats[i].x=130+(i*97)%490}}
  B.raf=requestAnimationFrame(loop);
 }
 function spawnRat(){
@@ -47,6 +60,58 @@ function spawnRat(){
   phase:rnd(0,6.28),fxAcc:0,dotAcc:0,dotShow:0,knockV:0});
  B.spawned++;
 }
+/* ---------- 无限模式：波次结构（公式见 data/endless.js） ---------- */
+function setupEndlessWave(w,first){
+ const e=B.endless,kind=endlessWaveKind(w);
+ e.wave=w;e.waveSpawned=0;e.waveKills=0;e.waveStartT=B.t;e.healedWave=0;
+ e.waveTotal=Math.round(endlessCnt(w)*(kind==='breather'?0.6:1));
+ e.specials=[];
+ for(let i=0;i<endlessBossCount(w);i++)e.specials.push('boss');
+ for(let i=0;i<endlessEliteCount(w);i++)e.specials.push('elite');
+ e.waveTotal+=e.specials.length;
+ B.level.hp=endlessHp(w);B.level.dmg=endlessDmg(w);B.level.spd=endlessSpd(w);
+ B.level.rec=endlessRec(w);B.level.name='鼠潮无尽';
+ if(!first){
+  if(kind==='boss')B.ui.banner('第 '+w+' 波 · BOSS 鼠王来袭！');
+  else if(kind==='elite')B.ui.banner('第 '+w+' 波 · 精英波！');
+  else if(kind==='breather'){B.def=clamp(B.def+B.defMax*.10,0,B.defMax);
+   B.ui.banner('第 '+w+' 波 · 喘息波，防线修复10%')}
+  else B.ui.banner('第 '+w+' 波');
+  SFX.hurt();
+ }
+}
+function spawnRatEndless(){
+ const e=B.endless,w=e.wave,rng=e.rng;
+ let type=null;
+ // 精英/BOSS 在本波前段穿插出现
+ if(e.specials.length&&e.waveSpawned>=Math.floor(e.waveTotal*0.25))type=e.specials.shift();
+ if(!type){
+  const unlockWave={normal:1,baby:1,fast:3,shield:5,tank:5,bomber:8};
+  const pool=Object.values(RATS).filter(r=>!r.special&&w>=(unlockWave[r.id]||1));
+  const wOf=r=>{let wt=(r.weight||10)*Math.pow(r.wCh||1,w/5);
+   if(e.affix.id==='tank'&&(r.id==='tank'||r.id==='shield'))wt*=2;
+   if(e.affix.id==='bomb'&&r.id==='bomber')wt*=2;return wt};
+  let tw=pool.reduce((a,r)=>a+wOf(r),0),roll=rng()*tw;type='normal';
+  for(const r of pool){roll-=wOf(r);if(roll<=0){type=r.id;break}}
+ }
+ const d=RATS[type];
+ const hp=B.level.hp*d.hp*(0.85+rng()*0.3);
+ const spdMul=e.affix.id==='wind'?1.10:1;
+ B.rats.push({type,d,wave:w,x:115+rng()*520,y:70+rng()*200,hp,maxHp:hp,
+  spd:d.spd*1.22*B.level.spd*spdMul*(0.85+rng()*0.3),
+  slow:0,slowT:0,burnT:0,burnDps:0,poisonT:0,poisonDps:0,frozen:0,wob:rng()*6.28,flash:0,
+  phase:rng()*6.28,fxAcc:0,dotAcc:0,dotShow:0,knockV:0});
+ e.waveSpawned++;B.spawned++;
+}
+function endlessDetail(){
+ const e=B.endless;
+ return{tier:e.tier,startWave:e.startWave,clearedWaves:[...e.clearedWaves],
+  currentWave:e.wave,currentKills:e.waveKills,currentTotal:e.waveTotal,
+  killScoreByWave:{...e.killScoreByWave},speedWaves:[...e.speedWaves],
+  defRatio:Math.max(0,B.def/B.defMax),retreat:!!e.retreat,affixCoef:e.affix.coef,
+  affixId:e.affix.id,duration:Math.round(B.t),kills:B.kills,power:e.power,scored:e.scored};
+}
+function endlessLiveScore(){return B&&B.endless?endlessScore(endlessDetail()).total:0}
 function loop(now){
  if(!B||B.over)return;
  let dt=clamp((now-B.last)/1000,0,.05);B.last=now;
@@ -56,11 +121,20 @@ function loop(now){
 }
 function tick(dt){
  B.t+=dt;
+ if(B.endless){const e=B.endless;
+  const waveDur=endlessWaveKind(e.wave)==='boss'?40:24;
+  const interval=waveDur/Math.max(1,e.waveTotal);
+  B.spawnAcc=(B.spawnAcc||0)+dt;
+  while(B.spawnAcc>interval&&e.waveSpawned<e.waveTotal&&B.rats.length<120){
+   B.spawnAcc-=interval;spawnRatEndless()}
+  if(B.spawnAcc>interval)B.spawnAcc=interval; // 同屏上限时不积压爆发
+ }else{
  const interval=B.dur/B.total;
  B.spawnAcc=(B.spawnAcc||0)+dt;
  const tide=(B.t/B.dur>.42&&B.t/B.dur<.58)||(B.t/B.dur>.72&&B.t/B.dur<.86);
  if(tide&&!B.bannerShown[Math.floor(B.t/B.dur*10)]){B.bannerShown[Math.floor(B.t/B.dur*10)]=1;B.ui.banner('鼠潮来袭！！！');SFX.hurt()}
  while(B.spawnAcc>interval*(tide?.5:.95)&&B.spawned<B.total){B.spawnAcc-=interval*(tide?.5:.95);spawnRat()}
+ }
  if(B.ultFlash>0)B.ultFlash-=dt;
  if(B.mods.freezeT>0){B.freezeCd-=dt;if(B.freezeCd<=0){B.freezeCd=22;
   B.rats.forEach(r=>{r.frozen=Math.max(r.frozen,1.5);iceBurst(r)});B.ui.banner('极寒领域！');
@@ -123,7 +197,7 @@ function tick(dt){
    B.parts.push({x:r.x+rnd(-22,22),y:r.y+10,vx:rnd(-30,30),vy:rnd(-16,6),life:rnd(.25,.45),color:'rgba(196,160,105,.8)',r:rnd(3,6),grav:30});
   if(r.y>VIEW_H-299){r.hp=0;r.escaped=1;B.def-=r.d.dmg*B.level.dmg*B.lineup.reduce((a,id)=>a*((catById(id).passive||{}).defReduce||1),1);B.shake=8;SFX.hurt();
    addText(r.x,1010,'-'+Math.round(r.d.dmg*B.level.dmg),'#ff5040',40);
-   if(B.def<=0){B.def=0;if(!B.revived&&!B.reviveOffered){B.reviveOffered=true;B.paused=true;B.ui.showRevive(B)}else endBattle(false)}}
+   if(B.def<=0){B.def=0;if(B.endless&&B.endless.scored)endBattle(false);else if(!B.revived&&!B.reviveOffered){B.reviveOffered=true;B.paused=true;B.ui.showRevive(B)}else endBattle(false)}}
  }
  B.rats=B.rats.filter(r=>r.hp>0);
  for(const t of B.texts){t.y-=62*dt;t.life-=dt}B.texts=B.texts.filter(t=>t.life>0);
@@ -133,7 +207,16 @@ function tick(dt){
  for(const g of B.rings){g.r+=(g.grow||260)*dt;g.life-=dt}B.rings=B.rings.filter(g=>g.life>0);
  for(const z of B.zaps)z.life-=dt;B.zaps=B.zaps.filter(z=>z.life>0);
  for(const f of B.flashes)f.life-=dt;B.flashes=B.flashes.filter(f=>f.life>0);
- if(B.spawned>=B.total&&!B.rats.length&&!B.over)endBattle(true);
+ if(B.endless){const e=B.endless;
+  if(e.waveSpawned>=e.waveTotal&&!B.rats.length&&!B.over){
+   e.clearedWaves.push(e.wave);
+   if(B.t-e.waveStartT<=30)e.speedWaves.push(e.wave);
+   const cleared=e.clearedWaves.length;
+   setupEndlessWave(e.wave+1);
+   // 三选一保底：每清2波一次，BOSS波清完额外一次（与经验升级三选一排队不重叠）
+   if(cleared%2===0||endlessWaveKind(e.wave-1)==='boss')queueEndlessChoice();
+  }
+ }else if(B.spawned>=B.total&&!B.rats.length&&!B.over)endBattle(true);
 }
 // 状态特效粒子：灼烧火焰 / 中毒绿泡 / 冰冻冰晶
 function statusFx(r,dt){
@@ -168,10 +251,11 @@ function hitRat(r,b){
    life:rnd(.3,.55),color:'#ff8a2a',r:rnd(4,8),grav:-260,flame:1})}
  if(B.mods.poison>0){r.poisonT=3.2;r.poisonDps=Math.max(r.poisonDps,b.dmg*.13*B.mods.poison)}
  const slowLv=B.mods.ice+(shot.slow?1:0);
- if(slowLv>0){r.slow=clamp(.16*slowLv+(shot.slow||0),0,.68);r.slowT=1.8;
+ if(slowLv>0){r.slow=clamp((.16*slowLv+(shot.slow||0))*(B.endless&&B.endless.affix.id==='winter'?.7:1),0,.68);r.slowT=1.8;
   if(B.mods.ice>=3&&Math.random()<.12){r.frozen=Math.max(r.frozen,1);iceBurst(r)}}
  if(shot.knock)r.knockV=Math.max(r.knockV,shot.knock*3.2);
- if(shot.heal&&B.def<B.defMax){const h=B.defMax*.0016*shot.heal*10*(1+(b.cat.healBonus||0)*.04);
+ if(shot.heal&&B.def<B.defMax){let h=B.defMax*.0016*shot.heal*10*(1+(b.cat.healBonus||0)*.04);
+  if(B.endless){h=Math.min(h,Math.max(0,B.defMax*.15-B.endless.healedWave));B.endless.healedWave+=h}
   B.def=clamp(B.def+h,0,B.defMax);
   B.parts.push({x:b.cat.x+rnd(-40,40),y:b.cat.y-70,vx:rnd(-16,16),vy:rnd(-90,-50),life:.7,color:'#7dff8a',r:5,grav:-60})}
  // 溅射（技能爆裂弹头 + 大橘/花花/船长固有）
@@ -197,10 +281,16 @@ function damage(r,dmg,color,silent,crit){
  if(r.hp<=0)return;r.hp-=dmg;r.flash=.09;
  if(!silent&&B.texts.length<52)addText(r.x+rnd(-24,24),r.y-58,Math.round(dmg)+(crit?'!':''),color||'#fff',crit?46:33);
  if(r.hp<=0&&!r.escaped){B.kills++;SFX.die();burst(r.x,r.y-10,'#ffe9a8',12);
+  if(B.endless){const e=B.endless,w=r.wave||e.wave;
+   if(w===e.wave)e.waveKills++;
+   e.killScoreByWave[w]=(e.killScoreByWave[w]||0)+(ENDLESS_KILL_BASE[r.type]||2)*Math.pow(1.12,w-1)}
   gainExp(r.d.exp);B.cats.forEach(c=>c.ult=clamp(c.ult+1.1*B.mods.ultRate,0,100))}
 }
 function gainExp(n){B.exp+=n*B.mods.expMul;
- if(B.exp>=B.expNeed&&!B.over){B.exp-=B.expNeed;B.lv++;B.expNeed=Math.round(B.expNeed*1.22+2);SFX.level();B.ui.showChoice(B)}}
+ if(B.exp>=B.expNeed&&!B.over){B.exp-=B.expNeed;B.lv++;B.expNeed=Math.round(B.expNeed*1.22+2);SFX.level();
+  if(B.endless)queueEndlessChoice();else B.ui.showChoice(B)}}
+function queueEndlessChoice(){if(!B||B.over)return;B.endless.pendingChoices++;
+ if(!B.paused){B.endless.pendingChoices--;B.ui.showChoice(B)}}
 function addText(x,y,txt,color,size){B.texts.push({x,y,txt,color,size,life:.85})}
 function burst(x,y,color,n){for(let i=0;i<n;i++)B.parts.push({x,y,vx:rnd(-190,190),vy:rnd(-260,40),life:rnd(.3,.65),color,r:rnd(3,7)})}
 function castUlt(i){const cat=B.cats[i];if(!cat||cat.ult<100||B.paused||B.over)return;cat.ult=0;cat.ultAnim=1;SFX.ult();
@@ -208,7 +298,9 @@ function castUlt(i){const cat=B.cats[i];if(!cat||cat.ult<100||B.paused||B.over)r
  const shot0=CAT_SHOT[cat.id]||CATS[0].shot;
  for(let k=0;k<34;k++){const aa=k/34*6.283;B.parts.push({x:cat.x,y:cat.y-30,vx:Math.cos(aa)*rnd(160,380),vy:Math.sin(aa)*rnd(160,380)-90,life:rnd(.45,.85),color:shot0.color,r:rnd(4,9),grav:120})}
  B.rings.push({x:cat.x,y:cat.y-30,r:16,life:.55,color:'255,220,100',grow:640});
- if(cat.c.ultType==='heal'){B.def=clamp(B.def+B.defMax*.22,0,B.defMax);addText(375,VIEW_H-384,'防线修复','#7dff8a',44);
+ if(cat.c.ultType==='heal'){let healAmt=B.defMax*.22;
+  if(B.endless){healAmt=Math.min(healAmt,Math.max(0,B.defMax*.15-B.endless.healedWave));B.endless.healedWave+=healAmt}
+  B.def=clamp(B.def+healAmt,0,B.defMax);addText(375,VIEW_H-384,'防线修复','#7dff8a',44);
   for(let k=0;k<26;k++)B.parts.push({x:rnd(60,690),y:rnd(760,1020),vx:rnd(-20,20),vy:rnd(-120,-60),life:rnd(.5,1),color:'#7dff8a',r:rnd(3,7),grav:-80})}
  else if(cat.c.ultType==='freeze'){B.rats.forEach(r=>{r.frozen=Math.max(r.frozen,2.6);iceBurst(r);damage(r,cat.atk*2.2*B.mods.atk,'#aee9ff')})}
  else if(cat.c.ultType==='shield'){B.def=clamp(B.def+B.defMax*.15,0,B.defMax);
@@ -224,7 +316,9 @@ function castUlt(i){const cat=B.cats[i];if(!cat||cat.ult<100||B.paused||B.over)r
    damage(r,cat.atk*mul*B.mods.atk,'#ffd23e',false,true);burst(r.x,r.y-14,'#ff9040',9)});B.shake=10}
 }
 function applySkill(s){B.stacks[s.id]=(B.stacks[s.id]||0)+1;if(s.apply)s.apply(B.mods,B)}
-function endBattle(win){if(B.over)return;B.over=true;cancelAnimationFrame(B.raf);
+function endBattle(win){if(B.over)return;
+ if(B.endless)return endEndless(win);
+ B.over=true;cancelAnimationFrame(B.raf);
  const ratio=B.def/B.defMax,tier=!win?0:ratio>.92?3:ratio>.5?2:1;
  const lv=B.level.n;
  const rewards=clearRewards(lv,win,tier);
@@ -245,6 +339,69 @@ function endBattle(win){if(B.over)return;B.over=true;cancelAnimationFrame(B.raf)
   S.fish+=firstClear.fish;S.coin+=firstClear.coin;S.ticket+=firstClear.ticket;S.gem+=firstClear.gem;S.expBooks+=firstClear.expBooks}
  save();win?SFX.win():SFX.lose();
  B.ui.showResult({win,tier,rewards,drop:drops[0]||null,drops,dropNotes,firstClear,kills:B.kills,total:B.total,defRatio:ratio,level:B.level,time:B.t,choices:Object.values(B.stacks).reduce((a,b)=>a+b,0),catExp,ups,books,gift,prevBest,bestStar,isNewBest:win&&tier>prevBest});
+}
+function retreatEndless(){if(!B||!B.endless||B.over)return;
+ if(B.endless.wave-B.endless.startWave<4&&B.endless.wave<5){toast('打到第 5 波后才能撤退结算');return}
+ B.endless.retreat=true;endEndless(true)}
+function endEndless(win){ // win=true 仅表示主动撤退；防线攻破 win=false
+ B.over=true;cancelAnimationFrame(B.raf);
+ const e=B.endless,detail=endlessDetail(),score=endlessScore(detail);
+ const reached=e.wave,today=new Date().toDateString();
+ if(!S.endless)S.endless={bestScore:0,bestWave:0,milestones:[],titles:[],
+  daily:{date:'',scored:0,fish:0,coin:0,expBooks:0,expRuns:0},weeklyRed:{week:'',used:0}};
+ const en=S.endless;
+ if(en.daily.date!==today)en.daily={date:today,scored:0,fish:0,coin:0,expBooks:0,expRuns:0};
+ // 单局产出 + 每日封顶（超限只给10%）；丰收词缀奖励+30%
+ let rew=endlessRunReward(reached,e.tier);
+ if(e.affix.id==='harvest')for(const k in rew)rew[k]=Math.round(rew[k]*1.3);
+ const capped={};
+ for(const k of['fish','coin','expBooks']){
+  const room=Math.max(0,ENDLESS_DAILY_CAP[k]-(en.daily[k]||0));
+  capped[k]=Math.min(rew[k],room)+Math.round(Math.max(0,rew[k]-room)*0.1);
+  en.daily[k]=(en.daily[k]||0)+capped[k];S[k]=(S[k]||0)+capped[k]}
+ // 猫经验：约1局主线，每日计2局全额
+ const catExp=Math.round((40+reached*25)*(en.daily.expRuns<2?1:0.3));en.daily.expRuns++;
+ const ups=S.lineup.map(id=>({id,ups:gainCatExp(id,catExp)}));
+ // 装备掉落：精英波25%/BOSS波60%，阶数=min(层级阶,已通关章节)，红色半概率+每周上限1
+ const drops=[];const week=endlessWeek();
+ if(en.weeklyRed.week!==week.key)en.weeklyRed={week:week.key,used:0};
+ const clearedChapter=chapterOf(Math.min(S.progress-1,MAX_LEVEL));
+ const dropTier=Math.max(1,Math.min(e.tier,clearedChapter));
+ for(const w of e.clearedWaves){
+  const kind=endlessWaveKind(w);
+  if(kind!=='elite'&&kind!=='boss')continue;
+  if(Math.random()>=(kind==='boss'?0.6:0.25))continue;
+  if(drops.length>=2)break;
+  const table=dropTableOf(dropTier*10),weights={...table.quality};
+  if(kind!=='boss')delete weights.red;
+  else if(weights.red)weights.red=Math.round(weights.red/2); // 红色半概率
+  let q=weightedPick(weights);
+  if(q==='red'&&en.weeklyRed.used>=1)q='gold';
+  if(q==='red')en.weeklyRed.used++;
+  const slot=SLOTS[Math.floor(Math.random()*SLOTS.length)].id;
+  const elv=table.equipLv[0]+Math.floor(Math.random()*(table.equipLv[1]-table.equipLv[0]+1));
+  const it=mkEquip(slot,q,elv,null,{tier:dropTier,stage:10,...(q==='red'?{special:'boss'}:{})});
+  S.bag.push(it);drops.push(it);
+ }
+ // 里程碑首次到达
+ const milestones=[];
+ for(const m of ENDLESS_MILESTONES){
+  if(reached>=m.wave&&!en.milestones.includes(m.wave)){
+   en.milestones.push(m.wave);milestones.push(m);
+   for(const k in m.reward)S[k]=(S[k]||0)+m.reward[k];
+   if(m.item){if(!S.items)S.items={};S.items[m.item]=(S.items[m.item]||0)+1}
+   if(m.title&&!en.titles.includes(m.title))en.titles.push(m.title);
+  }}
+ const isNewBest=score.total>(en.bestScore||0);
+ en.bestScore=Math.max(en.bestScore||0,score.total);
+ en.bestWave=Math.max(en.bestWave||0,reached);
+ trackStat('battles');trackStat('kills',B.kills);trackStat('endlessRuns');
+ S.stats.endlessBestWave=Math.max(S.stats.endlessBestWave||0,reached);
+ save();e.retreat?SFX.win():SFX.lose();
+ B.ui.showEndlessResult({detail,score,reached,tier:e.tier,scored:e.scored,runId:e.runId,
+  rewards:capped,rawRewards:rew,drops,milestones,catExp,ups,isNewBest,
+  kills:B.kills,time:B.t,choices:Object.values(B.stacks).reduce((a,b)=>a+b,0),
+  power:e.power,affix:e.affix,retreat:e.retreat});
 }
 function draw(){
  const cv=$('#battleCanvas');if(!cv)return;const ctx=cv.getContext('2d');
