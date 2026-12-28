@@ -17,7 +17,8 @@ function fit(){const w=innerWidth,h=innerHeight;let s;
  stage.style.setProperty('--sab',Math.round(sab)+'px');
  stage.style.setProperty('--extra',Math.max(0,VIEW_H-1334)+'px');
  stage.style.setProperty('--extraw',Math.max(0,VIEW_W-750)+'px')}
-addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,80));fit();
+addEventListener('resize',()=>{fit();if(document.querySelector('.node'))showHome()});
+addEventListener('orientationchange',()=>setTimeout(()=>{fit();if(document.querySelector('.node'))showHome()},80));fit();
 const img=(src,cls,style)=>`<img ${cls?`class="${cls}"`:''} src="${src}" ${style?`style="${style}"`:''} draggable="false">`;
 function resBar(){return `<div class="avatarTop" onclick="showAccount()">${img(A+'avatars/avatar-daju.png')}<span>${S.progress}关</span></div>
  <div class="accountPill" onclick="showAccount()">${CUR.uid==='guest'?'游客 · 登录':CUR.name}</div>
@@ -39,9 +40,14 @@ function catCard(id,w,h,opts={}){const c=catById(id),st=S.cats[id];
 function screen(html){stage.innerHTML=`<div class="screen">${html}</div>`}
 /* ---------- 主界面 ---------- */
 function showHome(){const lv=LEVELS.find(l=>l.n===S.selLevel),power=teamPower(),ok=power>=lv.rec;
+ /* 关卡节点布局（修复节点错位）：配置坐标为 750×1334 设计稿位置，渲染时按实际地图区比例映射——
+    纵向在标题下方(mapTop)到下方面板上方(mapBottom)之间均匀拉伸，高屏节点间距随之变大不重叠；
+    横向宽屏整体居中偏移。禁止再用 margin-top 统一平移（选中节点 bob 动画会覆盖 margin 导致当前关错位被压） */
+ const mapTop=262,mapBottom=VIEW_H-580,baseTop=268,baseBottom=798,xOff=(VIEW_W-750)/2;
+ const nodeY=y=>Math.round(mapTop+(y-baseTop)/(baseBottom-baseTop)*(mapBottom-mapTop));
  const nodes=LEVELS.map(l=>{const state=l.n<S.progress||S.stars[l.n]?'done':l.n===S.progress?'current':l.gate==='BOSS'?'boss':l.gate?'threshold':'locked';
   const st=S.stars[l.n]||0;
-  return `<div class="node ${l.n===S.selLevel?'sel':''}" style="left:${l.x}px;top:${l.y}px" onclick="selLevel(${l.n})">
+  return `<div class="node ${l.n===S.selLevel?'sel':''} ${state==='current'?'cur':''}" style="left:${Math.round(l.x+xOff)}px;top:${nodeY(l.y)}px" onclick="selLevel(${l.n})">
    ${st?`<div class="stars">${'★'.repeat(st)}${'☆'.repeat(3-st)}</div>`:''}
    ${img(U+'ui-node-'+state+'.png')}<b>${state==='locked'?'':l.n}</b>
    ${l.gate?`<span class="tag">${l.gate==='BOSS'?'鼠王':'门槛'}</span>`:l.n===S.selLevel?'<span class="tag" style="background:#58b62e">当前</span>':''}</div>`}).join('');

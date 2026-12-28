@@ -33,7 +33,8 @@ body{background:#5d8f3e;font-family:"PingFang SC","Microsoft YaHei",sans-serif;o
 .node .stars{position:absolute;top:-26px;left:0;right:0;text-align:center;font-size:24px;color:#ffd23e;text-shadow:1px 1px 0 #8a4b12;letter-spacing:2px}
 .node .tag{position:absolute;bottom:-24px;left:50%;transform:translateX(-50%);background:#e83a2a;color:#fff;font-weight:900;font-size:22px;padding:2px 14px;border-radius:14px;white-space:nowrap;border:2px solid #fff}
 .node.sel{animation:bob .7s ease-in-out infinite alternate}
-@keyframes bob{from{margin-top:0}to{margin-top:-10px}}
+.node.cur{width:122px;height:122px;z-index:14}
+@keyframes bob{from{transform:translate(-50%,-50%)}to{transform:translate(-50%,calc(-50% - 10px))}}
 .catcard{position:relative;border-radius:18px;overflow:hidden;cursor:pointer;background:#bfe3ff}
 .catcard img.frame{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;z-index:3;pointer-events:none}
 .catcard img.cat{position:absolute;inset:5% 3% 19% 3%;width:94%;height:76%;object-fit:contain;z-index:4}
@@ -223,8 +224,8 @@ body{background:#5d8f3e;font-family:"PingFang SC","Microsoft YaHei",sans-serif;o
 .slotBox .fitTag{position:absolute;top:-14px;right:-10px;z-index:6;color:#fff;font-weight:900;
  font-size:18px;border:2px solid #fff;border-radius:12px;padding:0 10px}
 
-/* 全屏自适应：高屏额外高度分布到中间元素，背景 cover 铺满无黑边 */
-.node{margin-top:calc(var(--extra,0px)*.30)}
+/* 全屏自适应：高屏额外高度分布到中间元素，背景 cover 铺满无黑边
+   关卡节点不用 margin 平移（会被 bob 动画覆盖错位），坐标在 showHome 按地图区比例映射 */
 .sideBtn{margin-top:calc(var(--extra,0px)*.22)}
 .slotBox{margin-top:calc(var(--extra,0px)*.30)}
 .woodPanel{margin-bottom:var(--sab,0px)}
