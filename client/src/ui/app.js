@@ -139,7 +139,7 @@ function showHome(){AudioSys.setScene('home');const lv=LEVELS.find(l=>l.n===S.se
   <path d="${roadPath}" fill="none" stroke="#d9b47c" stroke-width="110" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="${roadPath}" fill="none" stroke="rgba(255,240,205,.55)" stroke-width="10" stroke-dasharray="26 34" stroke-linecap="round"/>
   ${roadPts.map(pt=>`<ellipse cx="${pt[0]}" cy="${pt[1]+34}" rx="58" ry="16" fill="rgba(120,78,35,.35)"/>`).join('')}</svg>`;
- screen(`${img(mapBg(viewChapter),'bgimg')}${roadSvg}${resBar()}
+ screen(`${img(mapBg(viewChapter),'bgimg')}${resBar()}
   <div style="position:absolute;top:70px;left:0;right:0;text-align:center;z-index:15">
    ${img(A+'decor/decor-wheat.png','','position:absolute;left:118px;top:-6px;width:86px;transform:scaleX(-1)')}
    ${img(A+'decor/decor-wheat.png','','position:absolute;right:118px;top:-6px;width:86px')}

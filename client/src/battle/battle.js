@@ -60,26 +60,8 @@ function staticLayer(){const season=MAP_SEASONS[((B.level.chapter||1)-1)%4],key=
  const im=IMG['bg-'+season]||IMG.bg;
  if(im){const sc=Math.max(750/im.width,VIEW_H/im.height)*1.06,dw=im.width*sc,dh=im.height*sc;
   g.drawImage(im,(750-dw)/2,(VIEW_H-dh)/2-46,dw,dh)} // 背景上移压天空，地面占画面主体
- /* 中央土路：从鼠洞区透视拓宽到防线，覆盖地图烘焙圆盘，鼠沿路推进 */
- const sy=spawnY(),py=VIEW_H-336;
- const road=g.createLinearGradient(0,sy-70,0,py);
- road.addColorStop(0,'#dcb57e');road.addColorStop(.55,'#d3a869');road.addColorStop(1,'#c08d4c');
- g.beginPath();g.moveTo(252,sy-72);g.quadraticCurveTo(375,sy-104,498,sy-72);
- g.bezierCurveTo(560,sy+180,640,py-190,676,py+6);g.lineTo(74,py+6);
- g.bezierCurveTo(110,py-190,190,sy+180,252,sy-72);g.closePath();g.fillStyle=road;g.fill();
- g.strokeStyle='rgba(150,105,55,.5)';g.lineWidth=7;g.stroke();
- let seed=987654321;const srand=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648};
- for(let i=0;i<340;i++){const t=Math.pow(srand(),.8),y=sy-60+t*(py-sy+60),
-   half=104+t*178,x=375+(srand()*2-1)*half;
-  g.fillStyle=srand()<.5?'rgba(160,112,58,.22)':'rgba(240,214,160,.28)';
-  g.beginPath();g.ellipse(x,y,3+t*9,2+t*5,srand()*3,0,7);g.fill()} // 路面碎石土粒
- g.strokeStyle='rgba(150,105,55,.28)';g.lineWidth=16;g.lineCap='round';
- [-.42,.42].forEach(k=>{g.beginPath();g.moveTo(375+k*150,sy-52);
-  g.bezierCurveTo(375+k*190,sy+220,375+k*270,py-220,375+k*330,py);g.stroke()});
- g.strokeStyle='rgba(255,238,200,.20)';g.lineWidth=54;
- g.beginPath();g.moveTo(375,sy-58);g.lineTo(375,py);g.stroke();
- drawBurrow(g,BURROWS[0].x,sy+4,.82);drawBurrow(g,BURROWS[2].x,sy+4,.82);
- drawBurrow(g,BURROWS[1].x,sy-6,1.18); // 中央大鼠洞
+ const py=VIEW_H-336;
+ /* 战斗场景用地图原景（农场土路/栅栏/草垛），不自创土路覆盖；鼠从地面入口钻出 */
  const gr=g.createRadialGradient(375,300,80,375,560,820);
  gr.addColorStop(0,'rgba(255,205,110,.14)');gr.addColorStop(.55,'rgba(255,180,80,0)');gr.addColorStop(1,'rgba(50,25,0,.26)');
  g.fillStyle=gr;g.fillRect(0,0,750,VIEW_H);
@@ -573,7 +555,7 @@ function draw(){
  const sorted=[...B.rats].sort((a,b)=>a.y-b.y);
  for(const r of sorted){const img=IMG['rat-'+r.type];
   const emergeK=r.emerge>0?1-r.emerge/(r.emergeMax||.55):1;
-  const s=r.d.scale*(.58+.58*clamp((r.y-spawnY())/Math.max(1,defY()-spawnY()),0,1))*(.32+.68*emergeK); // 透视+钻出放大
+  const s=r.d.scale*(.70+.62*clamp((r.y-spawnY())/Math.max(1,defY()-spawnY()),0,1))*(.32+.68*emergeK); // 透视+钻出放大
   // 走动动画：起伏 + 左右摇摆倾斜 + 挤压拉伸（冻结时静止）
   const walking=r.frozen<=0, ph=r.phase;
   const bob=walking?-Math.abs(Math.sin(ph))*s*.075:0;
@@ -652,7 +634,7 @@ function draw(){
     ctx.beginPath();ctx.arc(0,0,shot.size*.72,.4,2.4);ctx.stroke();ctx.beginPath();ctx.arc(0,0,shot.size*.72,3.6,5.6);ctx.stroke()}}
   ctx.restore()}
  // 猫：2D 攻击起手式（蓄力下蹲→前扑/后坐+倾斜旋转+伪3D缩放→回位），每名角色动作不同
- for(const cat of B.cats){const prem=isPremiumSkin(cat.skin),img=prem?IMG['skin-'+cat.id]:IMG['cat-'+cat.id],s=prem?238:200,st=ATK_STYLE[cat.id]||CATS[0].atkStyle;
+ for(const cat of B.cats){const prem=isPremiumSkin(cat.skin),img=prem?IMG['skin-'+cat.id]:IMG['cat-'+cat.id],s=prem?272:252,st=ATK_STYLE[cat.id]||CATS[0].atkStyle;
   const idle=Math.sin(B.t*2.6+cat.phase)*3.5;
   const a=cat.atkAnim; // 1=刚出手 → 0=回位
   // 三段式：a>0.78 蓄力下蹲；0.78~0.35 出手前扑/后坐；<0.35 回位
