@@ -199,6 +199,10 @@ function migrateSave(sv){if(!sv||!sv.cats)return sv;
   if(sv.equip&&Object.keys(sv.equip).length)sv.catEquip[owner]={...sv.equip}}
  (sv.bag||[]).forEach(it=>{if(!it.cls)it.cls='any';if(it.hp==null)it.hp=0;if(it.heal==null)it.heal=0});
  if(!sv.items)sv.items={gift_small:1};
+ // 关卡最佳星级：已推进过（progress 之后）的关卡必已通关，旧存档缺记录时至少回填 1 星；星级钳制 0-3
+ if(!sv.stars||typeof sv.stars!=='object')sv.stars={};
+ for(let n=1;n<=10;n++){const v=Math.max(0,Math.min(3,sv.stars[n]|0));
+  sv.stars[n]=v||(n<(sv.progress||1)?1:0);if(!sv.stars[n])delete sv.stars[n]}
  sv.ver=7;return sv}
 function catStatsAt(id,star,lv){const c=catById(id),st=S.cats[id];
  star=star||st.star;lv=lv||st.lv;

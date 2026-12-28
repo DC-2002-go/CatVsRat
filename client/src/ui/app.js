@@ -84,12 +84,13 @@ function showHome(){const lv=LEVELS.find(l=>l.n===S.selLevel),power=teamPower(),
     横向宽屏整体居中偏移。禁止再用 margin-top 统一平移（选中节点 bob 动画会覆盖 margin 导致当前关错位被压） */
  const mapTop=262,mapBottom=VIEW_H-580,baseTop=268,baseBottom=798,xOff=(VIEW_W-750)/2;
  const nodeY=y=>Math.round(mapTop+(y-baseTop)/(baseBottom-baseTop)*(mapBottom-mapTop));
+ const starRow=st=>`<div class="stars" title="最佳通关 ${st} 星">${[1,2,3].map(i=>`<span class="${i<=st?'on':'off'}">★</span>`).join('')}</div>`;
  const nodes=LEVELS.map(l=>{const state=l.n<S.progress||S.stars[l.n]?'done':l.n===S.progress?'current':l.gate==='BOSS'?'boss':l.gate?'threshold':'locked';
-  const st=S.stars[l.n]||0;
+  const st=Math.max(0,Math.min(3,S.stars[l.n]||0)); // 最佳通关星级（已通关才显示，未通关不显示）
   return `<div class="node ${l.n===S.selLevel?'sel':''} ${state==='current'?'cur':''}" style="left:${Math.round(l.x+xOff)}px;top:${nodeY(l.y)}px" onclick="selLevel(${l.n})">
-   ${st?`<div class="stars">${'★'.repeat(st)}${'☆'.repeat(3-st)}</div>`:''}
+   ${st?starRow(st):''}
    ${img(U+'ui-node-'+state+'.png')}<b>${state==='locked'?'':l.n}</b>
-   ${l.gate?`<span class="tag">${l.gate==='BOSS'?'鼠王':'门槛'}</span>`:l.n===S.selLevel?'<span class="tag" style="background:#58b62e">当前</span>':''}</div>`}).join('');
+   ${l.gate?`<span class="tag">${l.gate==='BOSS'?'BOSS·'+(l.elite||'鼠王'):'精英·'+(l.elite||'精英鼠')}</span>`:l.n===S.selLevel?'<span class="tag" style="background:#58b62e">当前</span>':''}</div>`}).join('');
  screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}${resBar()}
   <div style="position:absolute;top:70px;left:0;right:0;text-align:center;z-index:15">
    ${img(A+'decor/decor-wheat.png','','position:absolute;left:118px;top:-6px;width:86px;transform:scaleX(-1)')}
@@ -106,7 +107,7 @@ function showHome(){const lv=LEVELS.find(l=>l.n===S.selLevel),power=teamPower(),
    <div style="position:absolute;top:-26px;left:50%;transform:translateX(-50%);background:linear-gradient(#c97b2e,#9a5518);border:3px solid #6b3d10;border-radius:18px;color:#ffe9bd;font-weight:900;font-size:28px;padding:5px 34px;white-space:nowrap">🔥 战力 ${power} <span style="font-size:24px;color:${ok?'#a8ffb0':'#ffb0a0'}">/ 推荐 ${lv.rec} ${ok?'✓已达标':'差 '+(lv.rec-power)}</span></div>
    <div style="display:flex;gap:16px;justify-content:center">${S.lineup.map(id=>catCard(id,210,228,{onclick:`showDetail('${id}')`})).join('')}${Array.from({length:3-S.lineup.length},()=>`<div class="catcard locked" style="width:210px;height:228px;cursor:pointer" onclick="showGacha()">${img(U+'ui-quality-grey.png','frame')}<div style="position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#8a6a3a;font-weight:900"><span style="font-size:48px">＋</span><span style="font-size:25px">招募新猫</span><span style="font-size:21px">抽猫解锁上阵位</span></div></div>`).join('')}</div>
    <div style="display:flex;justify-content:center;margin-top:14px">${btn('🐾 开始战斗 »','btn-primary','enterBattle()')}</div>
-   <div style="text-align:center;color:#ffe0ae;font-weight:800;font-size:25px;margin-top:8px">第 1-${lv.n} 关 · ${lv.name}${lv.gate?' · '+lv.gate+'关，战力不足先回刷装备':''}　<span style="text-decoration:underline;cursor:pointer" onclick="showLineup()">阵容搭配</span></div>
+   <div style="text-align:center;color:#ffe0ae;font-weight:800;font-size:25px;margin-top:8px">第 1-${lv.n} 关 · ${lv.name}${lv.gate?' · '+(lv.gate==='BOSS'?'BOSS':'精英')+'关·'+(lv.elite||'')+'镇守，战力不足先回刷装备':''}${S.stars[lv.n]?' · 最佳 '+'★'.repeat(S.stars[lv.n])+'☆'.repeat(3-S.stars[lv.n]):' · 未通关'}　<span style="text-decoration:underline;cursor:pointer" onclick="showLineup()">阵容搭配</span></div>
   </div>`);
 }
 function selLevel(n){if(n>S.progress){toast('先通关前面的关卡解锁');return}S.selLevel=n;save();SFX.click();showHome()}
@@ -325,7 +326,8 @@ function showResult(r){const chests=['item-chest-blue','item-chest-purple','item
      <div style="font-weight:900;color:#fff;font-size:24px;text-shadow:2px 2px 0 #8a4b12">${labels[i]}${i<r.tier?' ✓':''}</div></div>`).join('')}</div>`
    :`<div class="creamPanel" style="margin:14px 70px;padding:20px 30px;font-size:26px;font-weight:800;color:#8a3a10;line-height:1.55">
      击退 ${r.kills}/${r.total} 只 · 战力差推荐 ${Math.max(0,r.level.rec-teamPower())}<br>
-     ${r.level.gate?'这是门槛关：先回刷前面关卡，掉落该等级装备再来挑战':'升级小猫、穿戴装备后再来挑战'}</div>`}
+     ${r.level.gate?'这是'+(r.level.gate==='BOSS'?'BOSS':'精英')+'关（'+(r.level.elite||'')+'镇守）：先回刷前面关卡，掉落该等级装备再来挑战':'升级小猫、穿戴装备后再来挑战'}</div>`}
+   ${r.win?`<div style="margin-top:6px;font-weight:900;font-size:27px;color:#fff;text-shadow:2px 2px 0 #8a4b12">本局 <span style="color:#ffd23e;font-size:34px;letter-spacing:4px">${'★'.repeat(r.tier)}</span><span style="color:#d8c49a;font-size:34px;letter-spacing:4px">${'★'.repeat(3-r.tier)}</span> · 最佳 <span style="color:#ffd23e;font-size:34px;letter-spacing:4px">${'★'.repeat(r.bestStar||r.tier)}</span><span style="color:#d8c49a;font-size:34px;letter-spacing:4px">${'★'.repeat(3-(r.bestStar||r.tier))}</span>${r.isNewBest?' <span style="background:#e83a2a;border:2px solid #fff;border-radius:14px;padding:2px 16px;font-size:24px">新纪录！</span>':''}</div>`:''}
    <div class="creamPanel" style="margin:14px 30px 0;padding:16px 22px">
     <div style="font-weight:900;color:#6b3d10;font-size:26px;margin-bottom:10px;white-space:nowrap">🐾 ${r.win?'通关奖励':'失败也有素材'} · 击退${r.kills}只 · ${Math.floor(r.time/60)}分${Math.floor(r.time%60)}秒 · 三选一${r.choices}次</div>
     <div style="font-weight:800;color:#a86a24;font-size:25px;margin-bottom:10px">上阵小猫经验 +${r.catExp||0}${(r.ups||[]).filter(u=>u.ups).map(u=>' · '+catById(u.id).name+'升级Lv.'+S.cats[u.id].lv+'🎉').join('')} · 经验书 +${r.books||0}</div>
