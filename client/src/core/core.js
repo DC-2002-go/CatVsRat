@@ -317,8 +317,7 @@ function skinState(){if(!S.skins)S.skins={owned:{},equipped:{}};
 function ownedSkins(catId){const st=skinState();if(!Array.isArray(st.owned[catId]))st.owned[catId]=[];
  const def=skinsOf(catId)[0];if(def&&!st.owned[catId].includes(def.id))st.owned[catId].push(def.id);
  return st.owned[catId]}
-function equippedSkin(catId){const st=skinState();const id=st.equipped[catId];
- return ownedSkins(catId).includes(id)?skinById(catId,id):skinsOf(catId)[0]}
+function equippedSkin(catId){return skinsOf(catId)[0]} // 换色皮肤已下线（2026-12-29），新皮肤审批后再开放穿戴
 function skinUnlocked(catId,skin){ // 里程碑皮肤按无尽历史最佳波次判定
  return skin.source==='milestone'&&((S.endless&&S.endless.bestWave)||0)>=(skin.wave||999)}
 function grantSkin(catId,skinId){const list=ownedSkins(catId);

@@ -431,12 +431,11 @@ function endEndless(win){ // win=true 仅表示主动撤退；防线攻破 win=f
  const isNewBest=score.total>(en.bestScore||0);
  en.bestScore=Math.max(en.bestScore||0,score.total);
  en.bestWave=Math.max(en.bestWave||0,reached);
- const newSkins=checkMilestoneSkins(); // 里程碑皮肤补发（纯特效）
  trackStat('battles');trackStat('kills',B.kills);trackStat('endlessRuns');
  S.stats.endlessBestWave=Math.max(S.stats.endlessBestWave||0,reached);
  save();e.retreat?SFX.win():SFX.lose();
  B.ui.showEndlessResult({detail,score,reached,tier:e.tier,scored:e.scored,runId:e.runId,
-  rewards:capped,rawRewards:rew,drops,milestones,newSkins,catExp,ups,isNewBest,
+  rewards:capped,rawRewards:rew,drops,milestones,catExp,ups,isNewBest,
   kills:B.kills,time:B.t,choices:Object.values(B.stacks).reduce((a,b)=>a+b,0),
   power:e.power,affix:e.affix,retreat:e.retreat});
 }
