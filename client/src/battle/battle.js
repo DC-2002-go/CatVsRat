@@ -15,6 +15,7 @@ const CAT_SHOT=Object.fromEntries(CATS.map(c=>[c.id,c.shot]));
 const ATK_STYLE=Object.fromEntries(CATS.map(c=>[c.id,c.atkStyle]));
 let B=null;
 function startBattle(level,ui,opts){
+ AudioSys.setScene(opts&&opts.endless?'endless':'battle');
  opts=opts||{};
  const power=teamPower(), ratio=power/level.rec;
  const total=level.total, dur=level.dur; // 难度表见 config LEVELS：随玩家成长提升
@@ -132,7 +133,7 @@ function tick(dt){
  const interval=B.dur/B.total;
  B.spawnAcc=(B.spawnAcc||0)+dt;
  const tide=(B.t/B.dur>.42&&B.t/B.dur<.58)||(B.t/B.dur>.72&&B.t/B.dur<.86);
- if(tide&&!B.bannerShown[Math.floor(B.t/B.dur*10)]){B.bannerShown[Math.floor(B.t/B.dur*10)]=1;B.ui.banner('鼠潮来袭！！！');SFX.hurt()}
+ if(tide&&!B.bannerShown[Math.floor(B.t/B.dur*10)]){B.bannerShown[Math.floor(B.t/B.dur*10)]=1;B.ui.banner('鼠潮来袭！！！');SFX.warn()}
  while(B.spawnAcc>interval*(tide?.5:.95)&&B.spawned<B.total){B.spawnAcc-=interval*(tide?.5:.95);spawnRat()}
  }
  if(B.ultFlash>0)B.ultFlash-=dt;
@@ -154,7 +155,7 @@ function tick(dt){
     B.bullets.push({x:cat.x+(k-(shots-1)/2)*34,y:cat.y-105,tgt:t,spd:shot.spd,cat,shot,
      dmg:cat.atk*B.mods.atk*rnd(.9,1.1)/shots,pierce:B.mods.pierce+(shot.pierce||0),hit:new Set(),delay:k*.07,spin:rnd(0,6.28)})});
    B.flashes.push({x:cat.x,y:cat.y-118,r:shot.size*2.6,life:.11,color:shot.muzzle});
-   SFX.shoot();
+   SFX.shoot(cat.id);
   }
  }
  // 子弹
@@ -293,7 +294,7 @@ function queueEndlessChoice(){if(!B||B.over)return;B.endless.pendingChoices++;
  if(!B.paused){B.endless.pendingChoices--;B.ui.showChoice(B)}}
 function addText(x,y,txt,color,size){B.texts.push({x,y,txt,color,size,life:.85})}
 function burst(x,y,color,n){for(let i=0;i<n;i++)B.parts.push({x,y,vx:rnd(-190,190),vy:rnd(-260,40),life:rnd(.3,.65),color,r:rnd(3,7)})}
-function castUlt(i){const cat=B.cats[i];if(!cat||cat.ult<100||B.paused||B.over)return;cat.ult=0;cat.ultAnim=1;SFX.ult();
+function castUlt(i){const cat=B.cats[i];if(!cat||cat.ult<100||B.paused||B.over)return;cat.ult=0;cat.ultAnim=1;SFX.ult(cat.id);
  B.ui.banner(cat.c.ult+'！');B.rings.push({x:cat.x,y:cat.y-40,r:30,life:.6,color:'255,220,100'});B.ultFlash=.35;
  const shot0=CAT_SHOT[cat.id]||CATS[0].shot;
  for(let k=0;k<34;k++){const aa=k/34*6.283;B.parts.push({x:cat.x,y:cat.y-30,vx:Math.cos(aa)*rnd(160,380),vy:Math.sin(aa)*rnd(160,380)-90,life:rnd(.45,.85),color:shot0.color,r:rnd(4,9),grav:120})}

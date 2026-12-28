@@ -6,7 +6,7 @@ function defaultSave(fresh){return{
  // 新号开局：只有 1 只大橘 Lv.1、无装备无背包、基础资源；其余猫靠抽猫、装备靠关卡掉落
  fish:300,coin:800,ticket:1,gem:0,progress:1,stars:{},selLevel:1,
  cats:Object.fromEntries(CATS.map(c=>[c.id,{owned:c.id==='daju',lv:1,exp:0,star:1,shard:0,dupe:0}])),frag:0,
- lineup:['daju'],selCat:'daju',pity:0,sinceSSR:0,sound:true,
+ lineup:['daju'],selCat:'daju',pity:0,sinceSSR:0,sound:true,audio:{music:true,sfx:true,musicVol:.7,sfxVol:.9},
  equip:{},catEquip:{},bag:[],items:{gift_small:1},uid:1,claimed:{},sign:{start:null,signed:[]},wins:0,ver:9,
  stats:{kills:0,battles:0,gacha:0,upgrades:0,equips:0,signs:0,starups:0,decomposed:0,endlessRuns:0,endlessBestWave:0},daily:null,tasksClaimed:{},expBooks:3,dropPity:{blue:0,purple:0,bossRed:0},
  endless:{bestScore:0,bestWave:0,milestones:[],titles:[],daily:{date:'',scored:0,fish:0,coin:0,expBooks:0,expRuns:0},weeklyRed:{week:'',used:0}},
@@ -185,26 +185,7 @@ function catPower(id){const c=catById(id),st=S.cats[id];
  return Math.round((c.atk*(1+(st.lv-1)*.055)*.5+c.hp*.02)*(1+(st.star-1)*.12))+equipStatsFor(id).power}
 function teamPower(){return Math.round(S.lineup.reduce((a,id)=>a+catPower(id),0))}
 function activeBonds(){return BONDS.filter(b=>b.ids.every(id=>S.lineup.includes(id)))}
-// 音效：WebAudio 合成，无外部素材
-let AC=null;
-function audio(){if(!S.sound)return null;if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}
-function tone(f,d=.12,type='sine',v=.12,slide=0){const ac=audio();if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();
- o.type=type;o.frequency.value=f;if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(40,f+slide),ac.currentTime+d);
- g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);
- o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}
-const SFX={click:()=>tone(660,.07,'triangle',.08),shoot:()=>tone(rnd(880,1100),.06,'square',.025,-500),
- hit:()=>tone(rnd(200,300),.05,'triangle',.04,-100),crit:()=>tone(1320,.12,'triangle',.1,600),
- die:()=>tone(520,.14,'sine',.07,-320),hurt:()=>tone(140,.2,'sawtooth',.12,-60),
- level:()=>[523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.16,'triangle',.11),i*80)),
- win:()=>[523,659,784,1046,1318].forEach((f,i)=>setTimeout(()=>tone(f,.24,'triangle',.12),i*110)),
- lose:()=>[392,330,262].forEach((f,i)=>setTimeout(()=>tone(f,.3,'sine',.11),i*160)),
- gacha:()=>[784,988,1175,1568].forEach((f,i)=>setTimeout(()=>tone(f,.18,'sine',.1),i*90)),
- ult:()=>tone(300,.4,'sawtooth',.1,900)};
-let bgmTimer=null;
-function bgm(){if(bgmTimer||!S.sound)return;const notes=[523,587,659,784,659,587,523,440];let i=0;
- bgmTimer=setInterval(()=>{if(S.sound)tone(notes[i++%notes.length],.32,'triangle',.028)},420)}
-document.addEventListener('pointerdown',()=>{audio();bgm()},{once:true});
-
+// 音效/BGM 见 core/audio.js（AudioSys/SFX）
 // 任务统计：累计 + 每日（跨天重置）
 function trackStat(key,n=1){if(!S.stats)S.stats={kills:0,battles:0,gacha:0,upgrades:0,equips:0,signs:0};
  S.stats[key]=(S.stats[key]||0)+n;
@@ -248,6 +229,8 @@ function migrateSave(sv){if(!sv||!sv.cats)return sv;
  (sv.bag||[]).forEach(it=>{if(!it.cls)it.cls='any';if(it.hp==null)it.hp=0;if(it.heal==null)it.heal=0;
   if(!it.tier)it.tier=Math.max(1,Math.ceil((it.lv||1)/10));if(!it.affixes)it.affixes=[]}); // 旧装备按装等补阶数，属性不重算不贬值
  if(!sv.items)sv.items={gift_small:1};
+ if(!sv.audio||typeof sv.audio!=='object')sv.audio={music:sv.sound!==false,sfx:sv.sound!==false,musicVol:.7,sfxVol:.9};
+ sv.audio.musicVol=Math.max(0,Math.min(1,sv.audio.musicVol??.7));sv.audio.sfxVol=Math.max(0,Math.min(1,sv.audio.sfxVol??.9));
  // 关卡最佳星级：已推进过（progress 之后）的关卡必已通关，旧存档缺记录时至少回填 1 星；星级钳制 0-3
  if(!sv.stars||typeof sv.stars!=='object')sv.stars={};
  for(let n=1;n<=MAX_LEVEL;n++){const v=Math.max(0,Math.min(3,sv.stars[n]|0));

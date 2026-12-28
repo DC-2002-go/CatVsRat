@@ -83,7 +83,7 @@ let ch=CHAPTERS[0]; // 当前章节主题（各屏背景色相共用，showHome 
 function switchChapter(c){const maxCh=chapterOf(Math.min(S.progress,MAX_LEVEL));
  if(c<1||c>maxCh){toast(c>maxCh?'先通关前面章节解锁':'已经是第一章了');return}
  viewChapter=c;SFX.click();showHome()}
-function showHome(){const lv=LEVELS.find(l=>l.n===S.selLevel),power=teamPower(),ok=power>=lv.rec;
+function showHome(){AudioSys.setScene('home');const lv=LEVELS.find(l=>l.n===S.selLevel),power=teamPower(),ok=power>=lv.rec;
  if(!viewChapter||viewChapter>chapterOf(Math.min(S.progress,MAX_LEVEL)))viewChapter=chapterOf(S.selLevel);
  ch=CHAPTERS[viewChapter-1];const maxCh=chapterOf(Math.min(S.progress,MAX_LEVEL));
  const chStars=LEVELS.filter(l=>l.chapter===viewChapter).reduce((a,l)=>a+(S.stars[l.n]||0),0);
@@ -115,7 +115,7 @@ function showHome(){const lv=LEVELS.find(l=>l.n===S.selLevel),power=teamPower(),
   <div class="sideBtn" style="top:422px;height:108px" onclick="showGacha()">${img(U+'ui-side-cat.png')}<label>抽猫</label></div>
   <div class="sideBtn" style="top:530px;height:108px" onclick="showBag()">${img(U+'ui-side-backpack.png')}<label>背包</label></div>
   <div class="sideBtn" style="top:638px;height:108px" onclick="showEndless()">${img(A+'items/item-chest-red.png')}${endlessUnlocked()&&endlessScoredLeft()>0?'<span class="dot">!</span>':''}<label>${endlessUnlocked()?'无尽':'无尽🔒'}</label></div>
-  <div class="iconRound" style="position:absolute;top:78px;right:16px;z-index:26" onclick="toast('设置：音效开关在主界面左下')">${img(U+'ui-btn-icon.png')}<b>⚙</b></div>
+  <div class="iconRound" style="position:absolute;top:78px;right:16px;z-index:26" onclick="showSettings()">${img(U+'ui-btn-icon.png')}<b>⚙</b></div>
   ${img(A+'decor/decor-signboard.png','','position:absolute;right:6px;top:352px;width:96px;z-index:1;opacity:.92')}${nodes}
   <div class="woodPanel" style="bottom:14px;padding:40px 24px 16px">
    <div style="position:absolute;top:-26px;left:50%;transform:translateX(-50%);background:linear-gradient(#c97b2e,#9a5518);border:3px solid #6b3d10;border-radius:18px;color:#ffe9bd;font-weight:900;font-size:28px;padding:5px 34px;white-space:nowrap">🔥 战力 ${power} <span style="font-size:24px;color:${ok?'#a8ffb0':'#ffb0a0'}">/ 推荐 ${lv.rec} ${ok?'✓已达标':'差 '+(lv.rec-power)}</span></div>
@@ -124,6 +124,33 @@ function showHome(){const lv=LEVELS.find(l=>l.n===S.selLevel),power=teamPower(),
    <div style="text-align:center;color:#ffe0ae;font-weight:800;font-size:25px;margin-top:8px">第 ${lvLabel(lv.n)} 关 · ${lv.name}${lv.gate?' · '+(lv.gate==='BOSS'?'BOSS':'精英')+'关·'+(lv.elite||'')+'镇守，战力不足先回刷装备':''}${S.stars[lv.n]?' · 最佳 '+'★'.repeat(S.stars[lv.n])+'☆'.repeat(3-S.stars[lv.n]):' · 未通关'}　<span style="text-decoration:underline;cursor:pointer" onclick="showLevelIntro(${lv.n})">关卡简介</span>　<span style="text-decoration:underline;cursor:pointer" onclick="showLineup()">阵容搭配</span></div>
   </div>`);
 }
+
+/* 设置页：音乐/音效开关与音量（存档保存，立即生效） */
+function showSettings(){SFX.click();const a=AudioSys.settings();
+ let box=document.querySelector('#settingsBox');
+ if(!box){box=el('div','');box.id='settingsBox';stage.appendChild(box)}
+ const row=(label,key,volKey)=>`<div style="display:flex;align-items:center;gap:18px;margin-top:22px">
+  <span style="width:170px;text-align:left;font-weight:900;font-size:28px;color:#6b3d10">${label}</span>
+  <span onclick="toggleAudio('${key}')" style="cursor:pointer;width:130px;padding:8px 0;border-radius:20px;border:3px solid #a86a24;font-weight:900;font-size:26px;color:${a[key]?'#fff':'#8a6a3a'};background:${a[key]?'linear-gradient(#8fd45a,#58b62e)':'#e8d5ae'}">${a[key]?'开启':'关闭'}</span>
+  <input type="range" min="0" max="100" value="${Math.round(a[volKey]*100)}" ${a[key]?'':'disabled'}
+   oninput="setAudioVol('${volKey}',this.value)" style="flex:1;height:36px;accent-color:#f5a623">
+  <span id="vol_${volKey}" style="width:76px;font-weight:900;font-size:25px;color:#6b3d10">${Math.round(a[volKey]*100)}%</span></div>`;
+ box.innerHTML=`<div class="modal" style="z-index:90"><div class="creamPanel" style="padding:34px 42px;width:660px;text-align:center">
+  <div class="title" style="font-size:48px;color:#8a4b12;text-shadow:none">设置</div>
+  ${row('背景音乐','music','musicVol')}
+  ${row('游戏音效','sfx','sfxVol')}
+  <div style="font-weight:800;font-size:22px;color:#a86a24;margin-top:20px;line-height:1.5">
+   主页田园曲 · 战斗推进曲 · 无尽紧张曲，自动切换<br>每只小猫攻击音效不同，拖动滑杆立即生效</div>
+  <div style="display:flex;gap:16px;justify-content:center;margin-top:24px">
+   ${btn('试听音效','btn-secondary',"SFX.shoot('daju');setTimeout(()=>SFX.gacha(),260)",'style="width:220px;font-size:28px"')}
+   ${btn('关闭','btn-primary',"document.querySelector('#settingsBox').innerHTML=''",'style="width:220px;font-size:28px"')}
+  </div></div></div>`}
+function toggleAudio(key){const a=AudioSys.settings();AudioSys.setAudio({[key]:!a[key]});showSettings()}
+function setAudioVol(key,v){AudioSys.setAudio({[key]:v/100});
+ const el=document.querySelector('#vol_'+key);if(el)el.textContent=v+'%'}
+/* 全局按钮点击音（SFX.click 内 70ms 节流防与显式调用叠加） */
+document.addEventListener('pointerdown',e=>{
+ if(e.target.closest&&e.target.closest('button,.btn,.sideBtn,.backBtn,.iconRound,.taskTab,.loginTab'))SFX.click()});
 function selLevel(n){if(n<=S.progress){S.selLevel=n;viewChapter=chapterOf(n);save()}SFX.click();showHome();showLevelIntro(n)}
 /* 关卡简介：点关卡节点弹出——推荐战力/出没怪物/装备掉落表与概率/首通与三星奖励 */
 const Q_COLOR={grey:'#8a8a8a',green:'#3d9b1f',blue:'#2f80ed',purple:'#9b51e0',gold:'#e8a00c',red:'#e83a2a'};
@@ -242,7 +269,7 @@ function claimTask(id){const t=taskDefs(),x=[...t.daily,...t.main,...t.achieve].
  if(!x||x.cur<x.goal){toast('任务还没完成');return}
  if(taskTab==='daily'){if(dailyState().claimed.includes(id)){toast('已经领过了');return}dailyState().claimed.push(id)}
  else{if(!S.tasksClaimed)S.tasksClaimed={};if(S.tasksClaimed[id]){toast('已经领过了');return}S.tasksClaimed[id]=1}
- const msg=grantReward(x.reward);save();SFX.gacha();showTasks();toast('领取成功：'+msg)}
+ const msg=grantReward(x.reward);save();SFX.reward();showTasks();toast('领取成功：'+msg)}
 /* ---------- 7日签到 ---------- */
 const SIGN_REWARDS=[
  {fish:200,expBooks:2},{ticket:2},{coin:800,expBooks:3},{fish:400,ticket:2},{gem:5},{ticket:5},{ticket:10,gem:10,fish:1000}];
@@ -270,7 +297,7 @@ function doSignDay(day,makeup){
  const streak=signInfo().streak;
  if(day===3){S.ticket+=2;msg+=' · 连签3天额外抽猫券+2'}
  if(day===7){S.gem+=20;msg+=' · 连签7天额外钻石+20'}
- save();SFX.gacha();showSign(day);toast((makeup?'补签成功：':'签到成功：')+msg)}
+ save();SFX.sign();showSign(day);toast((makeup?'补签成功：':'签到成功：')+msg)}
 function showSign(justSigned){
  const info=signInfo();
  const cells=SIGN_REWARDS.map((r,i)=>{const d=i+1,done=info.signed.includes(d),
@@ -334,7 +361,7 @@ const BattleUI={
  banner(txt){const box=$('#bannerBox');if(!box)return;
   box.innerHTML=`<div class="banner">${img(U+'ui-ribbon-banner.png')}<span>${txt}</span></div>`;
   setTimeout(()=>{if(box)box.innerHTML=''},1500)},
- showChoice(b){b.paused=true;const pool=[...SKILLS];
+ showChoice(b){b.paused=true;SFX.choice();const pool=[...SKILLS];
   const rng=b.endless?b.endless.rng:Math.random;
   const pickFrom=arr=>arr[Math.floor(rng()*arr.length)];
   const topTag=Object.entries(b.stacks).sort((x,y)=>y[1]-x[1])[0];
@@ -366,11 +393,11 @@ const BattleUI={
  showResult(r){showResult(r)},
  showEndlessResult(r){showEndlessResult(r)},
 };
-function pickSkill(id){
+function pickSkill(id){SFX.pick();
  if(id==='limit'){B.stacks.limit=(B.stacks.limit||0)+1;
   B.mods.atk*=1+Math.max(.02,.06-(B.endless.limitCount||0)*.005);B.endless.limitCount=(B.endless.limitCount||0)+1}
  else applySkill(SKILLS.find(s=>s.id===id));
- SFX.level();$('#choiceBox').innerHTML='';
+ $('#choiceBox').innerHTML='';
  if(B.endless&&B.endless.pendingChoices>0){B.endless.pendingChoices--;BattleUI.showChoice(B);return}
  B.paused=false;B.last=performance.now()}
 function refreshChoice(){if(B.refresh<=0){toast('免费刷新用完了，可用 3 钻石刷新');return}B.refresh--;SFX.click();BattleUI.showChoice(B)}
@@ -874,7 +901,7 @@ const endlessMaxTier=()=>{const clearedChapter=chapterOf(Math.min(Math.max(1,S.p
  let t=1;ENDLESS_TIERS.forEach(x=>{if(clearedChapter>=x.unlockChapter)t=x.tier});return t};
 let endlessTierSel=null,boardTab='division';
 function backBtnHtml(){return `<div class="backBtn" onclick="showHome()">${img(U+'ui-btn-icon.png')}<b><svg viewBox="0 0 24 24" width="44" height="44"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#7a3a00" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></b></div>`}
-function showEndless(){
+function showEndless(){AudioSys.setScene('endless');
  if(!endlessTierSel||endlessTierSel>endlessMaxTier())endlessTierSel=endlessMaxTier();
  const week=endlessWeek(),en=S.endless||{bestScore:0,bestWave:0,milestones:[]};
  const power=teamPower(),div=endlessDivision(power),left=endlessScoredLeft();
