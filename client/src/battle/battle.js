@@ -24,10 +24,10 @@ function startBattle(level,ui,opts){
   mods:{atk:1,spd:1,crit:0,critDmg:1.8,multi:0,pierce:0,splash:48,burn:0,ice:0,chain:0,poison:0,ultRate:1,expMul:1,eliteMul:1,freezeT:0},
   lineup:S.lineup.slice(),cats:S.lineup.map((id,i)=>{const c=catById(id),st=S.cats[id];
    const xs=S.lineup.length===1?[375]:S.lineup.length===2?[260,490]:[150,375,600];
-   return{id,c,x:xs[i],y:VIEW_H-222,cd:rnd(0,.4),ult:rnd(15,35),atkAnim:0,ultAnim:0,phase:rnd(0,6.28),
+   return{id,c,x:xs[i],y:VIEW_H-222,cd:rnd(0,.4),ult:rnd(38,58),atkAnim:0,ultAnim:0,phase:rnd(0,6.28),
     atk:(c.atk*(1+(st.lv-1)*.055)+equipStatsFor(id).atk*.9)*(.36+Math.min(ratio,1.7)*.24),
     spd:c.spd,crit:c.crit+equipStatsFor(id).crit,healBonus:equipStatsFor(id).heal}}),
-  bannerShown:{},shake:0,last:performance.now(),raf:0,freezeCd:20};
+  bannerShown:{},shake:0,focus:null,focusT:0,pawCd:0,pawFx:null,last:performance.now(),raf:0,freezeCd:20};
  B.defMax+=Math.round(S.lineup.reduce((a,id)=>a+equipStatsFor(id).hp,0)*1.6);B.def=B.defMax;
  if(opts.endless){const e=opts.endless;
   B.endless={tier:e.tier,scored:!!e.scored,runId:e.runId||null,seed:e.seed||1,
@@ -42,7 +42,7 @@ function startBattle(level,ui,opts){
  if(activeBonds().length)B.mods.atk*=1.08;
  ui.buildBattle(B);
  if(B.endless){B.ui.banner('第 '+B.endless.wave+' 波 · '+B.endless.affix.name)}
- else{const initN=level.n<=2?6:12;for(let i=0;i<initN;i++){spawnRat();B.rats[i].y=96+i*36;B.rats[i].x=130+(i*97)%490}}
+ else{const initN=level.n<=2?14:18;for(let i=0;i<initN;i++){spawnRat();B.rats[i].y=76+(i%5)*54+Math.floor(i/5)*18;B.rats[i].x=105+(i*83)%540}}
  B.raf=requestAnimationFrame(loop);
 }
 function spawnRat(){
@@ -134,9 +134,13 @@ function tick(dt){
  B.spawnAcc=(B.spawnAcc||0)+dt;
  const tide=(B.t/B.dur>.42&&B.t/B.dur<.58)||(B.t/B.dur>.72&&B.t/B.dur<.86);
  if(tide&&!B.bannerShown[Math.floor(B.t/B.dur*10)]){B.bannerShown[Math.floor(B.t/B.dur*10)]=1;B.ui.banner('鼠潮来袭！！！');SFX.warn()}
- while(B.spawnAcc>interval*(tide?.5:.95)&&B.spawned<B.total){B.spawnAcc-=interval*(tide?.5:.95);spawnRat()}
+ // P0：前30秒加密出怪（前18%怪量以0.5倍间隔涌入），中后段略放缓，总怪量不变、屏幕先热闹起来
+ const prog=B.spawned/B.total,pace=prog<.18?.5:prog<.35?.72:tide?.55:1.08;
+ while(B.spawnAcc>interval*pace&&B.spawned<B.total){B.spawnAcc-=interval*pace;spawnRat()}
  }
  if(B.ultFlash>0)B.ultFlash-=dt;
+ if(B.focusT>0){B.focusT-=dt;if(B.focusT<=0||!B.focus||B.focus.hp<=0)B.focus=null}
+ if(B.pawCd>0)B.pawCd-=dt;if(B.pawFx){B.pawFx.life-=dt;if(B.pawFx.life<=0)B.pawFx=null}
  if(B.mods.freezeT>0){B.freezeCd-=dt;if(B.freezeCd<=0){B.freezeCd=22;
   B.rats.forEach(r=>{r.frozen=Math.max(r.frozen,1.5);iceBurst(r)});B.ui.banner('极寒领域！');
   B.rings.push({x:375,y:520,r:60,life:.7,color:'140,220,255',grow:900})}}
@@ -149,7 +153,9 @@ function tick(dt){
    const shot=CAT_SHOT[cat.id]||CATS[0].shot;
    cat.cd=1/(cat.spd*B.mods.spd);
    cat.atkAnim=1; // 触发后坐/前扑动作
-   const targets=[...B.rats].sort((a,b)=>(b.y-Math.min(b.hp,3200)*.12)-(a.y-Math.min(a.hp,3200)*.12)).slice(0,1+B.mods.multi); // 优先打靠前且能打死的，避免被铁桶鼠堵枪
+   const sorted=[...B.rats].sort((a,b)=>(b.y-Math.min(b.hp,3200)*.12)-(a.y-Math.min(a.hp,3200)*.12));
+   if(B.focus&&B.focus.hp>0){const fi=sorted.indexOf(B.focus);if(fi>0){sorted.splice(fi,1);sorted.unshift(B.focus)}} // 点击集火：全队优先打标记鼠
+   const targets=sorted.slice(0,1+B.mods.multi);
    const shots=shot.shots||1;
    targets.forEach((t,ti)=>{for(let k=0;k<shots;k++)
     B.bullets.push({x:cat.x+(k-(shots-1)/2)*34,y:cat.y-105,tgt:t,spd:shot.spd,cat,shot,
@@ -294,6 +300,17 @@ function queueEndlessChoice(){if(!B||B.over)return;B.endless.pendingChoices++;
  if(!B.paused){B.endless.pendingChoices--;B.ui.showChoice(B)}}
 function addText(x,y,txt,color,size){B.texts.push({x,y,txt,color,size,life:.85})}
 function burst(x,y,color,n){for(let i=0;i<n;i++)B.parts.push({x,y,vx:rnd(-190,190),vy:rnd(-260,40),life:rnd(.3,.65),color,r:rnd(3,7)})}
+function tapBattle(x,y){ // P0给手指事干：点鼠=全队集火标记；同时猫爪拍击小范围伤害（5秒冷却）
+ if(!B||B.paused||B.over)return;
+ let best=null,bd=1e9;
+ for(const r of B.rats){const d=Math.hypot(r.x-x,(r.y-r.d.scale*.45)-y);if(d<bd){bd=d;best=r}}
+ if(best&&bd<150){B.focus=best;B.focusT=6;addText(best.x,best.y-best.d.scale-52,'集火！','#ffd23e',36);SFX.click()}
+ if(B.pawCd<=0){B.pawCd=5;B.pawFx={x,y,life:.45};
+  const base=B.cats.reduce((a,c)=>a+c.atk,0)/Math.max(1,B.cats.length);
+  let hit=0;for(const r of[...B.rats])if(Math.hypot(r.x-x,(r.y-r.d.scale*.45)-y)<125){damage(r,base*1.35*B.mods.atk,'#ffd23e',false,true);hit++}
+  burst(x,y,'#ffd23e',hit?16:8);B.rings.push({x,y,r:16,life:.4,color:'255,210,62',grow:300});SFX.crit();
+  if(hit)addText(x,y-70,'猫爪拍击 ×'+hit,'#ffd23e',34)}
+ else if(!best||bd>=150)toast('猫爪拍击冷却 '+Math.ceil(B.pawCd)+' 秒，点老鼠可集火')}
 function castUlt(i){const cat=B.cats[i];if(!cat||cat.ult<100||B.paused||B.over)return;cat.ult=0;cat.ultAnim=1;SFX.ult(cat.id);
  B.ui.banner(cat.c.ult+'！');B.rings.push({x:cat.x,y:cat.y-40,r:30,life:.6,color:'255,220,100'});B.ultFlash=.35;
  const shot0=CAT_SHOT[cat.id]||CATS[0].shot;
@@ -452,6 +469,13 @@ function draw(){
    ctx.strokeStyle=col;ctx.lineWidth=w;ctx.shadowColor='#5ac8ff';ctx.shadowBlur=12;
    ctx.beginPath();z.pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke()}
   ctx.shadowBlur=0}
+ if(B.focus&&B.focus.hp>0){const r=B.focus,pr=r.d.scale*.62+Math.sin(B.t*8)*5;
+  ctx.strokeStyle='rgba(255,210,62,.95)';ctx.lineWidth=6;ctx.shadowColor='#ffd23e';ctx.shadowBlur=14;
+  ctx.beginPath();ctx.arc(r.x,r.y-r.d.scale*.45,pr,0,7);ctx.stroke();ctx.shadowBlur=0;
+  ctx.fillStyle='#ffd23e';ctx.beginPath();ctx.moveTo(r.x,r.y-r.d.scale-58);ctx.lineTo(r.x-16,r.y-r.d.scale-86);ctx.lineTo(r.x+16,r.y-r.d.scale-86);ctx.closePath();ctx.fill()}
+ if(B.pawFx){const f=B.pawFx,a=clamp(f.life*2.4,0,1);ctx.globalAlpha=a;ctx.fillStyle='#ffd23e';
+  ctx.beginPath();ctx.ellipse(f.x,f.y+18,44,34,0,0,7);ctx.fill();
+  [[-52,-16],[-18,-38],[18,-38],[52,-16]].forEach(o=>{ctx.beginPath();ctx.ellipse(f.x+o[0],f.y+o[1],17,23,0,0,7);ctx.fill()});ctx.globalAlpha=1}
  // 弹道（按猫差异化形态）
  for(const b of B.bullets){if(b.delay>0)continue;
   const shot=b.shot,tx=b.tgt?b.tgt.x:b.x,ty=b.tgt?b.tgt.y-10:b.y,dx=tx-b.x,dy=ty-b.y,d=Math.hypot(dx,dy)||1;

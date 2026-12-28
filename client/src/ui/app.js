@@ -23,8 +23,8 @@ const img=(src,cls,style)=>`<img ${cls?`class="${cls}"`:''} src="${src}" ${style
 function resBar(){return `<div class="avatarTop" onclick="showAccount()">${img(A+'avatars/avatar-daju.png')}<span>${S.progress>MAX_LEVEL?'全通关':lvLabel(S.progress)+'关'}</span></div>
  <div class="accountPill" onclick="showAccount()">${CUR.uid==='guest'?'游客 · 登录':CUR.name}</div>
  <div class="resbar">
-  <div class="respill" onclick="toast('小鱼干：通关/任务/签到获得')">${img(A+'icons/icon-res-fish.png')}${S.fish}<span class="plus">+</span></div>
-  <div class="respill" onclick="toast('金币：通关/任务获得')">${img(A+'icons/icon-res-coin.png')}${S.coin}<span class="plus">+</span></div>
+  <div class="respill" onclick="toast('小鱼干：通用货币，通关/任务/签到获得，后续商店兑换用')">${img(A+'icons/icon-res-fish.png')}${S.fish}<span class="plus">+</span></div>
+  <div class="respill" onclick="toast('金币：通关/任务获得，后续强化/商店用')">${img(A+'icons/icon-res-coin.png')}${S.coin}<span class="plus">+</span></div>
   <div class="respill" onclick="showGacha()">${img(A+'icons/icon-res-ticket.png')}${S.ticket}<span class="plus">+</span></div>
   <div class="respill gemPill" onclick="showGemShop()">${img(A+'icons/icon-res-gem.png')}${S.gem}<span class="plus">+</span></div>
  </div>`}
@@ -83,6 +83,32 @@ let ch=CHAPTERS[0]; // 当前章节主题（各屏背景色相共用，showHome 
 function switchChapter(c){const maxCh=chapterOf(Math.min(S.progress,MAX_LEVEL));
  if(c<1||c>maxCh){toast(c>maxCh?'先通关前面章节解锁':'已经是第一章了');return}
  viewChapter=c;SFX.click();showHome()}
+/* P0新手渐进解锁：首日只开战斗+抽猫+阵容，签到/背包通关1-1解锁、任务通关1-2解锁、无尽通关1-10解锁 */
+const SYS_UNLOCK={sign:{at:2,label:'签到',cond:'通关 1-1'},bag:{at:2,label:'背包',cond:'通关 1-1'},tasks:{at:3,label:'任务',cond:'通关 1-2'}};
+const sysUnlocked=k=>!SYS_UNLOCK[k]||S.progress>=SYS_UNLOCK[k].at;
+function lockedToast(k){toast(SYS_UNLOCK[k].label+'将在'+SYS_UNLOCK[k].cond+'后解锁，先打关卡吧🐾')}
+function sideBtnHtml(top,icon,label,onclick,dot,lockKey){
+ const locked=lockKey&&!sysUnlocked(lockKey);
+ return `<div class="sideBtn" style="top:${top}px;height:108px;${locked?'filter:grayscale(.85);opacity:.62':''}" onclick="${locked?`lockedToast('${lockKey}')`:onclick}">${img(icon)}${!locked&&dot?`<span class="dot">${dot}</span>`:''}<label ${locked?'style="font-size:19px"':''}>${locked?label+'🔒':label}</label></div>`}
+/* P0卡关解法：明确回刷哪关、预计几次、一键穿戴/升级/抽猫直达 */
+function farmLevelFor(lv){const prev=Math.max(1,Math.min(S.progress-1,lv.n-1));
+ const valley=LEVELS.filter(l=>l.valley&&l.n<=prev).pop();
+ return valley&&lv.n-valley.n<=5?valley.n:prev}
+function stuckGuideHtml(lv,compact){
+ const power=teamPower(),gap=lv.rec-power;if(gap<=0)return'';
+ const farm=farmLevelFor(lv),runs=Math.max(1,Math.min(8,Math.ceil(gap/Math.max(35,lv.rec*.09))));
+ const btnStyle='cursor:pointer;background:linear-gradient(#ffd76a,#f5a623);border:3px solid #a86a24;border-radius:14px;padding:3px 16px;font-weight:900;color:#7a3a00;white-space:nowrap';
+ return `<div style="position:relative;z-index:6;background:rgba(255,243,214,.96);border:3px solid #c97b2e;border-radius:16px;padding:${compact?'6px 12px':'10px 16px'};margin:${compact?'0 6px 10px':'12px 0 0'};font-weight:800;color:#7a4a12;font-size:${compact?22:24}px;line-height:1.45;text-align:center">
+  战力差 ${gap}，别硬打：回刷 <b>${lvLabel(farm)} 关</b> 掉装备，预计约 ${runs} 次补齐
+  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px">
+   <span style="${btnStyle}" onclick="goFarm(${farm})">去回刷 ${lvLabel(farm)}</span>
+   <span style="${btnStyle}" onclick="autoWearAll()">一键穿戴</span>
+   <span style="${btnStyle}" onclick="showDetail(S.lineup[0])">去升级</span>
+   ${S.lineup.length<3?`<span style="${btnStyle}" onclick="showGacha()">去抽猫上阵</span>`:''}
+  </div></div>`}
+function goFarm(n){S.selLevel=n;viewChapter=chapterOf(n);save();SFX.click();showHome();showLevelIntro(n)}
+function autoWearAll(){const before=teamPower();S.lineup.forEach(id=>autoEquipCat(id));save();SFX.level();
+ toast('已一键穿戴最适配装备：战力 '+before+' → '+teamPower());showHome()}
 function showHome(){AudioSys.setScene('home');const lv=LEVELS.find(l=>l.n===S.selLevel),power=teamPower(),ok=power>=lv.rec;
  if(!viewChapter||viewChapter>chapterOf(Math.min(S.progress,MAX_LEVEL)))viewChapter=chapterOf(S.selLevel);
  ch=CHAPTERS[viewChapter-1];const maxCh=chapterOf(Math.min(S.progress,MAX_LEVEL));
@@ -110,15 +136,16 @@ function showHome(){AudioSys.setScene('home');const lv=LEVELS.find(l=>l.n===S.se
     <span style="background:rgba(107,61,16,.88);border:3px solid #ffd76a;border-radius:16px;padding:4px 28px;font-weight:900;color:#ffe9bd;font-size:26px;white-space:nowrap">第${viewChapter}章 · ${ch.name} <span style="color:#ffd76a;font-size:23px">★${chStars}/30</span></span>
     <span onclick="switchChapter(${viewChapter+1})" style="cursor:pointer;background:${viewChapter<maxCh?'linear-gradient(#ffd76a,#f5a623)':'rgba(200,180,150,.7)'};border:3px solid #a86a24;border-radius:16px;width:52px;height:44px;line-height:40px;font-size:30px;font-weight:900;color:#7a3a00">›</span>
    </div></div>
-  <div class="sideBtn" style="top:206px;height:108px" onclick="showSign()">${img(U+'ui-side-paw.png')}${canSignToday()?'<span class="dot">1</span>':''}<label>签到</label></div>
-  <div class="sideBtn" style="top:314px;height:108px" onclick="showTasks()">${img(U+'ui-side-star.png')}${taskClaimable()?`<span class="dot">${taskClaimable()}</span>`:''}<label>任务</label></div>
-  <div class="sideBtn" style="top:422px;height:108px" onclick="showGacha()">${img(U+'ui-side-cat.png')}<label>抽猫</label></div>
-  <div class="sideBtn" style="top:530px;height:108px" onclick="showBag()">${img(U+'ui-side-backpack.png')}<label>背包</label></div>
+  ${sideBtnHtml(206,U+'ui-side-paw.png','签到','showSign()',canSignToday()?'1':'','sign')}
+  ${sideBtnHtml(314,U+'ui-side-star.png','任务','showTasks()',taskClaimable()||'','tasks')}
+  ${sideBtnHtml(422,U+'ui-side-cat.png','抽猫','showGacha()','')}
+  ${sideBtnHtml(530,U+'ui-side-backpack.png','背包','showBag()','','bag')}
   <div class="sideBtn" style="top:638px;height:108px" onclick="showEndless()">${img(A+'items/item-chest-red.png')}${endlessUnlocked()&&endlessScoredLeft()>0?'<span class="dot">!</span>':''}<label>${endlessUnlocked()?'无尽':'无尽🔒'}</label></div>
   <div class="iconRound" style="position:absolute;top:78px;right:16px;z-index:26" onclick="showSettings()">${img(U+'ui-btn-icon.png')}<b>⚙</b></div>
   ${img(A+'decor/decor-signboard.png','','position:absolute;right:6px;top:352px;width:96px;z-index:1;opacity:.92')}${nodes}
   <div class="woodPanel" style="bottom:14px;padding:40px 24px 16px">
    <div style="position:absolute;top:-26px;left:50%;transform:translateX(-50%);background:linear-gradient(#c97b2e,#9a5518);border:3px solid #6b3d10;border-radius:18px;color:#ffe9bd;font-weight:900;font-size:28px;padding:5px 34px;white-space:nowrap">🔥 战力 ${power} <span style="font-size:24px;color:${ok?'#a8ffb0':'#ffb0a0'}">/ 推荐 ${lv.rec} ${ok?'✓已达标':'差 '+(lv.rec-power)}</span></div>
+   ${stuckGuideHtml(lv,true)}
    <div style="display:flex;gap:16px;justify-content:center">${S.lineup.map(id=>catCard(id,210,228,{onclick:`showDetail('${id}')`})).join('')}${Array.from({length:3-S.lineup.length},()=>`<div class="catcard locked" style="width:210px;height:228px;cursor:pointer" onclick="showGacha()">${img(U+'ui-quality-grey.png','frame')}<div style="position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#8a6a3a;font-weight:900"><span style="font-size:48px">＋</span><span style="font-size:25px">招募新猫</span><span style="font-size:21px">抽猫解锁上阵位</span></div></div>`).join('')}</div>
    <div style="display:flex;justify-content:center;margin-top:14px">${btn('🐾 开始战斗 »','btn-primary','enterBattle()')}</div>
    <div style="text-align:center;color:#ffe0ae;font-weight:800;font-size:25px;margin-top:8px">第 ${lvLabel(lv.n)} 关 · ${lv.name}${lv.gate?' · '+(lv.gate==='BOSS'?'BOSS':'精英')+'关·'+(lv.elite||'')+'镇守，战力不足先回刷装备':''}${S.stars[lv.n]?' · 最佳 '+'★'.repeat(S.stars[lv.n])+'☆'.repeat(3-S.stars[lv.n]):' · 未通关'}　<span style="text-decoration:underline;cursor:pointer" onclick="showLevelIntro(${lv.n})">关卡简介</span>　<span style="text-decoration:underline;cursor:pointer" onclick="showLineup()">阵容搭配</span></div>
@@ -172,7 +199,8 @@ function showLevelIntro(n){const lv=LEVELS.find(l=>l.n===n),t=dropTableOf(n),pow
   <div style="text-align:center">
    <div class="title" style="font-size:46px;color:#8a4b12;text-shadow:none">第 ${lvLabel(n)} 关 · ${lv.name}</div>
    <div style="font-weight:900;font-size:24px;color:${lv.gate?'#e83a2a':'#a86a24'}">${lv.gate==='BOSS'?'BOSS关 · '+lv.elite+'镇守':lv.gate?'精英关 · '+lv.elite+'镇守':lv.valley?'丰收谷底 · 刷装备好去处':'普通关'}${S.stars[n]?' · 最佳 '+'★'.repeat(S.stars[n])+'☆'.repeat(3-S.stars[n]):' · 未通关'}</div>
-   <div style="font-weight:900;font-size:26px;color:#6b3d10;margin-top:6px">推荐战力 ${lv.rec} · 当前战力 ${power} <span style="color:${ok?'#2e8b1f':'#d43a2a'}">${ok?'✓已达标':'差 '+(lv.rec-power)+'，先回刷装备'}</span></div>
+   <div style="font-weight:900;font-size:26px;color:#6b3d10;margin-top:6px">推荐战力 ${lv.rec} · 当前战力 ${power} <span style="color:${ok?'#2e8b1f':'#d43a2a'}">${ok?'✓已达标':'差 '+(lv.rec-power)}</span></div>
+   ${locked?'':stuckGuideHtml(lv)}
   </div>
   <div style="font-weight:900;font-size:26px;color:#6b3d10;margin-top:16px">出没怪物</div>
   <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">
@@ -345,7 +373,11 @@ const BattleUI={
    </div>
    ${b.cats.map((c,i)=>`<div class="ultBtn" id="ult${i}" style="left:${c.x}px;top:${VIEW_H-146}px" onclick="castUlt(${i})">
      <div class="ring" style="--rc:${{fire:'#ff8a2a',ice:'#5ac8ff',bolt:'#b45aff',paw:'#ffd23e'}[c.c.elem]||'#ffd23e'}"></div>${img(A+'avatars/avatar-'+c.id+'.png')}<span class="ultPct" id="ultPct${i}">0%</span><b>${c.c.name}·${c.c.role}</b></div>`).join('')}
+   <div id="tapHint" style="position:absolute;left:50%;transform:translateX(-50%);bottom:392px;z-index:19;background:rgba(90,45,5,.78);border:2px solid rgba(255,220,130,.9);border-radius:16px;padding:3px 22px;font-weight:900;color:#ffe9bd;font-size:23px;white-space:nowrap">👆 点老鼠集火 · 猫爪拍击就绪</div>
    <div id="choiceBox"></div><div id="pauseBox"></div>`);
+  const cv=$('#battleCanvas');
+  cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect();
+   tapBattle((e.clientX-r.left)/r.width*750,(e.clientY-r.top)/r.height*VIEW_H)});
  },
  updateHud(b){const wf=$('#waveFill');if(!wf)return;
   if(b.endless){const e=b.endless;
@@ -356,6 +388,7 @@ const BattleUI={
   $('#defFill').style.width=(b.def/b.defMax*100)+'%';
   $('#defTxt').textContent=`粮仓耐久 ${Math.ceil(b.def)}/${b.defMax}`;
   $('#expFill').style.width=(b.exp/b.expNeed*100)+'%';$('#expTxt').textContent='Lv.'+b.lv+' 经验 '+Math.floor(b.exp/b.expNeed*100)+'%';
+  const th=$('#tapHint');if(th)th.textContent=b.focus&&b.focus.hp>0?'🎯 集火中：全队优先打标记鼠':b.pawCd>0?'👆 点老鼠集火 · 猫爪拍击冷却 '+Math.ceil(b.pawCd)+'秒':'👆 点老鼠集火 · 猫爪拍击就绪';
   b.cats.forEach((c,i)=>{const u=$('#ult'+i);if(!u)return;u.style.setProperty('--p',c.ult);
    u.classList.toggle('ready',c.ult>=100);const up=$('#ultPct'+i);if(up)up.textContent=Math.floor(c.ult)+'%';u.querySelector('b').textContent=c.ult>=100?c.c.ult+'!':c.c.name+' '+Math.floor(c.ult)+'%'})},
  banner(txt){const box=$('#bannerBox');if(!box)return;
@@ -435,7 +468,7 @@ function showResult(r){const chests=['item-chest-blue','item-chest-purple','item
      <div style="font-weight:900;color:#fff;font-size:24px;text-shadow:2px 2px 0 #8a4b12">${labels[i]}${i<r.tier?' ✓':''}</div></div>`).join('')}</div>`
    :`<div class="creamPanel" style="margin:14px 70px;padding:20px 30px;font-size:26px;font-weight:800;color:#8a3a10;line-height:1.55">
      击退 ${r.kills}/${r.total} 只 · 战力差推荐 ${Math.max(0,r.level.rec-teamPower())}<br>
-     ${r.level.gate?'这是'+(r.level.gate==='BOSS'?'BOSS':'精英')+'关（'+(r.level.elite||'')+'镇守）：先回刷前面关卡，掉落该等级装备再来挑战':'升级小猫、穿戴装备后再来挑战'}</div>`}
+     ${r.level.gate?'这是'+(r.level.gate==='BOSS'?'BOSS':'精英')+'关（'+(r.level.elite||'')+'镇守）：按下面解法回刷养成再来':'按下面解法养成后再来挑战'}${stuckGuideHtml(r.level)}</div>`}
    ${r.win?`<div style="margin-top:6px;font-weight:900;font-size:27px;color:#fff;text-shadow:2px 2px 0 #8a4b12">本局 <span style="color:#ffd23e;font-size:34px;letter-spacing:4px">${'★'.repeat(r.tier)}</span><span style="color:#d8c49a;font-size:34px;letter-spacing:4px">${'★'.repeat(3-r.tier)}</span> · 最佳 <span style="color:#ffd23e;font-size:34px;letter-spacing:4px">${'★'.repeat(r.bestStar||r.tier)}</span><span style="color:#d8c49a;font-size:34px;letter-spacing:4px">${'★'.repeat(3-(r.bestStar||r.tier))}</span>${r.isNewBest?' <span style="background:#e83a2a;border:2px solid #fff;border-radius:14px;padding:2px 16px;font-size:24px">新纪录！</span>':''}</div>`:''}
    <div class="creamPanel" style="margin:14px 30px 0;padding:16px 22px">
     <div style="font-weight:900;color:#6b3d10;font-size:26px;margin-bottom:10px;white-space:nowrap">🐾 ${r.win?'通关奖励':'失败也有素材'} · 击退${r.kills}只 · ${Math.floor(r.time/60)}分${Math.floor(r.time%60)}秒 · 三选一${r.choices}次</div>
@@ -443,6 +476,9 @@ function showResult(r){const chests=['item-chest-blue','item-chest-purple','item
     <div class="rewardGrid">${rewards.map(([src,txt,q])=>`<div class="rewardCell">${img(U+'ui-quality-'+q+'.png','frame')}${img(src,'it')}<b>${txt}</b></div>`).join('')}</div>
     ${(r.drops&&r.drops.length)?`<div style="font-weight:900;font-size:24px;color:#8a4b12;margin-top:10px">装备掉落：${r.drops.map(d=>`<span style="color:${Q_COLOR[d.q]}">${equipTierLabel(d)}${equipQualityLabel(d)}·${equipName(d)} Lv.${d.lv}</span>`).join('　')}${(r.dropNotes&&r.dropNotes.length)?' <span style="color:#e83a2a">'+r.dropNotes.join(' ')+'</span>':''}</div>`:''}
     ${r.firstClear?`<div style="font-weight:900;font-size:24px;color:#2e8b1f;margin-top:6px">首通奖励：${rewardText(r.firstClear)}</div>`:''}
+    ${r.win&&r.level.n===1&&r.firstClear?`<div style="font-weight:900;font-size:24px;color:#8a4b12;margin-top:6px">🎉 新解锁：签到 · 背包（掉落装备记得穿戴）</div>`:''}
+    ${r.win&&r.level.n===2&&r.firstClear?`<div style="font-weight:900;font-size:24px;color:#8a4b12;margin-top:6px">🎉 新解锁：任务（领奖励补战力）</div>`:''}
+    ${r.win&&r.level.n<MAX_LEVEL?(()=>{const nx=LEVELS.find(l=>l.n===r.level.n+1);return nx&&teamPower()<nx.rec?stuckGuideHtml(nx):`<div style="font-weight:900;font-size:24px;color:#2e8b1f;margin-top:6px">下一关 ${lvLabel(nx.n)} 推荐战力 ${nx.rec}，当前 ${teamPower()} ✓可以继续</div>`})():''}
     ${(r.gift&&r.drops&&r.drops[1])?`<div style="font-weight:900;font-size:24px;color:#8a4b12;margin-top:6px">完美通关礼包：${ITEMS[r.gift].name}</div>`:''}
    </div>
    <div style="display:flex;gap:16px;justify-content:center;align-items:center;margin-top:calc(18px + var(--extra,0px)*.06)">
@@ -479,21 +515,27 @@ function showGacha(){screen(`${img(A+'bg/bg-home-2x.webp','bgimg',`filter:hue-ro
   <div style="margin-top:12px">${btn('回主界面','btn-secondary','showHome()')}</div>
  </div><div id="gachaBox"></div>`)}
 function doGacha(n){const cost=n;if(S.ticket<cost){toast('抽猫券不足，通关关卡可获得');return}
- S.ticket-=cost;trackStat('gacha',n);const got=[];
+ S.ticket-=cost;trackStat('gacha',n);const got=[],powerBefore=teamPower();let joined=[];
  for(let i=0;i<n;i++){let r=Math.random()*100,rarity;
-  if(S.sinceSSR>=29)rarity='SSR';else if(n===10&&i===9&&!got.some(g=>g.rarity!=='R'))rarity='SR';
+  if(S.sinceSSR>=29)rarity='SSR';else if(n===10&&i===9&&!got.some(g=>g.c.rarity!=='R'))rarity='SR';
   else rarity=r<3?'SSR':r<21?'SR':'R';
-  const pool=CATS.filter(c=>c.rarity===rarity),c=pool[ri(0,pool.length-1)];got.push(c);
+  const pool=CATS.filter(c=>c.rarity===rarity),c=pool[ri(0,pool.length-1)];
   S.sinceSSR=rarity==='SSR'?0:S.sinceSSR+1;
-  const st=S.cats[c.id];if(st.owned){st.dupe=(st.dupe||0)+1;c._dup=true}else{st.owned=true;st.lv=1;st.exp=0;st.star=1;st.dupe=0;c._dup=false}}
+  const st=S.cats[c.id];let dup=false,join=false;
+  if(st.owned){st.dupe=(st.dupe||0)+1;dup=true}
+  else{st.owned=true;st.lv=1;st.exp=0;st.star=1;st.dupe=0;
+   if(S.lineup.length<3&&!S.lineup.includes(c.id)){S.lineup.push(c.id);join=true;joined.push(c)}} // P0：新猫自动上阵空位，爽点不断裂
+  got.push({c,dup,join})}
  save();SFX.gacha();
+ const powerAfter=teamPower();
  $('#gachaBox').innerHTML=`<div class="modal"><div style="padding:44px 40px;width:680px;text-align:center;border:28px solid transparent;border-image:url(assets/runtime/ui/ui-panel.png) 90 fill / 28px stretch">
   <div class="title" style="font-size:40px;color:#8a4b12;text-shadow:none">招募结果</div>
+  ${joined.length?`<div style="display:inline-block;background:linear-gradient(#8fd45a,#58b62e);border:3px solid #fff;border-radius:18px;padding:4px 26px;font-weight:900;color:#fff;font-size:26px;margin-top:10px;box-shadow:0 0 18px rgba(120,230,90,.8)">${joined.map(c=>c.name).join('、')} 已自动上阵！战力 ${powerBefore} → ${powerAfter}</div>`:''}
   <div style="display:grid;grid-template-columns:repeat(${n===1?1:5},1fr);gap:12px;margin:24px 0;justify-items:center">
-  ${got.map(c=>`<div style="text-align:center;width:${n===1?210:104}px">${catCard(c.id,n===1?210:104,n===1?232:118,{role:1,dupe:false})}
-   <div style="font-weight:900;font-size:${n===1?22:19}px;white-space:nowrap;color:${c._dup?'#d48800':'#2e8b1f'}">${c._dup?(n===1?'重复 · 本体+1':'重复<br>本体+1'):(n===1?'✨ 新猫 Lv.1':'✨ 新猫<br>Lv.1')}</div></div>`).join('')}</div>
-  <div style="font-weight:800;color:#a86a24;font-size:24px;margin-bottom:16px">重复本体可用于升星，或分解为猫咪碎片（阵容/详情页操作）</div>
-  ${btn('太棒了','btn-primary',"document.querySelector('#gachaBox').innerHTML='';showGacha()")}
+  ${got.map(({c,dup,join})=>`<div style="text-align:center;width:${n===1?210:104}px">${catCard(c.id,n===1?210:104,n===1?232:118,{role:1,dupe:false})}
+   <div style="font-weight:900;font-size:${n===1?22:19}px;white-space:nowrap;color:${dup?'#d48800':'#2e8b1f'}">${dup?(n===1?'重复 · 本体+1':'重复<br>本体+1'):join?(n===1?'✨ 新猫 Lv.1 · 已上阵':'✨ 新猫<br>已上阵'):(n===1?'✨ 新猫 Lv.1':'✨ 新猫<br>Lv.1')}</div></div>`).join('')}</div>
+  <div style="font-weight:800;color:#a86a24;font-size:24px;margin-bottom:16px">${joined.length?'回主界面就能带新猫打下一关啦':'重复本体可用于升星，或分解为猫咪碎片（阵容/详情页操作）'}</div>
+  ${btn(joined.length?'回主界面打下一关':'太棒了','btn-primary',joined.length?"document.querySelector('#gachaBox').innerHTML='';showHome()":"document.querySelector('#gachaBox').innerHTML='';showGacha()")}
  </div></div>`}
 /* ---------- 猫咪详情 ---------- */
 function showDetail(id){S.selCat=id;const c=catById(id),st=S.cats[id],cost=120+st.lv*22;

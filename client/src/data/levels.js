@@ -35,9 +35,9 @@ const NODE_POS=[[190,798],[350,732],[228,662],[412,606],[240,532],[430,466],[282
 // 第一章实测模板：rec/total/dur/hp/dmg/spd（1猫战力215过1-1、精英关未养成卡关、BOSS需满养成）
 const CH1=[
  {name:'粮仓门口',rec:180,total:130,dur:170,hp:380,dmg:.7,spd:.92},
- {name:'麦田小路',rec:260,total:160,dur:180,hp:520,dmg:.85,spd:.96},
- {name:'池塘边',rec:360,total:190,dur:190,hp:700,dmg:1,spd:1},
- {name:'村口防线',rec:480,total:220,dur:200,hp:920,dmg:1.15,spd:1.03},
+ {name:'麦田小路',rec:210,total:160,dur:180,hp:520,dmg:.85,spd:.96},
+ {name:'池塘边',rec:300,total:190,dur:190,hp:700,dmg:1,spd:1},
+ {name:'村口防线',rec:430,total:220,dur:200,hp:920,dmg:1.15,spd:1.03},
  {name:'铁桶关口',rec:680,total:260,dur:210,hp:1180,dmg:1.35,spd:1.06},
  {name:'丰收谷底',rec:620,total:250,dur:205,hp:1100,dmg:1.25,spd:1.05},
  {name:'旧磨坊',rec:860,total:290,dur:215,hp:1500,dmg:1.5,spd:1.09},
