@@ -1,6 +1,10 @@
 // 装备/道具/羁绊配置表：加礼包 = registerItem 一条（reward 任意资源字段）；加羁绊 = registerBond 一条
 const SLOTS=[{id:'collar',name:'项圈'},{id:'claw',name:'爪套'},{id:'vest',name:'马甲'},{id:'goggles',name:'护目镜'},{id:'boots',name:'靴子'},{id:'tail',name:'尾巴挂件'}];
-const QUALITY=[{q:'grey',name:'普通',mul:1},{q:'green',name:'优秀',mul:1.6},{q:'blue',name:'稀有',mul:2.4},{q:'purple',name:'史诗',mul:3.6},{q:'gold',name:'传说',mul:5.2},{q:'red',name:'神话',mul:7.5}];
+// 装备品质六色（白→绿→蓝→紫→金→红）：mul=主属性倍率（每档约×1.45，指数模型），affix=副词条条数
+// q键 grey 为历史存档/素材帧名(ui-quality-grey.png)保留，显示名=白色普通，旧存档品质不迁移不贬值
+const QUALITY=[{q:'grey',color:'白色',name:'普通',mul:1,affix:0},{q:'green',color:'绿色',name:'优秀',mul:1.6,affix:1},
+ {q:'blue',color:'蓝色',name:'稀有',mul:2.4,affix:1},{q:'purple',color:'紫色',name:'史诗',mul:3.6,affix:2},
+ {q:'gold',color:'金色',name:'传说',mul:5.2,affix:3},{q:'red',color:'红色',name:'神话',mul:7.5,affix:3}];
 // 职业系别：物理/法师/治疗/坦克/控制，装备按系别适配（适配+25%，通用100%，不适配60%）
 const CLS={
  phys:{name:'物理系',icon:'icon-elem-paw',color:'#f07f13'},

@@ -34,11 +34,12 @@ function startBattle(level,ui){
 function spawnRat(){
  const n=B.level.n,p=B.spawned/B.total;let type='normal';
  const boss=Object.values(RATS).find(r=>r.special==='boss'),elite=Object.values(RATS).find(r=>r.special==='elite');
- if(boss&&B.spawned===B.total-1&&n>=boss.unlock)type=boss.id;
- else if(elite&&p>.93&&n>=elite.unlock&&B.spawned%37===0)type=elite.id;
+ if(boss&&B.level.gate==='BOSS'&&B.spawned===B.total-1)type=boss.id;
+ else if(elite&&((B.level.gate==='elite'&&p>.55&&B.spawned%41===0)||(B.level.gate==='BOSS'&&p>.8&&B.spawned%53===0)||(n>=7&&p>.93&&B.spawned%37===0)))type=elite.id;
  else{const pool=Object.values(RATS).filter(r=>!r.special&&n>=(r.unlock||1));
-  let tw=pool.reduce((a,r)=>a+(r.weight||10),0),roll=Math.random()*tw;
-  for(const r of pool){roll-=(r.weight||10);if(roll<=0){type=r.id;break}}}
+  const wOf=r=>(r.weight||10)*Math.pow(r.wCh||1,B.level.chapter-1); // 章节越后强力鼠占比越高（rats.js wCh）
+  let tw=pool.reduce((a,r)=>a+wOf(r),0),roll=Math.random()*tw;
+  for(const r of pool){roll-=wOf(r);if(roll<=0){type=r.id;break}}}
  const d=RATS[type],hpMul=B.level.gate?1.18:1;
  const hp=(d.special==='boss'?B.level.hp*46:B.level.hp)*d.hp*hpMul*(0.85+p*.5);
  B.rats.push({type,d,x:rnd(115,635),y:rnd(80,290),hp,maxHp:hp,spd:d.spd*1.22*B.level.spd*rnd(.85,1.15),
@@ -225,20 +226,19 @@ function castUlt(i){const cat=B.cats[i];if(!cat||cat.ult<100||B.paused||B.over)r
 function applySkill(s){B.stacks[s.id]=(B.stacks[s.id]||0)+1;if(s.apply)s.apply(B.mods,B)}
 function endBattle(win){if(B.over)return;B.over=true;cancelAnimationFrame(B.raf);
  const ratio=B.def/B.defMax,tier=!win?0:ratio>.92?3:ratio>.5?2:1;
- const mul=win?1:.7,lv=B.level.n;
- const rewards={fish:Math.round((260+lv*90)*mul),coin:Math.round((420+lv*130)*mul),
-  ticket:win&&lv%2===0?2:1,gem:tier===3?3:tier===2?1:0};
+ const lv=B.level.n;
+ const rewards=clearRewards(lv,win,tier);
  let drops=[],dropNotes=[];
  if(win){const rd=rollDrops(lv);drops=rd.drops;dropNotes=rd.notes} // 装备掉落与关卡绑定：权重表+保底，见 data/drops.js
  S.fish+=rewards.fish;S.coin+=rewards.coin;S.ticket+=rewards.ticket;S.gem+=rewards.gem;
  const prevBest=S.stars[lv]||0;
- if(win){S.wins++;S.stars[lv]=Math.max(prevBest,tier);S.progress=Math.max(S.progress,Math.min(10,lv+1));S.selLevel=Math.min(10,lv+1)}
+ if(win){S.wins++;S.stars[lv]=Math.max(prevBest,tier);S.progress=Math.max(S.progress,Math.min(MAX_LEVEL+1,lv+1));S.selLevel=Math.min(MAX_LEVEL,lv+1)}
  const bestStar=S.stars[lv]||0;
  trackStat('battles');trackStat('kills',B.kills);
- const catExp=Math.round((40+lv*35)*(win?1:.6));
+ const catExp=catExpReward(lv,win);
  const ups=S.lineup.map(id=>({id,ups:gainCatExp(id,catExp)}));
- const books=win?2+Math.ceil(lv/2):1;S.expBooks=(S.expBooks||0)+books;
- let gift=null;if(win&&tier===3){gift=lv>=8?'gift_mix':lv>=4?'gift_ticket':'gift_fish';
+ const books=expBookReward(lv,win);S.expBooks=(S.expBooks||0)+books;
+ let gift=null;if(win&&tier===3){gift=B.level.chapter>=3?'gift_mix':B.level.chapter>=2||lv>=4?'gift_ticket':'gift_fish';
   if(!S.items)S.items={};S.items[gift]=(S.items[gift]||0)+1}
  let firstClear=null;
  if(win&&!prevBest){firstClear=firstClearReward(lv);
@@ -249,7 +249,7 @@ function endBattle(win){if(B.over)return;B.over=true;cancelAnimationFrame(B.raf)
 function draw(){
  const cv=$('#battleCanvas');if(!cv)return;const ctx=cv.getContext('2d');
  ctx.save();if(B.shake>0){ctx.translate(rnd(-B.shake,B.shake),rnd(-B.shake,B.shake));B.shake*=.82;if(B.shake<.4)B.shake=0}
- ctx.filter='saturate(1.18) brightness(1.06) contrast(1.04)';if(IMG.bg){const iw=IMG.bg.width,ih=IMG.bg.height,sc=Math.max(750/iw,VIEW_H/ih),dw=iw*sc,dh=ih*sc;ctx.drawImage(IMG.bg,(750-dw)/2,(VIEW_H-dh)/2,dw,dh)}ctx.filter='none';
+ ctx.filter=`saturate(1.18) brightness(1.06) contrast(1.04) hue-rotate(${B.level.hue||0}deg)`;if(IMG.bg){const iw=IMG.bg.width,ih=IMG.bg.height,sc=Math.max(750/iw,VIEW_H/ih),dw=iw*sc,dh=ih*sc;ctx.drawImage(IMG.bg,(750-dw)/2,(VIEW_H-dh)/2,dw,dh)}ctx.filter='none';
  {const g=ctx.createRadialGradient(375,300,80,375,560,780);g.addColorStop(0,'rgba(255,205,110,.20)');g.addColorStop(.55,'rgba(255,180,80,0)');g.addColorStop(1,'rgba(50,25,0,.30)');ctx.fillStyle=g;ctx.fillRect(0,0,750,VIEW_H)}
  if(B.ultFlash>0){ctx.fillStyle=`rgba(255,220,130,${B.ultFlash*.55})`;ctx.fillRect(0,0,750,VIEW_H)}
  ctx.fillStyle='rgba(70,38,8,.28)';ctx.fillRect(0,VIEW_H-306,750,14);

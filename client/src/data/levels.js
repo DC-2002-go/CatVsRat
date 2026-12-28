@@ -1,12 +1,68 @@
-// 关卡配置表：加新关/新章 = registerLevel 一条（n 递增，x/y 为主界面地图节点坐标，gate='elite'精英关/'BOSS'首领关，elite=镇守精英怪名，valley=谷底关）
-// rec=推荐战力 total=总怪数 dur=时长秒 hp=普通鼠基础血 dmg=鼠攻倍率 spd=鼠速倍率
-registerLevel({n:1,name:'粮仓门口',rec:180,total:130,dur:170,hp:380,dmg:.7,spd:.92,x:190,y:798});
-registerLevel({n:2,name:'麦田小路',rec:260,total:160,dur:180,hp:520,dmg:.85,spd:.96,x:350,y:732});
-registerLevel({n:3,name:'池塘边',rec:360,total:190,dur:190,hp:700,dmg:1,spd:1,x:228,y:662});
-registerLevel({n:4,name:'村口防线',rec:480,total:220,dur:200,hp:920,dmg:1.15,spd:1.03,x:412,y:606});
-registerLevel({n:5,name:'铁桶关口',rec:680,total:260,dur:210,hp:1180,dmg:1.35,spd:1.06,x:240,y:532,gate:'elite',elite:'铁桶鼠'});
-registerLevel({n:6,name:'丰收谷底',rec:620,total:250,dur:205,hp:1100,dmg:1.25,spd:1.05,x:430,y:466,valley:1});
-registerLevel({n:7,name:'旧磨坊',rec:860,total:290,dur:215,hp:1500,dmg:1.5,spd:1.09,x:282,y:402});
-registerLevel({n:8,name:'鼠洞外围',rec:1080,total:320,dur:225,hp:1950,dmg:1.7,spd:1.12,x:472,y:344});
-registerLevel({n:9,name:'巢穴通道',rec:1320,total:350,dur:235,hp:2500,dmg:1.95,spd:1.15,x:348,y:292});
-registerLevel({n:10,name:'鼠王巢穴',rec:1750,total:380,dur:245,hp:3200,dmg:2.3,spd:1.18,x:566,y:268,gate:'BOSS',elite:'鼠王'});
+// 关卡配置：150 关 = 15 章 × 10 关，公式生成（禁止写死 150 条）
+// 每章结构：第5关精英关(gate='elite')、第6关谷底关(valley，回落刷装)、第10关BOSS关(gate='BOSS')
+// 难度固定公式（设计与模拟见 docs/关卡难度与成长.md，tools/simulate-levels.mjs）：
+//  第一章为实测模板（1猫开局→2猫→精英卡关→BOSS）；11关后以 1-10 为锚点指数增长，
+//  增长分两段：前期快（阵容1→2→3猫台阶+装备成型）后饱和、后期靠等级/星级/装备品质线性推进，
+//  避免后期数值爆炸或太简单。stageMul：精英 rec×1.35/hp×1.15、谷底 rec×0.90/hp×0.92、BOSS rec×1.40/hp×1.60。
+//  rec(n>10)=1750·exp(0.55·(1-e^(-(n-10)/25))+0.0115·(n-10))·stageRec/1.40
+//  hp (n>10)=3200·exp(0.50·(1-e^(-(n-10)/25))+0.0042·(n-10))·stageHp/1.60
+//  total/dur/dmg/spd 同理饱和增长（怪量130→约490、时长170→282s、鼠攻倍率0.7→约3.4、鼠速0.92→1.30）
+const MAX_LEVEL=150, CHAPTER_COUNT=15;
+const chapterOf=n=>Math.min(CHAPTER_COUNT,Math.max(1,Math.ceil(n/10)));
+const stageOf=n=>((n-1)%10)+1;
+const lvLabel=n=>chapterOf(Math.min(n,MAX_LEVEL))+'-'+stageOf(Math.min(n,MAX_LEVEL));
+const isBossLevel=n=>stageOf(n)===10, isEliteLevel=n=>stageOf(n)===5, isValleyLevel=n=>stageOf(n)===6;
+// 章节主题：place=地名（拼关卡名） hue=背景色相轮换（只有2张背景素材，用色相区分章节） elite/boss=镇守怪名
+const CHAPTERS=[
+ {name:'粮仓保卫战',place:'粮仓',hue:0,  elite:'铁桶鼠',  boss:'鼠王'},
+ {name:'果园鼠患',  place:'果园',hue:35, elite:'爆爆队长',boss:'果园鼠王'},
+ {name:'菜园防线',  place:'菜园',hue:70, elite:'盾甲精英',boss:'菜园鼠王'},
+ {name:'池塘夜袭',  place:'池塘',hue:105,elite:'疾风精英',boss:'池塘鼠王'},
+ {name:'磨坊争夺',  place:'磨坊',hue:140,elite:'铁桶鼠',  boss:'磨坊鼠王'},
+ {name:'竹林迷阵',  place:'竹林',hue:165,elite:'爆爆队长',boss:'竹林鼠王'},
+ {name:'山脚粮道',  place:'山脚',hue:190,elite:'盾甲精英',boss:'山脚鼠王'},
+ {name:'矿洞深处',  place:'矿洞',hue:215,elite:'精英鼠',  boss:'矿洞鼠王'},
+ {name:'雪原粮仓',  place:'雪原',hue:240,elite:'疾风精英',boss:'雪原鼠王'},
+ {name:'绿洲之战',  place:'绿洲',hue:265,elite:'铁桶鼠',  boss:'绿洲鼠王'},
+ {name:'渔村守夜',  place:'渔村',hue:285,elite:'爆爆队长',boss:'渔村鼠王'},
+ {name:'枫林伏击',  place:'枫林',hue:305,elite:'盾甲精英',boss:'枫林鼠王'},
+ {name:'火山脚下',  place:'火山',hue:325,elite:'精英鼠',  boss:'火山鼠王'},
+ {name:'古堡地窖',  place:'古堡',hue:345,elite:'疾风精英',boss:'古堡鼠王'},
+ {name:'鼠王城堡',  place:'城堡',hue:355,elite:'铁桶鼠',  boss:'终焉鼠王'},
+];
+const STAGE_SUFFIX=['入口','小径','深处','防线','关口','丰收谷','旧仓','外围','通道','巢穴'];
+const NODE_POS=[[190,798],[350,732],[228,662],[412,606],[240,532],[430,466],[282,402],[472,344],[348,292],[566,268]];
+// 第一章实测模板：rec/total/dur/hp/dmg/spd（1猫战力215过1-1、精英关未养成卡关、BOSS需满养成）
+const CH1=[
+ {name:'粮仓门口',rec:180,total:130,dur:170,hp:380,dmg:.7,spd:.92},
+ {name:'麦田小路',rec:260,total:160,dur:180,hp:520,dmg:.85,spd:.96},
+ {name:'池塘边',rec:360,total:190,dur:190,hp:700,dmg:1,spd:1},
+ {name:'村口防线',rec:480,total:220,dur:200,hp:920,dmg:1.15,spd:1.03},
+ {name:'铁桶关口',rec:680,total:260,dur:210,hp:1180,dmg:1.35,spd:1.06},
+ {name:'丰收谷底',rec:620,total:250,dur:205,hp:1100,dmg:1.25,spd:1.05},
+ {name:'旧磨坊',rec:860,total:290,dur:215,hp:1500,dmg:1.5,spd:1.09},
+ {name:'鼠洞外围',rec:1080,total:320,dur:225,hp:1950,dmg:1.7,spd:1.12},
+ {name:'巢穴通道',rec:1280,total:350,dur:235,hp:2500,dmg:1.95,spd:1.15},
+ {name:'鼠王巢穴',rec:1750,total:380,dur:245,hp:3200,dmg:2.3,spd:1.18},
+];
+const stageRecMul=s=>s===5?1.35:s===6?.90:s===10?1.4:1;
+const stageHpMul=s=>s===5?1.15:s===6?.92:s===10?1.6:1;
+function levelFormula(n){ // 11..150 关难度公式（锚点 1-10：rec1750/hp3200/total380/dur245/dmg2.3/spd1.18）
+ const s=stageOf(n),k=n-10,sat=1-Math.exp(-k/25);
+ return{
+  rec:Math.round(1750*Math.exp(.55*sat+.0115*k)*stageRecMul(s)/1.4/10)*10,
+  hp:Math.round(3200*Math.exp(.5*sat+.0042*k)*stageHpMul(s)/1.6),
+  total:Math.round(380+90*(1-Math.exp(-k/45))+(s===10?25:s===5?15:0)),
+  dur:Math.round(245+40*(1-Math.exp(-k/50))),
+  dmg:Math.round(Math.min(3.6,(2.3+.75*sat+.0035*k)*(s===5?1.08:s===10?1.15:s===6?.95:1))*100)/100,
+  spd:Math.round(Math.min(1.3,1.18+.12*(1-Math.exp(-k/60)))*100)/100,
+ }}
+for(let n=1;n<=MAX_LEVEL;n++){
+ const c=chapterOf(n),s=stageOf(n),ch=CHAPTERS[c-1];
+ const base=n<=10?CH1[n-1]:levelFormula(n);
+ registerLevel({n,chapter:c,stage:s,hue:ch.hue,theme:ch.name,
+  name:n<=10?base.name:ch.place+STAGE_SUFFIX[s-1],
+  rec:base.rec,total:base.total,dur:base.dur,hp:base.hp,dmg:base.dmg,spd:base.spd,
+  x:NODE_POS[s-1][0],y:NODE_POS[s-1][1],
+  ...(s===5?{gate:'elite',elite:ch.elite}:s===10?{gate:'BOSS',elite:ch.boss}:s===6?{valley:1}:{})});
+}

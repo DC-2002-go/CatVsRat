@@ -20,7 +20,7 @@ function fit(){const w=innerWidth,h=innerHeight;let s;
 addEventListener('resize',()=>{fit();if(document.querySelector('.node'))showHome()});
 addEventListener('orientationchange',()=>setTimeout(()=>{fit();if(document.querySelector('.node'))showHome()},80));fit();
 const img=(src,cls,style)=>`<img ${cls?`class="${cls}"`:''} src="${src}" ${style?`style="${style}"`:''} draggable="false">`;
-function resBar(){return `<div class="avatarTop" onclick="showAccount()">${img(A+'avatars/avatar-daju.png')}<span>${S.progress}关</span></div>
+function resBar(){return `<div class="avatarTop" onclick="showAccount()">${img(A+'avatars/avatar-daju.png')}<span>${S.progress>MAX_LEVEL?'全通关':lvLabel(S.progress)+'关'}</span></div>
  <div class="accountPill" onclick="showAccount()">${CUR.uid==='guest'?'游客 · 登录':CUR.name}</div>
  <div class="resbar">
   <div class="respill" onclick="toast('小鱼干：通关/任务/签到获得')">${img(A+'icons/icon-res-fish.png')}${S.fish}<span class="plus">+</span></div>
@@ -78,39 +78,52 @@ function catCard(id,w,h,opts={}){const c=catById(id),st=S.cats[id];
   <div class="nm">${st.owned?c.name:'???'}</div><div class="lv">${st.owned?'Lv.'+st.lv:c.rarity}</div></div>`}
 function screen(html){stage.innerHTML=`<div class="screen">${html}</div>`}
 /* ---------- 主界面 ---------- */
+let viewChapter=null; // 首页正在看的章节（默认选中关所在章）
+let ch=CHAPTERS[0]; // 当前章节主题（各屏背景色相共用，showHome 更新）
+function switchChapter(c){const maxCh=chapterOf(Math.min(S.progress,MAX_LEVEL));
+ if(c<1||c>maxCh){toast(c>maxCh?'先通关前面章节解锁':'已经是第一章了');return}
+ viewChapter=c;SFX.click();showHome()}
 function showHome(){const lv=LEVELS.find(l=>l.n===S.selLevel),power=teamPower(),ok=power>=lv.rec;
+ if(!viewChapter||viewChapter>chapterOf(Math.min(S.progress,MAX_LEVEL)))viewChapter=chapterOf(S.selLevel);
+ ch=CHAPTERS[viewChapter-1];const maxCh=chapterOf(Math.min(S.progress,MAX_LEVEL));
+ const chStars=LEVELS.filter(l=>l.chapter===viewChapter).reduce((a,l)=>a+(S.stars[l.n]||0),0);
  /* 关卡节点布局（修复节点错位）：配置坐标为 750×1334 设计稿位置，渲染时按实际地图区比例映射——
     纵向在标题下方(mapTop)到下方面板上方(mapBottom)之间均匀拉伸，高屏节点间距随之变大不重叠；
     横向宽屏整体居中偏移。禁止再用 margin-top 统一平移（选中节点 bob 动画会覆盖 margin 导致当前关错位被压） */
- const mapTop=262,mapBottom=VIEW_H-580,baseTop=268,baseBottom=798,xOff=(VIEW_W-750)/2;
+ const mapTop=336,mapBottom=VIEW_H-580,baseTop=268,baseBottom=798,xOff=(VIEW_W-750)/2;
  const nodeY=y=>Math.round(mapTop+(y-baseTop)/(baseBottom-baseTop)*(mapBottom-mapTop));
  const starRow=st=>`<div class="stars" title="最佳通关 ${st} 星">${[1,2,3].map(i=>`<span class="${i<=st?'on':'off'}">★</span>`).join('')}</div>`;
- const nodes=LEVELS.map(l=>{const state=l.n<S.progress||S.stars[l.n]?'done':l.n===S.progress?'current':l.gate==='BOSS'?'boss':l.gate?'threshold':'locked';
+ const nodes=LEVELS.filter(l=>l.chapter===viewChapter).map(l=>{const state=l.n<S.progress||S.stars[l.n]?'done':l.n===S.progress?'current':l.gate==='BOSS'?'boss':l.gate?'threshold':'locked';
   const st=Math.max(0,Math.min(3,S.stars[l.n]||0)); // 最佳通关星级（已通关才显示，未通关不显示）
   return `<div class="node ${l.n===S.selLevel?'sel':''} ${state==='current'?'cur':''}" style="left:${Math.round(l.x+xOff)}px;top:${nodeY(l.y)}px" onclick="selLevel(${l.n})">
    ${st?starRow(st):''}
-   ${img(U+'ui-node-'+state+'.png')}<b>${state==='locked'?'':l.n}</b>
+   ${img(U+'ui-node-'+state+'.png')}<b>${state==='locked'?'':l.stage}</b>
    ${l.gate?`<span class="tag">${l.gate==='BOSS'?'BOSS·'+(l.elite||'鼠王'):'精英·'+(l.elite||'精英鼠')}</span>`:l.n===S.selLevel?'<span class="tag" style="background:#58b62e">当前</span>':''}</div>`}).join('');
- screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}${resBar()}
+ screen(`${img(A+'bg/bg-home-2x.webp','bgimg',`filter:hue-rotate(${ch.hue}deg)`)}${resBar()}
   <div style="position:absolute;top:70px;left:0;right:0;text-align:center;z-index:15">
    ${img(A+'decor/decor-wheat.png','','position:absolute;left:118px;top:-6px;width:86px;transform:scaleX(-1)')}
    ${img(A+'decor/decor-wheat.png','','position:absolute;right:118px;top:-6px;width:86px')}
    <div class="title" style="font-size:72px">灭鼠行动</div>
-   <div style="display:inline-block;background:rgba(255,243,214,.92);border:3px solid #a86a24;border-radius:18px;padding:2px 26px;font-weight:900;color:#8a4b12;font-size:26px">守粮仓 · 挡鼠潮</div></div>
+   <div style="display:inline-block;background:rgba(255,243,214,.92);border:3px solid #a86a24;border-radius:18px;padding:2px 26px;font-weight:900;color:#8a4b12;font-size:26px">守粮仓 · 挡鼠潮</div>
+   <div style="display:flex;justify-content:center;align-items:center;gap:14px;margin-top:10px">
+    <span onclick="switchChapter(${viewChapter-1})" style="cursor:pointer;background:${viewChapter>1?'linear-gradient(#ffd76a,#f5a623)':'rgba(200,180,150,.7)'};border:3px solid #a86a24;border-radius:16px;width:52px;height:44px;line-height:40px;font-size:30px;font-weight:900;color:#7a3a00">‹</span>
+    <span style="background:rgba(107,61,16,.88);border:3px solid #ffd76a;border-radius:16px;padding:4px 28px;font-weight:900;color:#ffe9bd;font-size:26px;white-space:nowrap">第${viewChapter}章 · ${ch.name} <span style="color:#ffd76a;font-size:23px">★${chStars}/30</span></span>
+    <span onclick="switchChapter(${viewChapter+1})" style="cursor:pointer;background:${viewChapter<maxCh?'linear-gradient(#ffd76a,#f5a623)':'rgba(200,180,150,.7)'};border:3px solid #a86a24;border-radius:16px;width:52px;height:44px;line-height:40px;font-size:30px;font-weight:900;color:#7a3a00">›</span>
+   </div></div>
   <div class="sideBtn" style="top:236px" onclick="showSign()">${img(U+'ui-side-paw.png')}${canSignToday()?'<span class="dot">1</span>':''}<label>签到</label></div>
   <div class="sideBtn" style="top:362px" onclick="showTasks()">${img(U+'ui-side-star.png')}${taskClaimable()?`<span class="dot">${taskClaimable()}</span>`:''}<label>任务</label></div>
   <div class="sideBtn" style="top:488px" onclick="showGacha()">${img(U+'ui-side-cat.png')}<label>抽猫</label></div>
   <div class="sideBtn" style="top:614px" onclick="showBag()">${img(U+'ui-side-backpack.png')}<label>背包</label></div>
   <div class="iconRound" style="position:absolute;top:78px;right:16px;z-index:26" onclick="toast('设置：音效开关在主界面左下')">${img(U+'ui-btn-icon.png')}<b>⚙</b></div>
-  ${img(A+'decor/decor-signboard.png','','position:absolute;right:18px;top:238px;width:120px;z-index:11')}${nodes}
+  ${img(A+'decor/decor-signboard.png','','position:absolute;right:6px;top:352px;width:96px;z-index:1;opacity:.92')}${nodes}
   <div class="woodPanel" style="bottom:14px;padding:40px 24px 16px">
    <div style="position:absolute;top:-26px;left:50%;transform:translateX(-50%);background:linear-gradient(#c97b2e,#9a5518);border:3px solid #6b3d10;border-radius:18px;color:#ffe9bd;font-weight:900;font-size:28px;padding:5px 34px;white-space:nowrap">🔥 战力 ${power} <span style="font-size:24px;color:${ok?'#a8ffb0':'#ffb0a0'}">/ 推荐 ${lv.rec} ${ok?'✓已达标':'差 '+(lv.rec-power)}</span></div>
    <div style="display:flex;gap:16px;justify-content:center">${S.lineup.map(id=>catCard(id,210,228,{onclick:`showDetail('${id}')`})).join('')}${Array.from({length:3-S.lineup.length},()=>`<div class="catcard locked" style="width:210px;height:228px;cursor:pointer" onclick="showGacha()">${img(U+'ui-quality-grey.png','frame')}<div style="position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#8a6a3a;font-weight:900"><span style="font-size:48px">＋</span><span style="font-size:25px">招募新猫</span><span style="font-size:21px">抽猫解锁上阵位</span></div></div>`).join('')}</div>
    <div style="display:flex;justify-content:center;margin-top:14px">${btn('🐾 开始战斗 »','btn-primary','enterBattle()')}</div>
-   <div style="text-align:center;color:#ffe0ae;font-weight:800;font-size:25px;margin-top:8px">第 1-${lv.n} 关 · ${lv.name}${lv.gate?' · '+(lv.gate==='BOSS'?'BOSS':'精英')+'关·'+(lv.elite||'')+'镇守，战力不足先回刷装备':''}${S.stars[lv.n]?' · 最佳 '+'★'.repeat(S.stars[lv.n])+'☆'.repeat(3-S.stars[lv.n]):' · 未通关'}　<span style="text-decoration:underline;cursor:pointer" onclick="showLevelIntro(${lv.n})">关卡简介</span>　<span style="text-decoration:underline;cursor:pointer" onclick="showLineup()">阵容搭配</span></div>
+   <div style="text-align:center;color:#ffe0ae;font-weight:800;font-size:25px;margin-top:8px">第 ${lvLabel(lv.n)} 关 · ${lv.name}${lv.gate?' · '+(lv.gate==='BOSS'?'BOSS':'精英')+'关·'+(lv.elite||'')+'镇守，战力不足先回刷装备':''}${S.stars[lv.n]?' · 最佳 '+'★'.repeat(S.stars[lv.n])+'☆'.repeat(3-S.stars[lv.n]):' · 未通关'}　<span style="text-decoration:underline;cursor:pointer" onclick="showLevelIntro(${lv.n})">关卡简介</span>　<span style="text-decoration:underline;cursor:pointer" onclick="showLineup()">阵容搭配</span></div>
   </div>`);
 }
-function selLevel(n){if(n<=S.progress){S.selLevel=n;save()}SFX.click();showHome();showLevelIntro(n)}
+function selLevel(n){if(n<=S.progress){S.selLevel=n;viewChapter=chapterOf(n);save()}SFX.click();showHome();showLevelIntro(n)}
 /* 关卡简介：点关卡节点弹出——推荐战力/出没怪物/装备掉落表与概率/首通与三星奖励 */
 const Q_COLOR={grey:'#8a8a8a',green:'#3d9b1f',blue:'#2f80ed',purple:'#9b51e0',gold:'#e8a00c',red:'#e83a2a'};
 function closeLevelIntro(){const b=document.querySelector('#lvIntroBox');if(b)b.innerHTML=''}
@@ -118,7 +131,7 @@ function showLevelIntro(n){const lv=LEVELS.find(l=>l.n===n),t=dropTableOf(n),pow
  const tot=Object.values(t.quality).reduce((a,b)=>a+b,0);
  const qRows=QUALITY.filter(q=>t.quality[q.q]).map(q=>{const pct=t.quality[q.q]/tot*100;
   return `<div style="display:flex;align-items:center;gap:10px;margin-top:6px">
-   <span style="width:118px;font-weight:900;font-size:23px;color:${Q_COLOR[q.q]}">${q.name}${q.q==='red'?'·专属':''}</span>
+   <span style="width:172px;font-weight:900;font-size:23px;white-space:nowrap;color:${Q_COLOR[q.q]}">${q.color}${q.name}${q.q==='red'?'·专属':''}</span>
    <div style="flex:1;height:20px;background:#e8d5ae;border:2px solid #a86a24;border-radius:10px;overflow:hidden">
     <div style="height:100%;width:${pct}%;background:${Q_COLOR[q.q]}"></div></div>
    <span style="width:86px;text-align:right;font-weight:900;font-size:23px;color:#6b3d10">${pct%1?pct.toFixed(1):pct}%</span></div>`}).join('');
@@ -129,8 +142,8 @@ function showLevelIntro(n){const lv=LEVELS.find(l=>l.n===n),t=dropTableOf(n),pow
  if(!box){box=el('div','');box.id='lvIntroBox';stage.appendChild(box)}
  box.innerHTML=`<div class="modal" style="z-index:80"><div class="creamPanel" style="padding:26px 32px;width:660px;max-height:calc(1120px + var(--extra,0px)*.4);overflow-y:auto">
   <div style="text-align:center">
-   <div class="title" style="font-size:46px;color:#8a4b12;text-shadow:none">第 1-${n} 关 · ${lv.name}</div>
-   <div style="font-weight:900;font-size:24px;color:${lv.gate?'#e83a2a':'#a86a24'}">${lv.gate==='BOSS'?'BOSS关 · 鼠王镇守':lv.gate?'精英关 · '+lv.elite+'镇守':lv.valley?'丰收谷底 · 刷装备好去处':'普通关'}${S.stars[n]?' · 最佳 '+'★'.repeat(S.stars[n])+'☆'.repeat(3-S.stars[n]):' · 未通关'}</div>
+   <div class="title" style="font-size:46px;color:#8a4b12;text-shadow:none">第 ${lvLabel(n)} 关 · ${lv.name}</div>
+   <div style="font-weight:900;font-size:24px;color:${lv.gate?'#e83a2a':'#a86a24'}">${lv.gate==='BOSS'?'BOSS关 · '+lv.elite+'镇守':lv.gate?'精英关 · '+lv.elite+'镇守':lv.valley?'丰收谷底 · 刷装备好去处':'普通关'}${S.stars[n]?' · 最佳 '+'★'.repeat(S.stars[n])+'☆'.repeat(3-S.stars[n]):' · 未通关'}</div>
    <div style="font-weight:900;font-size:26px;color:#6b3d10;margin-top:6px">推荐战力 ${lv.rec} · 当前战力 ${power} <span style="color:${ok?'#2e8b1f':'#d43a2a'}">${ok?'✓已达标':'差 '+(lv.rec-power)+'，先回刷装备'}</span></div>
   </div>
   <div style="font-weight:900;font-size:26px;color:#6b3d10;margin-top:16px">出没怪物</div>
@@ -138,18 +151,19 @@ function showLevelIntro(n){const lv=LEVELS.find(l=>l.n===n),t=dropTableOf(n),pow
    ${rats.map(r=>`<span style="background:#fff3d6;border:2px solid #c98a3a;border-radius:14px;padding:2px 14px;font-weight:800;font-size:22px;color:#7a4a12">${r.name}</span>`).join('')}
    ${lv.gate?`<span style="background:#ffe0da;border:2px solid #e83a2a;border-radius:14px;padding:2px 14px;font-weight:900;font-size:22px;color:#c02818">${lv.elite}（${lv.gate==='BOSS'?'BOSS':'精英'}）</span>`:''}
   </div>
-  <div style="font-weight:900;font-size:26px;color:#6b3d10;margin-top:16px">装备掉落（通关必掉 ${t.count} 件${t.extra?'，'+Math.round(t.extra*100)+'% 概率多掉 1 件':''} · 装备 Lv.${t.equipLv[0]}-${t.equipLv[1]}）</div>
+  <div style="font-weight:900;font-size:26px;color:#6b3d10;margin-top:16px">装备掉落（${tierOfLevel(n)}阶装备 · 通关必掉 ${t.count} 件${t.extra?'，'+Math.round(t.extra*100)+'% 概率多掉 1 件':''} · 装等 Lv.${t.equipLv[0]}-${t.equipLv[1]}）</div>
   ${qRows}
   <div style="font-weight:800;font-size:22px;color:#a86a24;margin-top:8px;line-height:1.45">
+   每10关升一阶（本章掉${tierOfLevel(n)}阶），品质白→绿→蓝→紫→金→红，阶数越高品质下限越高<br>
    部位：项圈/爪套/马甲/护目镜/靴子/尾巴挂件等概率 · 系别：通用30%，物理/法师/治疗/坦克/控制各14%<br>
-   ${n>=10?'鼠王专属（神话）只有本关掉落，属性额外+35%<br>':'神话·鼠王专属装备只有 BOSS 关（1-10）掉落<br>'}
-   保底：${t.quality.blue?'连续'+DROP_PITY.blue+'次未出稀有+，下次必出（当前'+pity.blue+'/'+DROP_PITY.blue+'）':''}${t.quality.purple?'；连续'+DROP_PITY.purple+'次未出史诗+必出（当前'+pity.purple+'/'+DROP_PITY.purple+'）':''}${n>=10?'；鼠王专属连续'+(DROP_PITY.bossRedHard-1)+'次未出，第'+DROP_PITY.bossRedHard+'次必出（当前'+pity.bossRed+'/'+(DROP_PITY.bossRedHard-1)+'）':''}
+   ${isBossLevel(n)?'红色神话·鼠王专属只有每章BOSS关掉落，属性额外+35%<br>':'红色神话·鼠王专属装备只有每章BOSS关（第10关）掉落<br>'}
+   保底：${t.quality.blue?'连续'+DROP_PITY.blue+'次未出蓝色+必出（当前'+pity.blue+'/'+DROP_PITY.blue+'）':''}${t.quality.purple?'；连续'+DROP_PITY.purple+'次未出紫色+必出（当前'+pity.purple+'/'+DROP_PITY.purple+'）':''}${t.quality.gold?'；连续'+DROP_PITY.gold+'次未出金色+必出（当前'+(pity.gold||0)+'/'+DROP_PITY.gold+'）':''}${isBossLevel(n)?'；红色专属连续'+(DROP_PITY.bossRedHard-1)+'次未出，第'+DROP_PITY.bossRedHard+'次必出（当前'+pity.bossRed+'/'+(DROP_PITY.bossRedHard-1)+'）':''}
   </div>
   <div style="font-weight:900;font-size:26px;color:#6b3d10;margin-top:14px">关卡奖励</div>
   <div style="font-weight:800;font-size:23px;color:#7a4a12;margin-top:4px;line-height:1.5">
-   通关：鱼干+${260+n*90} 金币+${420+n*130} 抽猫券+${n%2===0?2:1} 经验书+${2+Math.ceil(n/2)}<br>
+   通关：鱼干+${clearRewards(n,true,1).fish} 金币+${clearRewards(n,true,1).coin} 抽猫券+${clearRewards(n,true,1).ticket} 经验书+${expBookReward(n,true)}<br>
    首通${fcDone?'（已领取）':''}：${rewardText(fc)}<br>
-   三星完美：钻石+3 + ${n>=8?'豪华礼包':n>=4?'招募礼包':'鱼干礼包'}（防线耐久&gt;92%）
+   三星完美：钻石+3 + ${lv.chapter>=3?'豪华礼包':lv.chapter>=2||n>=4?'招募礼包':'鱼干礼包'}（防线耐久&gt;92%）
   </div>
   <div style="display:flex;gap:16px;justify-content:center;margin-top:20px">
    ${btn('关闭','btn-secondary','closeLevelIntro()','style="width:200px;font-size:28px"')}
@@ -163,20 +177,20 @@ function dailyState(){const today=new Date().toDateString();
 function taskDefs(){
  const p=S.progress||1, st=S.stats||{};
  const daily=[
-  {id:'d_battle',name:'完成 1 场战斗',cur:(dailyState().prog.battles||0),goal:1,reward:{fish:150+p*30,expBooks:2}},
-  {id:'d_kills',name:`击退 ${100+p*60} 只老鼠`,cur:(dailyState().prog.kills||0),goal:100+p*60,reward:{coin:300+p*80}},
+  {id:'d_battle',name:'完成 1 场战斗',cur:(dailyState().prog.battles||0),goal:1,reward:{fish:150+Math.min(p,60)*30,expBooks:2}},
+  {id:'d_kills',name:`击退 ${120+Math.round(380*(1-Math.exp(-p/25)))} 只老鼠`,cur:(dailyState().prog.kills||0),goal:120+Math.round(380*(1-Math.exp(-p/25))),reward:{coin:300+Math.min(p,60)*80}},
   {id:'d_gacha',name:'招募 1 次猫咪',cur:(dailyState().prog.gacha||0),goal:1,reward:{ticket:1}},
   {id:'d_sign',name:'完成今日签到',cur:(dailyState().prog.signs||0),goal:1,reward:{fish:100}},
-  {id:'d_upgrade',name:'升级 1 次小猫',cur:(dailyState().prog.upgrades||0),goal:1,reward:{coin:200+p*50}},
+  {id:'d_upgrade',name:'升级 1 次小猫',cur:(dailyState().prog.upgrades||0),goal:1,reward:{coin:200+Math.min(p,60)*50}},
  ];
  const main=[
-  ...[2,3,5,7,10].map(n=>({id:'m_lv'+n,name:`通关第 1-${n-1} 关，推进到第 ${n} 关`,cur:Math.min(p,n),goal:n,reward:{ticket:2,fish:200*n}})),
+  ...[2,3,5,7,10,15,20,30,40,50,65,80,100,120,150].map(n=>({id:'m_lv'+n,name:`通关第 ${lvLabel(n-1)} 关，推进到第 ${lvLabel(n)} 关`,cur:Math.min(p,n),goal:n,reward:{ticket:2+Math.floor(n/30),fish:200*n}})),
   ...[2,3,5,8].map(n=>({id:'m_cat'+n,name:`拥有 ${n} 只猫咪`,cur:Object.values(S.cats).filter(c=>c.owned).length,goal:n,reward:{gem:3*n,ticket:2}})),
-  ...[300,600,1000,1500].map(n=>({id:'m_pow'+n,name:`阵容战力达到 ${n}`,cur:teamPower(),goal:n,reward:{fish:n,gem:5}})),
+  ...[300,600,1000,1500,2500,4000,6000,8500,11000].map(n=>({id:'m_pow'+n,name:`阵容战力达到 ${n}`,cur:teamPower(),goal:n,reward:{fish:n,gem:5}})),
  ];
  const achieve=[
-  ...[500,2000,5000,12000].map(n=>({id:'a_kill'+n,name:`累计击退 ${n} 只老鼠`,cur:st.kills||0,goal:n,reward:{coin:n/2,gem:5}})),
-  ...[5,15,30].map(n=>({id:'a_win'+n,name:`累计通关 ${n} 次`,cur:S.wins||0,goal:n,reward:{ticket:3,gem:5}})),
+  ...[500,2000,5000,12000,30000,80000].map(n=>({id:'a_kill'+n,name:`累计击退 ${n} 只老鼠`,cur:st.kills||0,goal:n,reward:{coin:n/2,gem:5}})),
+  ...[5,15,30,80,200].map(n=>({id:'a_win'+n,name:`累计通关 ${n} 次`,cur:S.wins||0,goal:n,reward:{ticket:3,gem:5}})),
   ...[10,30,80].map(n=>({id:'a_gacha'+n,name:`累计招募 ${n} 次`,cur:st.gacha||0,goal:n,reward:{ticket:5}})),
   ...[10,30].map(n=>({id:'a_up'+n,name:`累计升级小猫 ${n} 次`,cur:st.upgrades||0,goal:n,reward:{fish:800,expBooks:5}})),
  ];
@@ -191,14 +205,14 @@ function showTasks(tab){taskTab=tab||taskTab;const t=taskDefs();
  const rank=x=>taskClaimed(taskTab,x.id)?2:x.cur>=x.goal?0:1;
  const list=[...t[taskTab]].sort((a,b)=>rank(a)-rank(b));
  const tabs=[['daily','每日任务'],['main','主线任务'],['achieve','成就任务']];
- screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}${resBar()}
+ screen(`${img(A+'bg/bg-home-2x.webp','bgimg',`filter:hue-rotate(${ch.hue}deg)`)}${resBar()}
  <div class="backBtn" onclick="showHome()">${img(U+'ui-btn-icon.png')}<b><svg viewBox="0 0 24 24" width="44" height="44"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#7a3a00" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></b></div>
  <div style="position:relative;text-align:center;padding-top:86px">
   ${img(A+'decor/decor-wheat.png','','position:absolute;left:20%;top:96px;width:80px;transform:scaleX(-1)')}
   ${img(A+'decor/decor-wheat.png','','position:absolute;right:20%;top:96px;width:80px')}
   <div class="title" style="font-size:56px">任务</div>
   <div style="display:inline-block;max-width:92%;white-space:nowrap;background:rgba(255,243,214,.94);border:3px solid #a86a24;border-radius:16px;padding:2px 24px;font-weight:900;color:#8a4b12;font-size:25px">
-   目标随关卡进度提升 · 当前第 1-${S.progress} 关</div>
+   目标随关卡进度提升 · 当前第 ${S.progress>MAX_LEVEL?'全通关':lvLabel(S.progress)+' 关'}</div>
  </div>
  <div style="display:flex;gap:12px;justify-content:center;margin:22px 30px 0;position:relative;z-index:6">
   ${tabs.map(([k,label])=>`<div class="taskTab ${taskTab===k?'on':''}" onclick="showTasks('${k}')">${label}</div>`).join('')}
@@ -265,7 +279,7 @@ function showSign(justSigned){
    <div style="display:flex;gap:6px;justify-content:center;align-items:center;min-height:84px">${icons}</div>
    <div style="font-weight:900;font-size:23px;color:${done?'#2e8b1f':missed?'#d48800':'#b98d55'}">
     ${done?'✓ 已签':today?'今日可签':missed?'补签 5钻石':'未到'}</div></div>`}).join('');
- screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}${resBar()}
+ screen(`${img(A+'bg/bg-home-2x.webp','bgimg',`filter:hue-rotate(${ch.hue}deg)`)}${resBar()}
  <div class="backBtn" onclick="showHome()">${img(U+'ui-btn-icon.png')}<b><svg viewBox="0 0 24 24" width="44" height="44"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#7a3a00" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></b></div>
  <div style="position:relative;text-align:center;padding-top:86px">
   ${img(A+'decor/decor-wheat.png','','position:absolute;left:130px;top:96px;width:80px;transform:scaleX(-1)')}
@@ -290,7 +304,7 @@ async function enterBattle(){SFX.click();await preload();const lv=LEVELS.find(l=
 const BattleUI={
  buildBattle(b){
   screen(`<canvas id="battleCanvas" width="750" height="${VIEW_H}"></canvas>
-   <div class="hudTop"><div class="hudPill" style="display:flex;align-items:center;gap:6px">${img(A+'decor/decor-shield-paw.png','','width:36px;height:36px;object-fit:contain')}1-${b.level.n} ${b.level.name}</div>
+   <div class="hudTop"><div class="hudPill" style="display:flex;align-items:center;gap:6px">${img(A+'decor/decor-shield-paw.png','','width:36px;height:36px;object-fit:contain')}${lvLabel(b.level.n)} ${b.level.name}</div>
     <div class="barWrap" style="flex:1;height:44px">${img(U+'ui-bar-wave.png','frame')}<div class="fill" id="waveFill" style="background:linear-gradient(#ffe27a,#f5a623);width:0%"></div><div class="txt" id="waveTxt">波次 0/${b.total}</div></div>
     <div class="iconRound" onclick="toggleSpeed()">${img(U+'ui-btn-icon.png')}<b id="speedTxt">×1</b></div>
     <div class="iconRound" onclick="pauseBattle()">${img(U+'ui-btn-icon.png')}<b>❚❚</b></div></div>
@@ -378,23 +392,23 @@ function showResult(r){const chests=['item-chest-blue','item-chest-purple','item
     <div style="font-weight:900;color:#6b3d10;font-size:26px;margin-bottom:10px;white-space:nowrap">🐾 ${r.win?'通关奖励':'失败也有素材'} · 击退${r.kills}只 · ${Math.floor(r.time/60)}分${Math.floor(r.time%60)}秒 · 三选一${r.choices}次</div>
     <div style="font-weight:800;color:#a86a24;font-size:25px;margin-bottom:10px">上阵小猫经验 +${r.catExp||0}${(r.ups||[]).filter(u=>u.ups).map(u=>' · '+catById(u.id).name+'升级Lv.'+S.cats[u.id].lv+'🎉').join('')} · 经验书 +${r.books||0}</div>
     <div class="rewardGrid">${rewards.map(([src,txt,q])=>`<div class="rewardCell">${img(U+'ui-quality-'+q+'.png','frame')}${img(src,'it')}<b>${txt}</b></div>`).join('')}</div>
-    ${(r.drops&&r.drops.length)?`<div style="font-weight:900;font-size:24px;color:#8a4b12;margin-top:10px">装备掉落：${r.drops.map(d=>`<span style="color:${Q_COLOR[d.q]}">${QUALITY.find(q=>q.q===d.q).name}·${equipName(d)} Lv.${d.lv}</span>`).join('　')}${(r.dropNotes&&r.dropNotes.length)?' <span style="color:#e83a2a">'+r.dropNotes.join(' ')+'</span>':''}</div>`:''}
+    ${(r.drops&&r.drops.length)?`<div style="font-weight:900;font-size:24px;color:#8a4b12;margin-top:10px">装备掉落：${r.drops.map(d=>`<span style="color:${Q_COLOR[d.q]}">${equipTierLabel(d)}${equipQualityLabel(d)}·${equipName(d)} Lv.${d.lv}</span>`).join('　')}${(r.dropNotes&&r.dropNotes.length)?' <span style="color:#e83a2a">'+r.dropNotes.join(' ')+'</span>':''}</div>`:''}
     ${r.firstClear?`<div style="font-weight:900;font-size:24px;color:#2e8b1f;margin-top:6px">首通奖励：${rewardText(r.firstClear)}</div>`:''}
     ${(r.gift&&r.drops&&r.drops[1])?`<div style="font-weight:900;font-size:24px;color:#8a4b12;margin-top:6px">完美通关礼包：${ITEMS[r.gift].name}</div>`:''}
    </div>
    <div style="display:flex;gap:16px;justify-content:center;align-items:center;margin-top:calc(18px + var(--extra,0px)*.06)">
     ${btn('‹ 返回','btn-secondary','showHome()','style="width:196px;font-size:28px"')}
     ${btn('再来一局','btn-secondary',`replayLevel(${r.level.n})`,'style="width:220px;font-size:28px"')}
-    ${r.win&&r.level.n<10?btn('下一关 »','btn-primary',`nextLevel(${r.level.n})`,'style="width:252px;font-size:32px"')
+    ${r.win&&r.level.n<MAX_LEVEL?btn('下一关 »','btn-primary',`nextLevel(${r.level.n})`,'style="width:252px;font-size:32px"')
       :r.win?btn('已通关全部','btn-primary','showHome()','style="width:252px;font-size:32px"')
       :btn('去穿装备','btn-primary',"showWear(S.lineup[0])",'style="width:252px;font-size:32px"')}
    </div>
   </div>`);
 }
 function replayLevel(n){S.selLevel=n;save();enterBattle()}
-function nextLevel(n){S.selLevel=Math.min(10,n+1);save();enterBattle()}
+function nextLevel(n){S.selLevel=Math.min(MAX_LEVEL,n+1);viewChapter=chapterOf(S.selLevel);save();enterBattle()}
 /* ---------- 抽猫 ---------- */
-function showGacha(){screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}${resBar()}
+function showGacha(){screen(`${img(A+'bg/bg-home-2x.webp','bgimg',`filter:hue-rotate(${ch.hue}deg)`)}${resBar()}
  <div style="position:relative;text-align:center;padding-top:76px">
   <div class="title" style="font-size:56px">猫咪招募</div>
   <div style="display:inline-block;background:rgba(255,243,214,.92);border:3px solid #a86a24;border-radius:16px;padding:2px 26px;font-weight:900;color:#8a4b12;font-size:25px">有猫相伴 · 守仓无忧</div>
@@ -435,7 +449,7 @@ function doGacha(n){const cost=n;if(S.ticket<cost){toast('抽猫券不足，通�
 /* ---------- 猫咪详情 ---------- */
 function showDetail(id){S.selCat=id;const c=catById(id),st=S.cats[id],cost=120+st.lv*22;
  const atk=Math.round(c.atk*(1+(st.lv-1)*.055)),hp=Math.round(c.hp*(1+(st.lv-1)*.05));
- screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}${resBar()}
+ screen(`${img(A+'bg/bg-home-2x.webp','bgimg',`filter:hue-rotate(${ch.hue}deg)`)}${resBar()}
  <div class="backBtn" onclick="showHome()">${img(U+'ui-btn-icon.png')}<b><svg viewBox="0 0 24 24" width="44" height="44"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#7a3a00" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></b></div>
  <div style="position:relative;text-align:center;padding-top:76px">
   ${img(A+'decor/decor-wheat.png','','position:absolute;left:150px;top:92px;width:80px;transform:scaleX(-1)')}
@@ -493,14 +507,14 @@ function bagCells(){
  // 装备（在背包只查看，穿戴跳单独页）
  [...S.bag].forEach(it=>{const owner=equipOwner(it.uid);
   cells.push({cat:'equip',icon:A+'equip/equip-'+it.slot+'.png',q:it.q,
-   name:equipName(it),num:'Lv.'+it.lv,
-   desc:CLS[it.cls||'any'].name+'<br>'+(owner?catById(owner).name+'穿戴中':'未穿戴'),
+   name:equipName(it),num:equipTierLabel(it),
+   desc:'<span style="color:'+Q_COLOR[it.q]+'">'+equipQualityLabel(it)+'</span> Lv.'+it.lv+'<br>'+(owner?catById(owner).name+'穿戴中':'未穿戴'),
    act:`showWear('${owner||S.selCat}','${it.slot}')`,actLabel:owner?'查看':'去穿戴'})});
  return cells}
 function showBag(tab){bagTab=tab||bagTab;
  const all=bagCells(),cells=bagTab==='all'?all:all.filter(c=>c.cat===bagTab);
  const owned=CATS.filter(c=>S.cats[c.id].owned);
- screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}${resBar()}
+ screen(`${img(A+'bg/bg-home-2x.webp','bgimg',`filter:hue-rotate(${ch.hue}deg)`)}${resBar()}
  <div class="backBtn" onclick="showHome()">${img(U+'ui-btn-icon.png')}<b><svg viewBox="0 0 24 24" width="44" height="44"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#7a3a00" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></b></div>
  <div style="position:relative;text-align:center;padding-top:76px">
   ${img(A+'decor/decor-wheat.png','','position:absolute;left:170px;top:86px;width:76px;transform:scaleX(-1)')}
@@ -529,7 +543,7 @@ function showBag(tab){bagTab=tab||bagTab;
      <div style="position:relative;width:104px;height:104px;margin:0 auto">
       ${c.q?img(U+'ui-quality-'+c.q+'.png','','position:absolute;inset:0;width:100%;height:100%;object-fit:fill'):''}
       ${img(c.icon,'','position:absolute;inset:10px;width:84px;height:84px;object-fit:contain')}
-      <span class="bagNum">×${c.num}</span></div>
+      <span class="bagNum">${c.cat==='equip'?c.num:'×'+c.num}</span></div>
      <div style="font-weight:900;color:#6b3d10;font-size:23px;line-height:1.25">${c.name}</div>
      <div style="font-weight:700;color:#a86a24;font-size:21px;line-height:1.25;min-height:48px">${c.desc}</div>
      <div class="miniBtn" style="font-size:22px;padding:6px 14px" onclick="${c.act}">${c.actLabel}</div>
@@ -539,7 +553,7 @@ function showBag(tab){bagTab=tab||bagTab;
  </div>
  <div style="display:flex;justify-content:center;margin-top:16px">${btn('回主界面','btn-secondary','showHome()')}</div>
  <div id="giftBox"></div>`)}
-function doSortBag(){sortBag();SFX.click();showBag();toast('背包已整理：装备按品质排序')}
+function doSortBag(){sortBag();SFX.click();showBag();toast('背包已整理：装备按阶数→品质排序')}
 function openGift(id){const r=useItem(id);
  if(r.err){toast(r.err);return}
  const msg=rewardText(r.reward);
@@ -559,13 +573,13 @@ function showWear(catId,slot){if(catId)S.selCat=catId;if(slot)wearSlot=slot;
  const slots=SLOTS.map(s=>{const it=S.bag.find(b=>b.uid===eq[s.id]);
   return `<div class="slotBox ${wearSlot===s.id?'slotSel':''}" style="left:${pos[s.id][0]}px;top:${pos[s.id][1]}px" onclick="showWear('${id}','${s.id}')">
    ${img(U+'ui-quality-'+(it?it.q:'grey')+'.png','frame')}${img(A+'equip/equip-'+s.id+'.png','it')}
-   <label>${s.name}${it?' Lv.'+it.lv:''}</label>
+   <label>${s.name}${it?' '+equipTierLabel(it)+' Lv.'+it.lv:''}</label>
    ${it?`<span class="fitTag" style="background:${fitMul(id,it)>1?'#2e8b1f':fitMul(id,it)<1?'#d43a2a':'#a86a24'}">${fitLabel(id,it)}</span>`:''}</div>`}).join('');
  const cur=S.bag.find(b=>b.uid===eq[wearSlot]);
  const cands=[...S.bag].filter(b=>b.slot===wearSlot)
   .sort((a,b)=>equipScore(id,b)-equipScore(id,a));
  const statTxt=it=>[it.atk?'攻+'+it.atk:'',it.crit?'暴+'+it.crit+'%':'',it.hp?'生命+'+it.hp:'',it.heal?'治疗+'+it.heal:''].filter(Boolean).join(' ');
- screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}${resBar()}
+ screen(`${img(A+'bg/bg-home-2x.webp','bgimg',`filter:hue-rotate(${ch.hue}deg)`)}${resBar()}
  <div class="backBtn" onclick="showBag()">${img(U+'ui-btn-icon.png')}<b><svg viewBox="0 0 24 24" width="44" height="44"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#7a3a00" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></b></div>
  <div style="position:relative;text-align:center;padding-top:76px">
   <div class="title" style="font-size:54px">穿戴装备</div>
@@ -587,7 +601,7 @@ function showWear(catId,slot){if(catId)S.selCat=catId;if(slot)wearSlot=slot;
  </div>
  <div class="creamPanel" style="position:absolute;left:24px;right:24px;bottom:calc(104px + var(--sab,0px));padding:12px 18px;max-height:calc(252px + var(--extra,0px)*.3);overflow-y:auto">
   <div style="font-weight:900;color:#6b3d10;font-size:25px;margin-bottom:10px">
-   ${SLOTS.find(s=>s.id===wearSlot).name}部位 · 当前${cur?equipName(cur)+' Lv.'+cur.lv+'（'+statTxt(cur)+'）':'未穿戴'}
+   ${SLOTS.find(s=>s.id===wearSlot).name}部位 · 当前${cur?equipTierLabel(cur)+equipQualityLabel(cur)+' '+equipName(cur)+' Lv.'+cur.lv+'（'+statTxt(cur)+'）':'未穿戴'}
    ${cur?`<span class="miniBtn" style="font-size:21px;padding:4px 14px;margin-left:10px" onclick="doUnequip('${id}','${wearSlot}')">卸下</span>`:''}</div>
   ${cands.length?cands.map(it=>{const owner=equipOwner(it.uid),mine=owner===id;
    return `<div class="taskRow" style="padding:8px 4px">
@@ -595,7 +609,7 @@ function showWear(catId,slot){if(catId)S.selCat=catId;if(slot)wearSlot=slot;
      ${img(U+'ui-quality-'+it.q+'.png','','position:absolute;inset:0;width:100%;height:100%;object-fit:fill')}
      ${img(A+'equip/equip-'+it.slot+'.png','','position:absolute;inset:8px;width:60px;height:60px;object-fit:contain')}</div>
     <div style="flex:1">
-     <div style="font-weight:900;color:#6b3d10;font-size:26px">${equipName(it)} Lv.${it.lv}
+     <div style="font-weight:900;color:#6b3d10;font-size:26px"><span style="color:${Q_COLOR[it.q]}">${equipTierLabel(it)}${equipQualityLabel(it)}</span> ${equipName(it)} Lv.${it.lv}
       <span style="color:${CLS[it.cls||'any'].color}">${CLS[it.cls||'any'].name}</span>
       <span style="color:${fitMul(id,it)>1?'#2e8b1f':fitMul(id,it)<1?'#d43a2a':'#a86a24'}">${fitLabel(id,it)}</span></div>
      <div style="font-weight:800;color:#a86a24;font-size:22px">${statTxt(it)}${owner&&!mine?' · '+catById(owner).name+'穿戴中（穿戴将转移）':''}</div>
@@ -618,7 +632,7 @@ function doAutoWear(catId){const r=autoEquipCat(catId);SFX.level();showWear(catI
 function showEquip(){showBag()} // 兼容旧入口：背包与穿戴已拆分
 /* ---------- 阵容 ---------- */
 function showLineup(){const bonds=activeBonds(),lv=LEVELS.find(l=>l.n===S.selLevel),power=teamPower();
- screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}${resBar()}
+ screen(`${img(A+'bg/bg-home-2x.webp','bgimg',`filter:hue-rotate(${ch.hue}deg)`)}${resBar()}
  <div class="backBtn" onclick="showHome()">${img(U+'ui-btn-icon.png')}<b><svg viewBox="0 0 24 24" width="44" height="44"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#7a3a00" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></b></div>
  <div style="position:relative;text-align:center;padding-top:82px"><div class="title" style="font-size:56px">阵容搭配</div></div>
  <div style="position:relative;margin:14px 30px 0;height:calc(196px + var(--extra,0px)*.22);border-radius:24px;overflow:hidden;border:4px solid #8a4b12">
@@ -659,7 +673,7 @@ function lineupActionBar(){const id=S.selCat,c=catById(id),st=S.cats[id];
  </div>`}
 function showStarUp(id,justUp){S.selCat=id;const c=catById(id),st=S.cats[id];
  const cur=catStatsAt(id),next=st.star<5?catStatsAt(id,st.star+1):null,cost=st.star<5?STAR_COST[st.star]:null;
- screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}${resBar()}
+ screen(`${img(A+'bg/bg-home-2x.webp','bgimg',`filter:hue-rotate(${ch.hue}deg)`)}${resBar()}
  <div class="backBtn" onclick="showLineup()">${img(U+'ui-btn-icon.png')}<b><svg viewBox="0 0 24 24" width="44" height="44"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#7a3a00" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></b></div>
  <div style="position:relative;text-align:center;padding-top:70px">
   ${img(A+'decor/decor-wheat.png','','position:absolute;left:150px;top:80px;width:80px;transform:scaleX(-1)')}
@@ -695,7 +709,7 @@ function doStarUp(id,pay){const r=starUpCat(id,pay);
  SFX.gacha();showStarUp(id,true);toast(`🎉 ${catById(id).name} 升到 ${r.star} 星！属性与等级上限提升`)}
 function showDecompose(confirmId){const dupes=CATS.filter(c=>(S.cats[c.id].dupe||0)>0);
  const totalFrag=dupes.reduce((a,c)=>a+S.cats[c.id].dupe*DECOMPOSE_FRAG[c.rarity],0);
- screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}${resBar()}
+ screen(`${img(A+'bg/bg-home-2x.webp','bgimg',`filter:hue-rotate(${ch.hue}deg)`)}${resBar()}
  <div class="backBtn" onclick="showLineup()">${img(U+'ui-btn-icon.png')}<b><svg viewBox="0 0 24 24" width="44" height="44"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#7a3a00" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></b></div>
  <div style="position:relative;text-align:center;padding-top:82px">
   ${img(A+'decor/decor-wheat.png','','position:absolute;left:130px;top:92px;width:80px;transform:scaleX(-1)')}
@@ -799,7 +813,7 @@ async function submitLogin(){const name=$('#accName').value,pw=$('#accPw').value
  catch(e){toast(e.message)}}
 function guestEnter(){if(CUR.uid!=='guest')logoutAccount();SFX.click();showHome()}
 function showAccount(){const names=Object.keys(DB.accounts);
- screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}${resBar()}
+ screen(`${img(A+'bg/bg-home-2x.webp','bgimg',`filter:hue-rotate(${ch.hue}deg)`)}${resBar()}
  <div class="backBtn" onclick="showHome()">${img(U+'ui-btn-icon.png')}<b><svg viewBox="0 0 24 24" width="44" height="44"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#7a3a00" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></b></div>
  <div style="position:relative;text-align:center;padding-top:96px">
   <div class="title" style="font-size:56px">我的账号</div>
@@ -809,7 +823,7 @@ function showAccount(){const names=Object.keys(DB.accounts);
   <div style="font-size:34px;font-weight:900;color:#6b3d10;margin-top:14px">${CUR.name}</div>
   <div style="font-size:25px;font-weight:800;color:#a86a24;line-height:1.7">
    ${CUR.uid==='guest'?'游客模式 · 进度保存在本机游客存档':'正式账号 · 进度独立保存'}<br>
-   关卡进度 第1-${S.progress}关 · 战力 ${teamPower()} · 通关 ${S.wins} 次</div>
+   关卡进度 ${S.progress>MAX_LEVEL?'全通关（150关）':'第'+lvLabel(S.progress)+'关'} · 战力 ${teamPower()} · 通关 ${S.wins} 次</div>
   <div style="display:grid;gap:18px;margin-top:30px;justify-items:center">
    ${CUR.uid==='guest'?btn('登录 / 注册账号','btn-primary',"showLogin('login')",'style="width:440px"')
     :btn('退出登录（切回游客）','btn-secondary','doLogout()','style="width:440px"')}

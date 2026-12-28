@@ -7,7 +7,7 @@ function defaultSave(fresh){return{
  fish:300,coin:800,ticket:1,gem:0,progress:1,stars:{},selLevel:1,
  cats:Object.fromEntries(CATS.map(c=>[c.id,{owned:c.id==='daju',lv:1,exp:0,star:1,shard:0,dupe:0}])),frag:0,
  lineup:['daju'],selCat:'daju',pity:0,sinceSSR:0,sound:true,
- equip:{},catEquip:{},bag:[],items:{gift_small:1},uid:1,claimed:{},sign:{start:null,signed:[]},wins:0,ver:8,
+ equip:{},catEquip:{},bag:[],items:{gift_small:1},uid:1,claimed:{},sign:{start:null,signed:[]},wins:0,ver:9,
  stats:{kills:0,battles:0,gacha:0,upgrades:0,equips:0,signs:0,starups:0,decomposed:0},daily:null,tasksClaimed:{},expBooks:3,dropPity:{blue:0,purple:0,bossRed:0},
 }}
 /* ============ 用户数据层（账号 + 每用户独立存档） ============
@@ -110,46 +110,58 @@ function logoutAccount(){if(CloudStore.baseUrl&&CloudStore.token)
   CloudStore.req('/api/logout',{}).catch(()=>{});
  CloudStore.setToken('');switchUser('guest')}
 function mkEquip(slot,q,lv,cls,opts){opts=opts||{};const base={collar:22,claw:38,vest:30,goggles:18,boots:16,tail:20}[slot];
- const m=QUALITY.find(x=>x.q===q).mul;
- if(!cls)cls=weightedPick(DROP_CLS_WEIGHTS);
- const it={uid:S.uid++,slot,q,lv,cls,atk:0,crit:0,hp:0,heal:0};
+ const qd=QUALITY.find(x=>x.q===q),m=qd.mul;
+ if(!cls)cls=weightedPick(DROP_CLS_WEIGHTS,opts.rng);
+ // 阶数：掉落关卡定阶（opts.tier），旧调用/旧存档按装等推导；属性=部位基础×品质倍率×阶数因子
+ const tier=opts.tier||Math.max(1,Math.ceil(lv/10)),stage=opts.stage||((lv-1)%10)+1;
+ const it={uid:S.uid++,slot,q,lv,tier,cls,atk:0,crit:0,hp:0,heal:0,affixes:[]};
  if(opts.special){it.special=opts.special;it.name='鼠王专属·'+SLOTS.find(x=>x.id===slot).name}
- const atkBase=Math.round(base*m*(0.7+lv*0.045)*0.45);
+ const F=tierFactor(tier,stage);
+ const atkBase=Math.round(base*m*F*0.45);
  if(cls==='phys'){it.atk=atkBase;it.crit=Math.round(3*m)}
  else if(cls==='mage'){it.atk=Math.round(atkBase*1.25)}
- else if(cls==='heal'){it.atk=Math.round(atkBase*.55);it.heal=Math.round(3*m*(0.7+lv*0.045))}
- else if(cls==='tank'){it.atk=Math.round(atkBase*.6);it.hp=Math.round(90*m*(0.7+lv*0.045))}
+ else if(cls==='heal'){it.atk=Math.round(atkBase*.55);it.heal=Math.round(3*m*F)}
+ else if(cls==='tank'){it.atk=Math.round(atkBase*.6);it.hp=Math.round(90*m*F)}
  else if(cls==='ctrl'){it.atk=Math.round(atkBase*.9);it.crit=Math.round(2*m)}
  else{it.atk=atkBase;it.crit=slot==='claw'||slot==='goggles'?Math.round(3*m):0}
+ // 副词条：条数由品质定（白0绿蓝1紫2金红3），数值随阶数×√品质倍率，小幅随机
+ const rng=opts.rng||Math.random,affPool=['atk','crit','hp','heal'];
+ for(let i=0;i<(qd.affix||0);i++){const k=affPool[Math.floor(rng()*affPool.length)],r=0.85+rng()*0.3;
+  const v=k==='atk'?Math.round(4*F*Math.sqrt(m)*r):k==='crit'?1:k==='hp'?Math.round(35*F*Math.sqrt(m)*r):Math.max(1,Math.round(1.2*F*Math.sqrt(m)*r));
+  it[k]+=v;it.affixes.push({k,v})}
  if(opts.special){it.atk=Math.round(it.atk*1.35);it.crit=Math.round((it.crit||0)*1.35);it.hp=Math.round((it.hp||0)*1.35);it.heal=Math.round((it.heal||0)*1.35)}
  return it}
+const equipTierLabel=it=>(it.tier||Math.max(1,Math.ceil((it.lv||1)/10)))+'阶';
+const equipQualityLabel=it=>{const q=QUALITY.find(x=>x.q===it.q);return q?q.color+q.name:it.q};
 const equipName=it=>it.name||(CLS[it.cls||'any'].name.replace('系','')+SLOTS.find(x=>x.id===it.slot).name);
 /* 装备掉落：权重抽取（概率=权重/总权重），保底计数 S.dropPity，出货清零；表见 data/drops.js */
 function weightedPick(weights,rng){rng=rng||Math.random;let tot=0;for(const k in weights)tot+=weights[k];
  let r=rng()*tot;for(const k in weights){r-=weights[k];if(r<0)return k}return Object.keys(weights).pop()}
 const Q_RANK={grey:0,green:1,blue:2,purple:3,gold:4,red:5};
-function dropTableOf(lv){return DROP_TABLES[Math.max(1,Math.min(10,lv))]}
+function dropTableOf(lv){return DROP_TABLES[Math.max(1,Math.min(MAX_LEVEL,lv))]}
 function rollDrops(lv,rng){rng=rng||Math.random;const t=dropTableOf(lv);
- if(!S.dropPity)S.dropPity={blue:0,purple:0,bossRed:0};const pity=S.dropPity,notes=[];
+ if(!S.dropPity)S.dropPity={blue:0,purple:0,gold:0,bossRed:0};if(S.dropPity.gold==null)S.dropPity.gold=0;const pity=S.dropPity,notes=[];
  let n=t.count+(rng()<t.extra?1:0);
  const weights={...t.quality};
  // BOSS专属软保底：第4次起red权重翻倍递增
- if(lv>=10&&pity.bossRed>=DROP_PITY.bossRedSoft)weights.red=(weights.red||0)*Math.pow(2,pity.bossRed-DROP_PITY.bossRedSoft+1);
+ if(isBossLevel(lv)&&pity.bossRed>=DROP_PITY.bossRedSoft)weights.red=(weights.red||0)*Math.pow(2,pity.bossRed-DROP_PITY.bossRedSoft+1);
  const pickQ=minRank=>{const w={};for(const q in weights)if(Q_RANK[q]>=minRank)w[q]=weights[q];
   return Object.keys(w).length?weightedPick(w,rng):weightedPick(weights,rng)};
  const drops=[];
  for(let i=0;i<n;i++){let q;
-  if(lv>=10&&pity.bossRed>=DROP_PITY.bossRedHard-1&&i===0){q='red';notes.push('鼠王专属保底触发！')}
+  if(isBossLevel(lv)&&pity.bossRed>=DROP_PITY.bossRedHard-1&&i===0){q='red';notes.push('鼠王专属保底触发！')}
+  else if(t.quality.gold&&pity.gold>=DROP_PITY.gold&&i===0){q=pickQ(4);notes.push('传说保底触发！')}
   else if(t.quality.purple&&pity.purple>=DROP_PITY.purple&&i===0){q=pickQ(3);notes.push('史诗保底触发！')}
   else if(t.quality.blue&&pity.blue>=DROP_PITY.blue&&i===0){q=pickQ(2);notes.push('稀有保底触发！')}
   else q=weightedPick(weights,rng);
   const slot=SLOTS[Math.floor(rng()*SLOTS.length)].id;
   const elv=t.equipLv[0]+Math.floor(rng()*(t.equipLv[1]-t.equipLv[0]+1));
-  drops.push(mkEquip(slot,q,elv,null,q==='red'?{special:'boss'}:null))}
+  drops.push(mkEquip(slot,q,elv,null,{tier:tierOfLevel(lv),stage:stageOf(lv),rng,...(q==='red'?{special:'boss'}:{})}))}
  // 保底计数更新（按本次通关整体判定）
  pity.blue=drops.some(d=>Q_RANK[d.q]>=2)?0:pity.blue+1;
  pity.purple=drops.some(d=>Q_RANK[d.q]>=3)?0:pity.purple+1;
- if(lv>=10)pity.bossRed=drops.some(d=>d.q==='red')?0:pity.bossRed+1;
+ pity.gold=drops.some(d=>Q_RANK[d.q]>=4)?0:(pity.gold||0)+1;
+ if(isBossLevel(lv))pity.bossRed=drops.some(d=>d.q==='red')?0:pity.bossRed+1;
  drops.forEach(d=>S.bag.push(d));
  return{drops,notes}}
 const fitMul=(catId,it)=>{const c=catById(catId);if(!it.cls||it.cls==='any')return 1;
@@ -197,8 +209,9 @@ function trackStat(key,n=1){if(!S.stats)S.stats={kills:0,battles:0,gacha:0,upgra
 
 // 小猫等级：经验来源=上阵打关 + 经验书道具；上限随星级与章节解锁
 const expNeedLv=lv=>80+lv*40;                       // 升到下一级所需经验
+const chapterLvCap=()=>Math.round(12+(chapterOf(Math.min(S.progress||1,MAX_LEVEL))-1)*3.5);
 const catLvCap=id=>{const st=S.cats[id];            // 星级上限与章节上限取小
- return Math.min(10+st.star*10,10+((S.progress||1)-1)*5)};
+ return Math.min(10+st.star*10,chapterLvCap())};
 function gainCatExp(id,amount){const st=S.cats[id];if(!st||!st.owned)return 0;
  if(st.exp==null)st.exp=0;let ups=0;const cap=catLvCap(id);
  if(st.lv>=cap){st.exp=Math.min(st.exp,expNeedLv(st.lv)-1);return 0}
@@ -227,20 +240,23 @@ function migrateSave(sv){if(!sv||!sv.cats)return sv;
  if(!sv.catEquip){sv.catEquip={};
   const owner=(sv.lineup&&sv.lineup[0])||'daju';
   if(sv.equip&&Object.keys(sv.equip).length)sv.catEquip[owner]={...sv.equip}}
- (sv.bag||[]).forEach(it=>{if(!it.cls)it.cls='any';if(it.hp==null)it.hp=0;if(it.heal==null)it.heal=0});
+ (sv.bag||[]).forEach(it=>{if(!it.cls)it.cls='any';if(it.hp==null)it.hp=0;if(it.heal==null)it.heal=0;
+  if(!it.tier)it.tier=Math.max(1,Math.ceil((it.lv||1)/10));if(!it.affixes)it.affixes=[]}); // 旧装备按装等补阶数，属性不重算不贬值
  if(!sv.items)sv.items={gift_small:1};
  // 关卡最佳星级：已推进过（progress 之后）的关卡必已通关，旧存档缺记录时至少回填 1 星；星级钳制 0-3
  if(!sv.stars||typeof sv.stars!=='object')sv.stars={};
- for(let n=1;n<=10;n++){const v=Math.max(0,Math.min(3,sv.stars[n]|0));
+ for(let n=1;n<=MAX_LEVEL;n++){const v=Math.max(0,Math.min(3,sv.stars[n]|0));
   sv.stars[n]=v||(n<(sv.progress||1)?1:0);if(!sv.stars[n])delete sv.stars[n]}
- if(!sv.dropPity||typeof sv.dropPity!=='object')sv.dropPity={blue:0,purple:0,bossRed:0};
- ['blue','purple','bossRed'].forEach(k=>{if(!(sv.dropPity[k]>=0))sv.dropPity[k]=0});
- sv.ver=8;return sv}
+ if(!sv.dropPity||typeof sv.dropPity!=='object')sv.dropPity={blue:0,purple:0,gold:0,bossRed:0};
+ ['blue','purple','gold','bossRed'].forEach(k=>{if(!(sv.dropPity[k]>=0))sv.dropPity[k]=0});
+ sv.progress=Math.max(1,Math.min(MAX_LEVEL+1,sv.progress||1));
+ sv.selLevel=Math.max(1,Math.min(MAX_LEVEL,sv.selLevel||1));
+ sv.ver=10;return sv}
 function catStatsAt(id,star,lv){const c=catById(id),st=S.cats[id];
  star=star||st.star;lv=lv||st.lv;
  return{atk:Math.round(c.atk*(1+(lv-1)*.055)*STAR_ATK_MUL(star)),
   hp:Math.round(c.hp*(1+(lv-1)*.05)*STAR_ATK_MUL(star)),
-  cap:Math.min(10+star*10,10+((S.progress||1)-1)*5),starCap:10+star*10,
+  cap:Math.min(10+star*10,chapterLvCap()),starCap:10+star*10,
   power:Math.round((c.atk*(1+(lv-1)*.055)*.5+c.hp*.02)*STAR_ATK_MUL(star))}}
 function starUpCat(id,pay){const st=S.cats[id];
  if(!st.owned)return{err:'还没招募到这只猫'};
@@ -279,7 +295,7 @@ function autoEquipCat(catId){ // 只穿未被其他猫占用的最适配装备�
   if(best)catEquipOf(catId)[s.id]=best.uid});
  trackStat('equips');save();return{before,after:catPower(catId)}}
 function sortBag(){const qo={red:0,gold:1,purple:2,blue:3,green:4,grey:5};
- S.bag.sort((a,b)=>(qo[a.q]-qo[b.q])||(b.atk-a.atk));save()}
+ S.bag.sort((a,b)=>((b.tier||1)-(a.tier||1))||(qo[a.q]-qo[b.q])||(b.atk-a.atk));save()} // 阶数优先，其次品质
 function useItem(id){const def=ITEMS[id];
  if(!def)return{err:'道具不存在'};
  if(!(S.items&&S.items[id]>0))return{err:'背包里没有这个道具'};
