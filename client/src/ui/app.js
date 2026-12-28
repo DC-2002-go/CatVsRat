@@ -23,9 +23,10 @@ const img=(src,cls,style)=>`<img ${cls?`class="${cls}"`:''} src="${src}" ${style
 function resBar(){return `<div class="avatarTop" onclick="showAccount()">${img(A+'avatars/avatar-daju.png')}<span>${S.progress}关</span></div>
  <div class="accountPill" onclick="showAccount()">${CUR.uid==='guest'?'游客 · 登录':CUR.name}</div>
  <div class="resbar">
-  <div class="respill">${img(A+'icons/icon-res-fish.png')}${S.fish}<span class="plus">+</span></div>
-  <div class="respill">${img(A+'icons/icon-res-coin.png')}${S.coin}<span class="plus">+</span></div>
-  <div class="respill">${img(A+'icons/icon-res-ticket.png')}${S.ticket}<span class="plus">+</span></div>
+  <div class="respill" onclick="toast('小鱼干：通关/任务/签到获得')">${img(A+'icons/icon-res-fish.png')}${S.fish}<span class="plus">+</span></div>
+  <div class="respill" onclick="toast('金币：通关/任务获得')">${img(A+'icons/icon-res-coin.png')}${S.coin}<span class="plus">+</span></div>
+  <div class="respill" onclick="showGacha()">${img(A+'icons/icon-res-ticket.png')}${S.ticket}<span class="plus">+</span></div>
+  <div class="respill gemPill" onclick="showGemShop()">${img(A+'icons/icon-res-gem.png')}${S.gem}<span class="plus">+</span></div>
  </div>`}
 function btn(label,cls,onclick,extra=''){return `<button class="btn ${cls}" onclick="${onclick}" ${extra}>${img(U+(cls.includes('primary')?'ui-btn-primary.png':'ui-btn-secondary.png'),'bg')}<span>${label}</span></button>`}
 function toast(msg){const t=el('div','toast',msg);stage.appendChild(t);setTimeout(()=>t.remove(),1900)}
@@ -34,6 +35,39 @@ const RES_META={fish:['鱼干','icon-res-fish'],coin:['金币','icon-res-coin'],
 function rewardText(r,sign='+'){return Object.entries(r||{}).filter(([,v])=>v).map(([k,v])=>((RES_META[k]||[k])[0])+sign+v).join(' ')}
 function rewardIcons(r){return Object.entries(r||{}).filter(([,v])=>v).map(([k,v])=>{const m=RES_META[k]||[k,'icon-ui-star'];
  return `<span class="rewItem">${img(A+'icons/'+m[1]+'.png')}${m[0]}x${v}</span>`}).join('')}
+
+/* ---------- 钻石用途（用户反馈：钻石干啥的要看得见） ----------
+   钻石是高级货币，只在顶部货币栏显示、不进背包。用途：补签5 / 三选一刷新3（免费次数用完后）/
+   防线失守复活续关10（每局1次）/ 兑换抽猫券·经验书·鱼干。获取：签到/任务/完美通关/礼包 */
+const GEM_USES=[
+ {icon:'icon-res-ticket',name:'兑换抽猫券 ×3',cost:10,desc:'招募新猫/升星本体',act:"gemExchange('ticket',3,10)"},
+ {icon:'icon-ui-star',name:'兑换经验书 ×5',cost:5,desc:'给小猫升级 +50经验/本',act:"gemExchange('expBooks',5,5)"},
+ {icon:'icon-res-fish',name:'兑换小鱼干 ×1000',cost:5,desc:'通用货币',act:"gemExchange('fish',1000,5)"},
+ {icon:'icon-res-gem',name:'漏签补签',cost:5,desc:'在签到页点漏签日补签',act:"closeGemShop();showSign()"},
+ {icon:'icon-elem-paw',name:'三选一刷新',cost:3,desc:'战斗中免费刷新用完后可用',act:"toast('战斗中选择强化时，免费刷新用完会出现钻石刷新')"},
+ {icon:'icon-res-heart',name:'复活续关',cost:10,desc:'防线失守时恢复50%耐久继续打，每局1次',act:"toast('防线失守时会自动弹出复活续关')"},
+];
+function showGemShop(){
+ let box=document.querySelector('#gemBox');
+ if(!box){box=el('div','');box.id='gemBox';stage.appendChild(box)}
+ box.innerHTML=`<div class="modal" style="z-index:80"><div class="creamPanel" style="padding:30px 34px;width:640px;max-height:calc(1080px + var(--extra,0px)*.4);overflow-y:auto">
+  <div style="text-align:center">${img(A+'icons/icon-res-gem.png','','width:110px;height:110px;object-fit:contain;filter:drop-shadow(0 0 22px rgba(90,200,255,.9))')}
+   <div class="title" style="font-size:44px;color:#8a4b12;text-shadow:none">钻石 · 当前 ${S.gem}</div>
+   <div style="font-weight:800;color:#a86a24;font-size:23px;margin-top:4px">高级货币：签到 / 任务 / 完美通关 / 礼包获得</div></div>
+  <div style="display:grid;gap:12px;margin-top:20px">
+  ${GEM_USES.map(u=>`<div class="taskRow" style="padding:10px 6px">
+    ${img(A+'icons/'+u.icon+'.png','','width:72px;height:72px;object-fit:contain;flex:0 0 auto')}
+    <div style="flex:1"><div style="font-weight:900;color:#6b3d10;font-size:27px">${u.name}</div>
+     <div style="font-weight:800;color:#a86a24;font-size:22px">${u.desc}</div></div>
+    <div class="miniBtn gold" style="white-space:nowrap" onclick="${u.act}">${u.cost} 钻石</div></div>`).join('')}
+  </div>
+  <div style="display:flex;justify-content:center;margin-top:22px">${btn('知道了','btn-primary','closeGemShop()')}</div>
+ </div></div>`}
+function closeGemShop(){const b=document.querySelector('#gemBox');if(b)b.innerHTML=''}
+function gemExchange(key,amount,cost){
+ if(S.gem<cost){toast(`钻石不足，需要 ${cost} 钻石（签到/任务/完美通关可获得）`);return}
+ S.gem-=cost;S[key]=(S[key]||0)+amount;save();SFX.gacha();showGemShop();
+ toast(`兑换成功：${(RES_META[key]||[key])[0]} +${amount}（剩钻石 ${S.gem}）`)}
 function catCard(id,w,h,opts={}){const c=catById(id),st=S.cats[id];
  return `<div class="catcard q-${c.q} ${st.owned?'':'locked'} ${opts.sel?'selCard':''}" style="width:${w}px;height:${h}px" ${opts.onclick?`onclick="${opts.onclick}"`:''}>
   ${(st.dupe||0)>0&&opts.dupe!==false?`<span class="dupeBadge">本体×${st.dupe}</span>`:''}
@@ -104,7 +138,11 @@ function taskClaimable(){const t=taskDefs();let n=0;
  t.daily.forEach(x=>{if(x.cur>=x.goal&&!dailyState().claimed.includes(x.id))n++});
  [...t.main,...t.achieve].forEach(x=>{if(x.cur>=x.goal&&!(S.tasksClaimed||{})[x.id])n++});return n}
 let taskTab='daily';
-function showTasks(tab){taskTab=tab||taskTab;const t=taskDefs(),list=t[taskTab];
+function taskClaimed(tab,id){return tab==='daily'?dailyState().claimed.includes(id):!!(S.tasksClaimed||{})[id]}
+function showTasks(tab){taskTab=tab||taskTab;const t=taskDefs();
+ // 任务排序（用户追加）：可领取（完成未领）最前 → 进行中其次 → 已领取自动沉底；三页签一致，组内保持原顺序
+ const rank=x=>taskClaimed(taskTab,x.id)?2:x.cur>=x.goal?0:1;
+ const list=[...t[taskTab]].sort((a,b)=>rank(a)-rank(b));
  const tabs=[['daily','每日任务'],['main','主线任务'],['achieve','成就任务']];
  screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}${resBar()}
  <div class="backBtn" onclick="showHome()">${img(U+'ui-btn-icon.png')}<b><svg viewBox="0 0 24 24" width="44" height="44"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#7a3a00" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></b></div>
@@ -119,7 +157,7 @@ function showTasks(tab){taskTab=tab||taskTab;const t=taskDefs(),list=t[taskTab];
   ${tabs.map(([k,label])=>`<div class="taskTab ${taskTab===k?'on':''}" onclick="showTasks('${k}')">${label}</div>`).join('')}
  </div>
  <div class="creamPanel" style="margin:18px 30px 0;padding:16px 20px;max-height:calc(760px + var(--extra,0px)*.5);overflow-y:auto;overflow-x:hidden;box-sizing:border-box">
-  ${list.map(x=>{const claimed=taskTab==='daily'?dailyState().claimed.includes(x.id):(S.tasksClaimed||{})[x.id];
+  ${list.map(x=>{const claimed=taskClaimed(taskTab,x.id);
    const done=x.cur>=x.goal,pct=Math.min(100,x.cur/x.goal*100);
    return `<div class="taskRow ${done&&!claimed?'ready':''}">
     ${img(A+'icons/icon-ui-star.png','','width:62px;height:62px;object-fit:contain')}
@@ -241,12 +279,20 @@ const BattleUI={
      ${img(U+'ui-card-frame.png','frame')}<span class="tag">${s.tag}</span>
      ${img(A+'icons/'+s.icon+'.png','icon')}<h3>${s.name}</h3><p>${s.desc}</p>
      <div class="stack">已持有层数 ${'●'.repeat(b.stacks[s.id]||0)}${'○'.repeat(Math.max(0,3-(b.stacks[s.id]||0)))}</div></div>`).join('')}</div>
-   <div style="margin-top:20px">${btn('↻ 免费刷新（剩'+b.refresh+'次）','btn-secondary','refreshChoice()')}</div>
+   <div style="margin-top:20px">${b.refresh>0?btn('↻ 免费刷新（剩'+b.refresh+'次）','btn-secondary','refreshChoice()')
+    :btn('↻ 钻石刷新（3钻石 · 当前'+S.gem+'）','btn-secondary','refreshChoiceGem()')}</div>
   </div></div>`},
+ showRevive(b){$('#pauseBox').innerHTML=`<div class="modal" style="background:rgba(35,18,4,.6)"><div class="creamPanel" style="padding:38px 48px;width:600px;text-align:center">
+   ${img(A+'icons/icon-res-heart.png','','width:130px;height:130px;object-fit:contain;filter:drop-shadow(0 0 24px rgba(255,90,90,.8))')}
+   <div class="title" style="font-size:46px;color:#8a4b12;text-shadow:none">防线失守！</div>
+   <div style="font-weight:800;color:#a86a24;font-size:25px;line-height:1.55;margin:10px 0 22px">已击退 ${b.kills}/${b.total} 只<br>花 10 钻石复活续关：恢复 50% 粮仓耐久继续打（每局 1 次）<br>当前钻石 ${S.gem}</div>
+   <div style="display:grid;gap:16px">${btn('💎 10钻石复活续关','btn-primary','reviveBattle()')}
+   ${btn('放弃本局','btn-secondary','giveUpBattle()')}</div></div></div>`},
  showResult(r){showResult(r)},
 };
 function pickSkill(id){applySkill(SKILLS.find(s=>s.id===id));SFX.level();$('#choiceBox').innerHTML='';B.paused=false;B.last=performance.now()}
-function refreshChoice(){if(B.refresh<=0){toast('刷新次数用完了');return}B.refresh--;SFX.click();BattleUI.showChoice(B)}
+function refreshChoice(){if(B.refresh<=0){toast('免费刷新用完了，可用 3 钻石刷新');return}B.refresh--;SFX.click();BattleUI.showChoice(B)}
+function refreshChoiceGem(){if(S.gem<3){toast('钻石不足，刷新需要 3 钻石');return}S.gem-=3;save();SFX.click();BattleUI.showChoice(B);toast('钻石 -3，强化已刷新')}
 function toggleSpeed(){B.speed=B.speed>=4?1:B.speed*2;$('#speedTxt').textContent='×'+B.speed;SFX.click()}
 function pauseBattle(){B.paused=true;$('#pauseBox').innerHTML=`<div class="modal"><div class="creamPanel" style="padding:44px 54px;text-align:center">
  <div class="title" style="font-size:40px;color:#8a4b12;text-shadow:none">暂停</div>
@@ -254,6 +300,10 @@ function pauseBattle(){B.paused=true;$('#pauseBox').innerHTML=`<div class="modal
  ${btn('撤退回主界面','btn-secondary','quitBattle()')}</div></div></div>`}
 function resumeBattle(){$('#pauseBox').innerHTML='';B.paused=false;B.last=performance.now()}
 function quitBattle(){B.over=true;cancelAnimationFrame(B.raf);showHome()}
+function reviveBattle(){if(S.gem<10){toast('钻石不足，复活续关需要 10 钻石');return}
+ S.gem-=10;save();B.revived=true;B.def=Math.round(B.defMax*.5);B.paused=false;B.last=performance.now();
+ $('#pauseBox').innerHTML='';SFX.level();B.ui.banner('复活续关！粮仓耐久恢复50%');toast('钻石 -10，继续守仓！')}
+function giveUpBattle(){$('#pauseBox').innerHTML='';B.paused=false;endBattle(false)}
 /* ---------- 结算 ---------- */
 function showResult(r){const chests=['item-chest-blue','item-chest-purple','item-chest-red'];
  const labels=['成功通关','半血通关','完美通关'];
@@ -381,16 +431,11 @@ let bagTab='all';
 const BAG_TABS=[['all','全部'],['item','道具'],['gift','礼包'],['mat','材料'],['equip','装备']];
 function bagCells(){
  const cells=[];
- // 资源类道具（可使用/跳转）
+ // 道具/材料（货币只在顶部货币栏显示，不进背包：鱼干/金币/抽猫券/钻石）
  cells.push({cat:'item',icon:A+'icons/icon-ui-star.png',name:'经验书',num:S.expBooks||0,
   desc:'给小猫+50经验',act:`showDetail(S.selCat)`,actLabel:'去使用'});
  cells.push({cat:'mat',icon:A+'icons/icon-elem-paw.png',name:'猫咪碎片',num:S.frag||0,
   desc:'升星/兑换',act:`showDecompose()`,actLabel:'去使用'});
- cells.push({cat:'item',icon:A+'icons/icon-res-ticket.png',name:'抽猫券',num:S.ticket,
-  desc:'招募小猫',act:`showGacha()`,actLabel:'去招募'});
- cells.push({cat:'mat',icon:A+'icons/icon-res-gem.png',name:'钻石',num:S.gem,desc:'补签等',act:`showSign()`,actLabel:'去签到'});
- cells.push({cat:'mat',icon:A+'icons/icon-res-fish.png',name:'小鱼干',num:S.fish,desc:'通用货币',act:`showHome()`,actLabel:'去闯关'});
- cells.push({cat:'mat',icon:A+'icons/icon-res-coin.png',name:'金币',num:S.coin,desc:'通用货币',act:`showHome()`,actLabel:'去闯关'});
  for(const id in ITEMS){const n=(S.items||{})[id]||0;if(n>0)
   cells.push({cat:'gift',icon:A+ITEMS[id].icon,name:ITEMS[id].name,num:n,desc:ITEMS[id].desc,
    act:`openGift('${id}')`,actLabel:'开启'})}
@@ -411,7 +456,7 @@ function showBag(tab){bagTab=tab||bagTab;
   ${img(A+'decor/decor-wheat.png','','position:absolute;right:170px;top:86px;width:76px')}
   <div class="title" style="font-size:56px">背包</div>
   <div style="display:inline-block;background:rgba(255,243,214,.94);border:3px solid #a86a24;border-radius:16px;padding:2px 26px;font-weight:900;color:#8a4b12;font-size:25px">
-   道具 ${all.filter(c=>c.cat!=='equip').length} 类 · 装备 ${S.bag.length} 件 · 礼包在背包开启</div>
+   道具 ${all.filter(c=>c.cat!=='equip').length} 类 · 装备 ${S.bag.length} 件 · 货币看顶部栏</div>
  </div>
  <div class="creamPanel" style="margin:16px 30px 0;padding:12px 18px">
   <div style="font-weight:900;color:#6b3d10;font-size:26px;margin-bottom:8px">🐾 每只小猫独立装备栏（点猫去穿戴）</div>

@@ -122,7 +122,7 @@ function tick(dt){
    B.parts.push({x:r.x+rnd(-22,22),y:r.y+10,vx:rnd(-30,30),vy:rnd(-16,6),life:rnd(.25,.45),color:'rgba(196,160,105,.8)',r:rnd(3,6),grav:30});
   if(r.y>VIEW_H-299){r.hp=0;r.escaped=1;B.def-=r.d.dmg*B.level.dmg*B.lineup.reduce((a,id)=>a*((catById(id).passive||{}).defReduce||1),1);B.shake=8;SFX.hurt();
    addText(r.x,1010,'-'+Math.round(r.d.dmg*B.level.dmg),'#ff5040',40);
-   if(B.def<=0){B.def=0;endBattle(false)}}
+   if(B.def<=0){B.def=0;if(!B.revived&&!B.reviveOffered){B.reviveOffered=true;B.paused=true;B.ui.showRevive(B)}else endBattle(false)}}
  }
  B.rats=B.rats.filter(r=>r.hp>0);
  for(const t of B.texts){t.y-=62*dt;t.life-=dt}B.texts=B.texts.filter(t=>t.life>0);

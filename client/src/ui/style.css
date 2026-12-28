@@ -244,3 +244,9 @@ body{background:#5d8f3e;font-family:"PingFang SC","Microsoft YaHei",sans-serif;o
 .taskReward{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;font-weight:800;color:#a86a24;font-size:23px;margin-top:6px;line-height:1.2}
 .rewItem{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .rewItem img{width:32px;height:32px;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(90,45,5,.35))}
+
+/* 顶部货币栏 4 币（鱼干/金币/抽猫券/钻石）：货币只在这里显示，不进背包；钻石栏点击看用途 */
+.resbar{gap:10px}
+.respill{font-size:23px;cursor:pointer}
+.respill img{width:40px;height:40px}
+.gemPill{border-color:#3a9ad4;background:linear-gradient(#f2fbff,#d8f0ff);color:#14608a}
