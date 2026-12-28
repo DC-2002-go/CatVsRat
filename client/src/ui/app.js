@@ -23,8 +23,8 @@ const img=(src,cls,style)=>`<img ${cls?`class="${cls}"`:''} src="${src}" ${style
 const fmtRes=n=>n>=100000?Math.floor(n/10000)+'万':n>=10000?(n/10000).toFixed(1).replace('.0','')+'万':''+n;
 const MAP_SEASONS=['spring','autumn','winter','night'];
 const mapBg=chapter=>A+'bg/bg-map-'+MAP_SEASONS[(chapter-1)%4]+'.webp';
-function resBar(){return `<div class="avatarTop" onclick="showAccount()">${img(A+'avatars/avatar-daju.png')}<span>${S.progress>MAX_LEVEL?'全通关':lvLabel(S.progress)+'关'}</span></div>
- <div class="accountPill" onclick="showAccount()">${CUR.uid==='guest'?'游客 · 登录':CUR.name}</div>
+function resBar(){return `<div class="avatarTop" onclick="showAccount()">${img(A+'avatars/avatar-daju.png')}</div>
+ <div class="accountPill" onclick="showAccount()">${CUR.uid==='guest'?'游客':CUR.name}</div>
  <div class="resbar">
   <div class="respill" onclick="toast('鱼干')">${img(A+'icons/icon-res-fish.png')}<span class="resNum">${fmtRes(S.fish)}</span><span class="plus">+</span></div>
   <div class="respill" onclick="toast('金币')">${img(A+'icons/icon-res-coin.png')}<span class="resNum">${fmtRes(S.coin)}</span><span class="plus">+</span></div>
@@ -148,9 +148,8 @@ function showHome(){AudioSys.setScene('home');const lv=LEVELS.find(l=>l.n===S.se
   ${sideBtnHtml(238,A+'icons2/icon-sign.webp','签到','showSign()',canSignToday()?'1':'','sign')}
   ${sideBtnHtml(338,A+'icons2/icon-tasks.webp','任务','showTasks()',taskClaimable()||'','tasks')}
   ${sideBtnHtml(438,A+'icons2/icon-gacha.webp','招募','showGacha()','')}
-  <div class="sideBtn rightSide" style="top:238px" onclick="showMail()">${img(A+'icons2/icon-mail.webp')}${mailUnread()?'<span class="dot">!</span>':''}<label>邮件</label></div>
-  <div class="sideBtn rightSide" style="top:338px" onclick="toast('好友系统筹备中，先用排行榜比一比')">${img(A+'icons2/icon-friends.webp')}<label>好友</label></div>
-  <div class="sideBtn rightSide" style="top:438px" onclick="showSign()">${img(A+'icons2/icon-chest.webp')}<label>活动</label></div>
+  <div class="sideBtn rightSide" style="top:238px" onclick="toast('好友系统筹备中，先用排行榜比一比')">${img(A+'icons2/icon-friends.webp')}<label>好友</label></div>
+  <div class="sideBtn rightSide" style="top:338px" onclick="showSign()">${img(A+'icons2/icon-chest.webp')}<label>活动</label></div>
   ${nodes}
   <div class="homeBottom">
    ${stuckGuideHtml(lv,true)}
@@ -361,7 +360,7 @@ function showSign(justSigned){
  <div class="creamPanel" style="margin:calc(26px + var(--extra,0px)*.16) 34px 0;padding:24px 22px">
   <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px">${cells}</div>
   <div style="text-align:center;color:#a86a24;font-weight:800;font-size:23px;margin-top:16px">
-   漏签可花 5 钻石补签（广告补签预留）· 7天一轮，签满开启新轮</div>
+   漏签可花 5 钻石补签 · 7天一轮</div>
  </div>
  <div style="display:flex;gap:20px;justify-content:center;margin-top:calc(26px + var(--extra,0px)*.1)">
   ${info.canSign?btn('🐾 今日签到','btn-primary',`doSignDay(${info.day},false)`,'style="width:420px"')
@@ -624,7 +623,7 @@ function showBag(tab){bagTab=tab||bagTab;
   ${img(A+'decor/decor-wheat.png','','position:absolute;right:170px;top:86px;width:76px')}
   <div class="title" style="font-size:56px">背包</div>
   <div style="display:inline-block;background:rgba(255,243,214,.94);border:3px solid #a86a24;border-radius:16px;padding:2px 26px;font-weight:900;color:#8a4b12;font-size:25px">
-   道具 ${all.filter(c=>c.cat!=='equip').length} 类 · 装备 ${all.filter(c=>c.cat==='equip').length} 件（已穿戴的不在背包显示） · 货币看顶部栏</div>
+   道具 ${all.filter(c=>c.cat!=='equip').length} 类 · 装备 ${all.filter(c=>c.cat==='equip').length} 件（已穿戴不显示）</div>
  </div>
  <div class="creamPanel" style="margin:16px 30px 0;padding:12px 18px">
   <div style="font-weight:900;color:#6b3d10;font-size:26px;margin-bottom:8px">🐾 每名角色独立装备栏（点猫去装备）</div>
@@ -636,8 +635,8 @@ function showBag(tab){bagTab=tab||bagTab;
      <div style="font-weight:800;color:${CLS[c.cls].color};font-size:20px">${CLS[c.cls].name} · 装备${n}/6</div></div>`}).join('')}
   </div>
  </div>
- <div style="display:flex;gap:10px;justify-content:center;margin-top:16px;position:relative;z-index:6">
-  ${BAG_TABS.map(([k,label])=>`<div class="taskTab ${bagTab===k?'on':''}" style="padding:8px 22px;font-size:26px" onclick="showBag('${k}')">${label}</div>`).join('')}
+ <div style="display:flex;gap:8px;justify-content:center;margin:16px 24px 0;position:relative;z-index:6">
+  ${BAG_TABS.map(([k,label])=>`<div class="taskTab ${bagTab===k?'on':''}" style="padding:8px 4px;font-size:25px" onclick="showBag('${k}')">${label}</div>`).join('')}
   <div class="miniBtn" onclick="doSortBag()">🧹 整理</div>
  </div>
  <div class="creamPanel" style="margin:14px 30px 0;padding:16px;max-height:calc(560px + var(--extra,0px)*.5);overflow-y:auto">
@@ -1221,7 +1220,7 @@ function activityHtml(){const a=activityState();
   <div style="flex:1;padding-top:40px"><div class="actTrack">
    <div class="actFill" style="width:${Math.min(100,val/defs[defs.length-1].at*100)}%"></div>
    ${defs.map((d,i)=>{const got=claimed.includes(i),ready=!got&&val>=d.at;
-     return `<div class="actChest ${got?'got':ready?'ready':''}" style="left:${d.at/defs[defs.length-1].at*100}%"
+     return `<div class="actChest ${got?'got':ready?'ready':''}" style="left:min(${d.at/defs[defs.length-1].at*100}%,calc(100% - 28px))"
       onclick="claimActivity('${kind}',${i})">${img(A+'items/item-chest-'+['blue','purple','red','red'][i]+'.png')}<label>${d.at}</label></div>`}).join('')}
   </div></div></div>`;
  return `<div class="creamPanel actPanel">
