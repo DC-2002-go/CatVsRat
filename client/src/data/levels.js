@@ -53,19 +53,48 @@ const CH1=[
  {name:'麦田小路',rec:210,total:160,dur:180,hp:520,dmg:.85,spd:.96},
  {name:'池塘边',rec:300,total:190,dur:190,hp:700,dmg:1,spd:1},
  {name:'村口防线',rec:430,total:220,dur:200,hp:920,dmg:1.15,spd:1.03},
- {name:'铁桶关口',rec:680,total:260,dur:210,hp:1180,dmg:1.35,spd:1.06},
+ {name:'铁桶关口',rec:680,total:260,dur:210,hp:1350,dmg:1.35,spd:1.06},
  {name:'丰收谷底',rec:620,total:250,dur:205,hp:1100,dmg:1.25,spd:1.05},
- {name:'旧磨坊',rec:860,total:290,dur:215,hp:1500,dmg:1.5,spd:1.09},
- {name:'鼠洞外围',rec:1080,total:320,dur:225,hp:1950,dmg:1.7,spd:1.12},
- {name:'巢穴通道',rec:1280,total:350,dur:235,hp:2500,dmg:1.95,spd:1.15},
+ {name:'旧磨坊',rec:860,total:290,dur:215,hp:1650,dmg:1.5,spd:1.09},
+ {name:'鼠洞外围',rec:1080,total:320,dur:225,hp:2145,dmg:1.7,spd:1.12},
+ {name:'巢穴通道',rec:1280,total:350,dur:235,hp:2750,dmg:1.95,spd:1.15},
  {name:'鼠王巢穴',rec:1750,total:380,dur:245,hp:3200,dmg:2.3,spd:1.18},
 ];
 const stageRecMul=s=>s===5?1.35:s===6?.90:s===10?1.4:1;
 const stageHpMul=s=>s===5?1.15:s===6?.92:s===10?1.6:1;
+/* 预期养成模型（与 tools/simulate-levels.mjs 同口径，禁止两处各写一份数值）：
+   阵容台阶 1-1~1-2 单角色、1-3~1-5 双角色、1-6 起三角色；等级/星级/装备期望见模拟工具。
+   装备期望用解析近似（品质均值随进度迁移），模拟工具用掉落表精确值校验比值带。 */
+function expectedPower(n){
+ const cats=n<=2?1:n<=5?2:3;
+ const lv=Math.min(60,1+9*(1-Math.exp(-(n-1)/8))+Math.max(0,n-10)*0.36);
+ const star=1+Math.min(4,(n-1)/42);
+ const tier=Math.ceil(n/10),stage=((n-1)%10)+1;
+ const F=(1.25+0.35*Math.sqrt(Math.max(0,tier-1))+0.33*Math.max(0,tier-1))*(0.94+0.012*stage);
+ const u=Math.min(1,Math.max(0,(n-10)/140));
+ const mul=n<=10?1.3+0.29*n:3.3+2.2*u+(stage===10?0.55:stage===5?0.35:stage===6?0.15:0); // 品质倍率期望近似（白1绿1.6蓝2.4紫3.6金5.2红7.5加权）
+ const fill=Math.min(1,Math.max(0,(n-1)/9)*0.85+(n>10?0.15:0));
+ const affixAtk=2.6*F*Math.sqrt(mul)*Math.min(1,0.35+u);
+ const equipAtk=(6*24*mul*F*0.45+6*affixAtk)*fill;
+ const basePower=(340*(1+(lv-1)*.055)*.5+46)*(1+(star-1)*.12);
+ return cats*(basePower+equipAtk*1.15);
+}
+const targetRatio=n=>{const s=stageOf(n);return s===10?0.92:s===5?0.95:s===6?1.30:1.15};
+const recOf=n=>Math.max(120,Math.round(expectedPower(n)/targetRatio(n)/10)*10);
+/* 地图环境词缀（每图一种，关卡简介明示，战斗生效） */
+const MAP_AFFIX=[
+ {id:'baby',name:'春野幼鼠潮',desc:'幼鼠占比提升',babyMul:2},
+ {id:'harvest',name:'金秋丰收',desc:'通关鱼干/金币 +15%',rewardMul:1.15},
+ {id:'snow',name:'雪原严寒',desc:'鼠速 -10%，鼠血量 +15%',spdMul:0.9,hpMul:1.15},
+ {id:'boom',name:'菇林爆爆鼠',desc:'爆爆鼠占比提升',bomberMul:2.2},
+ {id:'ember',name:'枫火余烬',desc:'鼠血量 +10%，经验 +15%',hpMul:1.10,expMul:1.15},
+ {id:'castle',name:'城堡重甲',desc:'盾甲/铁桶鼠占比提升，鼠血量 +8%',tankMul:1.8,hpMul:1.08},
+];
+const affixOf=n=>MAP_AFFIX[mapOf(n)-1];
 function levelFormula(n){ // 11..150 关难度公式（锚点 1-10：rec1750/hp3200/total380/dur245/dmg2.3/spd1.18）
  const s=stageOf(n),k=n-10,sat=1-Math.exp(-k/25);
  return{
-  rec:Math.round(1750*Math.exp(.55*sat+.0115*k)*stageRecMul(s)/1.4/10)*10,
+  rec:recOf(n),
   hp:Math.round(3200*Math.exp(.5*sat+.0042*k)*stageHpMul(s)/1.6),
   total:Math.round(380+90*(1-Math.exp(-k/45))+(s===10?25:s===5?15:0)),
   dur:Math.round(245+40*(1-Math.exp(-k/50))),
@@ -77,7 +106,7 @@ for(let n=1;n<=MAX_LEVEL;n++){
  const base=n<=10?CH1[n-1]:levelFormula(n);
  registerLevel({n,chapter:c,stage:s,hue:ch.hue,theme:ch.name,
   name:n<=10?base.name:ch.place+STAGE_SUFFIX[s-1],
-  rec:base.rec,total:base.total,dur:base.dur,hp:base.hp,dmg:base.dmg,spd:base.spd,
+  rec:recOf(n),total:base.total,dur:base.dur,hp:base.hp,dmg:base.dmg,spd:base.spd,
   x:NODE_POS[s-1][0],y:NODE_POS[s-1][1],
   ...(s===5?{gate:'elite',elite:ch.elite}:s===10?{gate:'BOSS',elite:ch.boss}:s===6?{valley:1}:{})});
 }

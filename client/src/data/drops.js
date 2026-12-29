@@ -12,12 +12,12 @@ const DROP_CH1={
  2:{count:1,extra:0,  equipLv:[2,4],  quality:{grey:300,green:500,blue:200}},
  3:{count:1,extra:.1, equipLv:[3,5],  quality:{grey:150,green:450,blue:350,purple:50}},
  4:{count:1,extra:.1, equipLv:[4,6], quality:{grey:50,green:400,blue:430,purple:120}},
- 5:{count:1,extra:.3, equipLv:[5,7], quality:{green:250,blue:450,purple:270,gold:30}},
- 6:{count:1,extra:.2, equipLv:[6,8],quality:{green:300,blue:480,purple:200,gold:20}},
+ 5:{count:2,extra:.3, equipLv:[5,7], quality:{green:250,blue:450,purple:270,gold:30}},
+ 6:{count:2,extra:.2, equipLv:[6,8],quality:{green:300,blue:480,purple:200,gold:20}},
  7:{count:1,extra:.15,equipLv:[7,9],quality:{green:150,blue:500,purple:300,gold:50}},
  8:{count:1,extra:.15,equipLv:[8,10],quality:{green:50,blue:450,purple:400,gold:100}},
  9:{count:1,extra:.2, equipLv:[9,11],quality:{blue:400,purple:430,gold:170}},
- 10:{count:2,extra:0, equipLv:[10,12],quality:{blue:150,purple:470,gold:320,red:60}},
+ 10:{count:3,extra:0, equipLv:[10,12],quality:{blue:150,purple:470,gold:320,red:60}},
 };
 const DROP_ANCHORS=[ // 品质分布锚点（u=进度）：蓝紫→紫金单调迁移，锚点间线性插值
  [0,  {green:40,blue:360,purple:420,gold:180}],
@@ -40,7 +40,7 @@ function dropFormula(n){ // 11..150 关掉落公式
  const top=Object.keys(quality).sort((x,y)=>quality[y]-quality[x])[0];
  quality[top]+=1000-assigned;                            // 凑满总权重1000
  const lo=(chapterOf(n)-1)*10+s; // 装等=(阶-1)*10+章内关序，区间+2（精英/BOSS多+1）
- return{count:s===10?2:1,
+ return{count:s===10?3:(s===5||s===6)?2:1,
   extra:s===10?0:s===5?.3:s===6?.25:Math.round((.12+.13*u)*100)/100,
   equipLv:[lo,lo+2+(s===5||s===10?1:0)],quality};
 }
@@ -60,17 +60,19 @@ function clearRewards(n,win,tier){
  const fish=n<=10?260+n*90:1160+(n-10)*55;
  const coin=n<=10?420+n*130:1720+(n-10)*80;
  const mul=win?1:.7;
+ const s=stageOf(n);
  return{fish:Math.round(fish*mul),coin:Math.round(coin*mul),
-  ticket:win?(stageOf(n)%2===0?2:1):1,gem:tier===3?3:tier===2?1:0};
+  ticket:win?(s===10?3:(s===5||s===6)?1:0):0,gem:tier===3?1:0}; // 券只精英/奖励/BOSS，钻石三星1（2026-12-29收紧）
 }
 const catExpReward=(n,win)=>Math.round((n<=10?40+n*35:390+(n-10)*22)*(win?1:.6));
 const expBookReward=(n,win)=>win?2+Math.ceil(Math.min(n,30)/2)+Math.floor(Math.max(0,n-30)/15):1;
 // 首通奖励（每关一次，结算发放；简介面板明示，随章节提升，BOSS关三倍档）
 function firstClearReward(n){
  const c=chapterOf(n);
- const base={fish:200+n*30,coin:300+n*45,ticket:2+Math.floor(c/5),
-  expBooks:3+Math.floor(n/20),gem:2+Math.floor(n/30)};
- if(isBossLevel(n))return{fish:base.fish*2,coin:base.coin*2,ticket:base.ticket+3,
-  expBooks:base.expBooks+7,gem:base.gem+8};
+ const s=stageOf(n);
+ const base={fish:200+n*30,coin:300+n*45,ticket:s===5?2:s===6?1:0,
+  expBooks:3+Math.floor(n/20),gem:1+Math.floor(n/50)};
+ if(isBossLevel(n))return{fish:base.fish*2,coin:base.coin*2,ticket:5,
+  expBooks:base.expBooks+7,gem:base.gem+5};
  return base;
 }

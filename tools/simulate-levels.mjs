@@ -14,7 +14,7 @@ vm.runInContext('globalThis.__D={LEVELS,DROP_TABLES,QUALITY,RATS,tierOfLevel,tie
 const {LEVELS,DROP_TABLES,QUALITY,RATS,tierOfLevel,tierFactor,stageOf}=ctx.__D;
 const QMUL=Object.fromEntries(QUALITY.map(q=>[q.q,q.mul]));
 function expectedPlayer(n){
- const cats=n<=2?1:n<=10?2:3;
+ const cats=n<=2?1:n<=5?2:3; // 1-6起满编（2026-12-29数值优化）
  const lv=Math.min(60,1+9*(1-Math.exp(-(n-1)/8))+Math.max(0,n-10)*0.36);
  const star=1+Math.min(4,(n-1)/42);
  const t=DROP_TABLES[n],equipLv=(t.equipLv[0]+t.equipLv[1])/2;
@@ -34,7 +34,7 @@ function ratPool(lv){ // 怪血池：普通鼠权重均值（含章节权重倾�
  const wOf=r=>(r.weight||10)*Math.pow(r.wCh||1,lv.chapter-1);
  const avg=pool.reduce((a,r)=>a+r.hp*wOf(r),0)/pool.reduce((a,r)=>a+wOf(r),0);
  let p=lv.total*lv.hp*avg*1.1;
- if(lv.gate==='BOSS')p+=lv.hp*46+RATS.elite.hp*lv.hp*4;
+ if(lv.gate==='BOSS')p+=lv.hp*RATS.boss.hp*(1+(lv.chapter-1)*0.45)+RATS.elite.hp*lv.hp*4; // BOSS×30+章节缩放统一口径
  if(lv.gate==='elite')p+=RATS.elite.hp*lv.hp*3;
  return p;
 }
@@ -43,8 +43,9 @@ for(const lv of LEVELS){
  const p=expectedPlayer(lv.n),ratio=p.power/lv.rec;
  const poolRatio=ratPool(lv)/(p.dps*lv.dur*3.2);
  const kind=lv.gate==='BOSS'?'BOSS':lv.gate==='elite'?'精英':lv.valley?'谷底':'普通';
- const [rLo,rHi]=lv.chapter===1&&kind==='普通'?[0.84,2.0]:kind==='普通'||kind==='谷底'?[0.95,2.0]:[0.72,1.36];
- const poolMax=lv.chapter===1&&kind==='普通'?1.6:kind==='BOSS'?2.6:kind==='精英'?1.65:1.15;
+ const target=kind==='BOSS'?0.92:kind==='精英'?0.95:kind==='谷底'?1.30:1.15;
+ const [rLo,rHi]=[target-0.14,target+0.14]; // rec由预期养成反推，近似式与精确模型容差
+ const poolMax=kind==='BOSS'?2.6:kind==='精英'?1.25:lv.chapter===1?1.75:1.0;
  if(ratio<rLo||ratio>rHi){console.log(`⚠ ${lv.chapter}-${lv.stage} ${kind} 战力比 ${ratio.toFixed(2)} 超出 [${rLo},${rHi}]`);err++}
  if(poolRatio>poolMax){console.log(`⚠ ${lv.chapter}-${lv.stage} ${kind} 血池/容量 ${poolRatio.toFixed(2)} > ${poolMax}`);err++}
  if(lv.stage===1||lv.stage===5||lv.stage===6||lv.stage===10)

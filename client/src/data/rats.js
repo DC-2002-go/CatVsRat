@@ -6,5 +6,5 @@ registerRat({id:'fast',name:'疾风鼠',img:'rat-fast',hp:.8,spd:88,dmg:55,exp:3
 registerRat({id:'shield',name:'盾甲鼠',img:'rat-shield',hp:3.2,spd:38,dmg:110,exp:4,scale:112,armor:.45,unlock:3,weight:13,wCh:1.07});
 registerRat({id:'bomber',name:'爆爆鼠',img:'rat-bomber',hp:1.4,spd:58,dmg:260,exp:3,scale:96,unlock:4,weight:9,wCh:1.05});
 registerRat({id:'tank',name:'铁桶鼠',img:'rat-tank',hp:6,spd:30,dmg:160,exp:6,scale:128,unlock:5,weight:7,wCh:1.09});
-registerRat({id:'elite',name:'精英鼠',img:'rat-elite',hp:14,spd:34,dmg:240,exp:16,scale:150,special:'elite',unlock:7});
-registerRat({id:'boss',name:'鼠王',img:'rat-boss',hp:90,spd:22,dmg:520,exp:60,scale:230,special:'boss',unlock:10});
+registerRat({id:'elite',name:'精英鼠',img:'rat-elite',hp:10,spd:34,dmg:240,exp:16,scale:150,special:'elite',unlock:7});
+registerRat({id:'boss',name:'鼠王',img:'rat-boss',hp:30,spd:22,dmg:520,exp:60,scale:230,special:'boss',unlock:10});

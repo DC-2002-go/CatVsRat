@@ -26,10 +26,10 @@ const mapBg=chapter=>A+'bg/bg-map-'+MAP_SEASONS[(chapter-1)%4]+'.webp';
 function resBar(){return `<div class="avatarTop" onclick="showAccount()">${img(A+'avatars/avatar-daju.png')}</div>
  <div class="accountPill" onclick="showAccount()">${CUR.uid==='guest'?'游客':CUR.name}</div>
  <div class="resbar">
-  <div class="respill" onclick="toast('鱼干')">${img(A+'icons/icon-res-fish.png')}<span class="resNum">${fmtRes(S.fish)}</span><span class="plus">+</span></div>
-  <div class="respill" onclick="toast('金币')">${img(A+'icons/icon-res-coin.png')}<span class="resNum">${fmtRes(S.coin)}</span><span class="plus">+</span></div>
-  <div class="respill" onclick="showGacha()">${img(A+'icons/icon-res-ticket.png')}<span class="resNum">${fmtRes(S.ticket)}</span><span class="plus">+</span></div>
-  <div class="respill gemPill" onclick="showShop()">${img(A+'icons/icon-res-gem.png')}<span class="resNum">${fmtRes(S.gem)}</span><span class="plus">+</span></div>
+  <div class="respill" onclick="toast('鱼干：开局补给增益 / 400换经验书')">${img(A+'icons/icon-res-fish.png')}<span class="resNum">${fmtRes(S.fish)}</span><span class="plus">+</span></div>
+  <div class="respill" onclick="toast('金币：角色升级 / 装备锻造重铸')">${img(A+'icons/icon-res-coin.png')}<span class="resNum">${fmtRes(S.coin)}</span><span class="plus">+</span></div>
+  <div class="respill" onclick="${sysUnlocked('gacha')?'showGacha()':"lockedToast('gacha')"}">${img(A+'icons/icon-res-ticket.png')}<span class="resNum">${fmtRes(S.ticket)}</span><span class="plus">+</span></div>
+  <div class="respill gemPill" onclick="${sysUnlocked('shop')?'showShop()':"lockedToast('shop')"}">${img(A+'icons/icon-res-gem.png')}<span class="resNum">${fmtRes(S.gem)}</span><span class="plus">+</span></div>
  </div>`}
 function btn(label,cls,onclick,extra=''){return `<button class="btn ${cls}" onclick="${onclick}" ${extra}>${img(U+(cls.includes('primary')?'ui-btn-primary.png':'ui-btn-secondary.png'),'bg')}<span>${label}</span></button>`}
 function toast(msg){const t=el('div','toast',msg);stage.appendChild(t);setTimeout(()=>t.remove(),1900)}
@@ -128,7 +128,7 @@ function showHome(){AudioSys.setScene('home');window.__scr='world';
      <button class="mapEnterBtn ${un?'':'grey'}" onclick="enterMap(${idx})">${un?'进入 ›':'未解锁'}</button></div>
    </div></div>`}).join('');
  const chest=(icon,label)=>`<div class="homeChest">${img(A+'items/'+icon)}<label>${label}</label></div>`;
- screen(`${img(A+'bg/bg-world.webp','bgimg')}${resBar()}
+ screen(`${img(A+'bg/bg-map-'+MAPS[viewMap-1].season+'.webp','bgimg')}${resBar()}
   <div class="homeTopIcons">
    <div class="miniEntry" onclick="showEndlessBoard()">${img(A+'icons2/icon-rank.webp')}<label>排行</label></div>
    <div class="miniEntry" onclick="showMail()">${img(A+'icons2/icon-mail.webp')}${mailUnread()?'<span class="dot"></span>':''}<label>邮件</label></div>
@@ -140,9 +140,9 @@ function showHome(){AudioSys.setScene('home');window.__scr='world';
   </div>
   ${sideBtnHtml(300,A+'icons2/icon-sign.webp','签到','showSign()',canSignToday()?'1':'','sign')}
   ${sideBtnHtml(404,A+'icons2/icon-tasks.webp','任务','showTasks()',taskClaimable()||'','tasks')}
-  ${sideBtnHtml(508,A+'icons2/icon-gacha.webp','招募','showGacha()','')}
+  ${sideBtnHtml(508,A+'icons2/icon-gacha.webp','招募','showGacha()','','gacha')}
   <div class="sideBtn rightSide" style="top:300px" onclick="toast('好友系统筹备中，先用排行榜比一比')">${img(A+'icons2/icon-friends.webp')}<label>好友</label></div>
-  <div class="sideBtn rightSide" style="top:404px" onclick="showSign()">${img(A+'icons2/icon-chest.webp')}${canSignToday()?'<span class="dot">1</span>':''}<label>活动</label></div>
+  <div class="sideBtn rightSide" style="top:404px;${sysUnlocked('sign')?'':'filter:grayscale(.85);opacity:.62'}" onclick="${sysUnlocked('sign')?'showSign()':"lockedToast('sign')"}">${img(A+'icons2/icon-chest.webp')}${sysUnlocked('sign')&&canSignToday()?'<span class="dot">1</span>':''}<label>活动</label></div>
   <div class="mapSwipe" id="mapSwipe"><div class="mapTrack" style="transform:translateX(${trackX}px);gap:${gap}px">${cards}</div></div>
   <div class="mapDots">${MAPS.map((m,i)=>`<span class="${i+1===viewMap?'on':''}" onclick="switchMap(${i+1})"></span>`).join('')}</div>
   <div class="mapSwipeHint">左右滑动切换地图</div>
@@ -197,7 +197,7 @@ function showMapLevels(idx){AudioSys.setScene('home');window.__scr='map';viewMap
 function mapSelLevel(n){if(n<=S.progress){S.selLevel=n;viewChapter=chapterOf(n);save()}
  SFX.click();showMapLevels(mapOf(n));showLevelIntro(n)}
 /* P0新手渐进解锁：首日只开战斗+招募+阵容，签到/背包通关1-1解锁、任务通关1-2解锁、无尽通关1-10解锁 */
-const SYS_UNLOCK={sign:{at:2,label:'签到',cond:'通关 1-1'},bag:{at:2,label:'背包',cond:'通关 1-1'},tasks:{at:3,label:'任务',cond:'通关 1-2'}};
+const SYS_UNLOCK={sign:{at:2,label:'签到',cond:'通关 1-1'},bag:{at:2,label:'背包',cond:'通关 1-1'},tasks:{at:3,label:'任务',cond:'通关 1-2'},gacha:{at:3,label:'招募',cond:'通关 1-2'},shop:{at:6,label:'商城',cond:'通关 1-5'}};
 const sysUnlocked=k=>!SYS_UNLOCK[k]||S.progress>=SYS_UNLOCK[k].at;
 function lockedToast(k){toast(SYS_UNLOCK[k].label+'将在'+SYS_UNLOCK[k].cond+'后解锁，先挑战关卡吧🐾')}
 function sideBtnHtml(top,icon,label,onclick,dot,lockKey){
@@ -270,6 +270,7 @@ function showLevelIntro(n){const lv=LEVELS.find(l=>l.n===n),t=dropTableOf(n),pow
    <div class="title" style="font-size:46px;color:#8a4b12;text-shadow:none">第 ${lvLabel(n)} 关 · ${lv.name}</div>
    <div style="font-weight:900;font-size:24px;color:${lv.gate?'#e83a2a':'#a86a24'}">${lv.gate==='BOSS'?'BOSS关 · '+lv.elite+'镇守':lv.gate?'精英关 · '+lv.elite+'镇守':lv.valley?'丰收谷底 · 刷装备好去处':'普通关'}${S.stars[n]?' · 最佳 '+'★'.repeat(S.stars[n])+'☆'.repeat(3-S.stars[n]):' · 未通关'}</div>
    <div style="font-weight:900;font-size:26px;color:#6b3d10;margin-top:6px">推荐战力 ${lv.rec} · 当前战力 ${power} <span style="color:${ok?'#2e8b1f':'#d43a2a'}">${ok?'✓已达标':'差 '+(lv.rec-power)}</span></div>
+   <div style="font-weight:800;font-size:23px;color:#a86a24;margin-top:4px">地图词缀「${affixOf(n).name}」${affixOf(n).desc}${lv.gate==='BOSS'?' · BOSS机制：'+({summon:'召唤幼鼠',armor:'护甲阶段(>50%血减伤30%)',enrage:'低血狂暴'}[bossMechOf(n)]):''}</div>
    ${locked?'':stuckGuideHtml(lv)}
   </div>
   <div style="font-weight:900;font-size:26px;color:#6b3d10;margin-top:16px">出没怪物</div>
@@ -289,7 +290,7 @@ function showLevelIntro(n){const lv=LEVELS.find(l=>l.n===n),t=dropTableOf(n),pow
   <div style="font-weight:800;font-size:23px;color:#7a4a12;margin-top:4px;line-height:1.5">
    通关：鱼干+${clearRewards(n,true,1).fish} 金币+${clearRewards(n,true,1).coin} 招募券+${clearRewards(n,true,1).ticket} 经验书+${expBookReward(n,true)}<br>
    首通${fcDone?'（已领取）':''}：${rewardText(fc)}<br>
-   三星完美：钻石+3 + ${lv.chapter>=3?'豪华礼包':lv.chapter>=2||n>=4?'招募礼包':'鱼干礼包'}（防线耐久&gt;92%）
+   三星完美：钻石+1 + ${lv.chapter>=3?'豪华礼包':lv.chapter>=2||n>=4?'招募礼包':'鱼干礼包'}（防线耐久&gt;92%）
   </div>
   <div style="display:flex;gap:16px;justify-content:center;margin-top:20px">
    ${btn('关闭','btn-secondary','closeLevelIntro()','style="width:200px;font-size:28px"')}
@@ -311,14 +312,14 @@ function taskDefs(){
   ...(p>10?[{id:'d_endless',name:'完成 1 次鼠潮无尽挑战',cur:(dailyState().prog.endlessRuns||0),goal:1,reward:{fish:400,gem:2}}]:[]),
  ];
  const main=[
-  ...[2,3,5,7,10,15,20,30,40,50,65,80,100,120,150].map(n=>({id:'m_lv'+n,name:`通关第 ${lvLabel(n-1)} 关，推进到第 ${lvLabel(n)} 关`,cur:Math.min(p,n),goal:n,reward:{ticket:2+Math.floor(n/30),fish:200*n}})),
-  ...[2,3,5,8].map(n=>({id:'m_cat'+n,name:`拥有 ${n} 只角色`,cur:Object.values(S.cats).filter(c=>c.owned).length,goal:n,reward:{gem:3*n,ticket:2}})),
+  ...[2,3,5,7,10,15,20,30,40,50,65,80,100,120,150].map(n=>({id:'m_lv'+n,name:`通关第 ${lvLabel(n-1)} 关，推进到第 ${lvLabel(n)} 关`,cur:Math.min(p,n),goal:n,reward:{ticket:n%10===0?2:0,fish:60*n}})),
+  ...[2,3,5,8].map(n=>({id:'m_cat'+n,name:`拥有 ${n} 只角色`,cur:Object.values(S.cats).filter(c=>c.owned).length,goal:n,reward:{gem:2*n,ticket:1}})),
   ...[300,600,1000,1500,2500,4000,6000,8500,11000].map(n=>({id:'m_pow'+n,name:`阵容战力达到 ${n}`,cur:teamPower(),goal:n,reward:{fish:n,gem:5}})),
  ];
  const achieve=[
   ...[500,2000,5000,12000,30000,80000].map(n=>({id:'a_kill'+n,name:`累计击退 ${n} 只敌人`,cur:st.kills||0,goal:n,reward:{coin:n/2,gem:5}})),
-  ...[5,15,30,80,200].map(n=>({id:'a_win'+n,name:`累计通关 ${n} 次`,cur:S.wins||0,goal:n,reward:{ticket:3,gem:5}})),
-  ...[10,30,80].map(n=>({id:'a_gacha'+n,name:`累计招募 ${n} 次`,cur:st.gacha||0,goal:n,reward:{ticket:5}})),
+  ...[5,15,30,80,200].map(n=>({id:'a_win'+n,name:`累计通关 ${n} 次`,cur:S.wins||0,goal:n,reward:{ticket:1,gem:3}})),
+  ...[10,30,80].map(n=>({id:'a_gacha'+n,name:`累计招募 ${n} 次`,cur:st.gacha||0,goal:n,reward:{ticket:2}})),
   ...[10,30].map(n=>({id:'a_up'+n,name:`累计升级角色 ${n} 次`,cur:st.upgrades||0,goal:n,reward:{fish:800,expBooks:5}})),
   ...[10,15,20].map(n=>({id:'a_endless'+n,name:`鼠潮无尽到达第 ${n} 波`,cur:st.endlessBestWave||0,goal:n,reward:{gem:10,ticket:2}})),
  ];
@@ -372,7 +373,7 @@ function claimTask(id){const t=taskDefs(),x=[...t.daily,...t.main,...t.achieve].
  const msg=grantReward(x.reward);addActivity(25);save();SFX.reward();showTasks();toast('领取成功：'+msg+' · 活跃+25')}
 /* ---------- 7日签到 ---------- */
 const SIGN_REWARDS=[
- {fish:200,expBooks:2},{ticket:2},{coin:800,expBooks:3},{fish:400,ticket:2},{gem:5},{ticket:5},{ticket:10,gem:10,fish:1000}];
+ {fish:200,expBooks:2},{ticket:1},{coin:800,expBooks:3},{fish:300,ticket:1},{gem:5},{ticket:3},{ticket:5,gem:10,fish:500}];
 const todayStr=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function signInfo(now=new Date()){
  if(!S.sign)S.sign={start:null,signed:[]};
@@ -395,7 +396,7 @@ function doSignDay(day,makeup){
  S.sign.signed.push(day);S.sign.signed.sort();trackStat('signs');
  let msg=grantReward(SIGN_REWARDS[day-1]);
  const streak=signInfo().streak;
- if(day===3){S.ticket+=2;msg+=' · 连签3天额外招募券+2'}
+ if(day===3){S.ticket+=1;msg+=' · 连签3天额外招募券+1'}
  if(day===7){S.gem+=20;msg+=' · 连签7天额外钻石+20'}
  save();SFX.sign();showSign(day);toast((makeup?'补签成功：':'签到成功：')+msg)}
 function showSign(justSigned){
@@ -430,7 +431,29 @@ function showSign(justSigned){
  <div style="display:flex;justify-content:center;margin-top:14px">${btn('回主界面','btn-secondary','showHome()')}</div>`)}
 function claimSign(){showSign()}
 /* ---------- 战斗屏 ---------- */
-async function enterBattle(){SFX.click();const lv=LEVELS.find(l=>l.n===S.selLevel);await showLoading('第 '+lvLabel(lv.n)+' 关 · '+lv.name);startBattle(lv,BattleUI)}
+let pendingSupply=null;
+function chooseSupply(id){pendingSupply=id;document.querySelector('#supplyBox').innerHTML='';enterBattle(true)}
+async function enterBattle(skipSupply){SFX.click();const lv=LEVELS.find(l=>l.n===S.selLevel);
+ if(!skipSupply){ // 鱼干开局补给三选一（每局可选1项，也可不用）
+  let box=document.querySelector('#supplyBox');if(!box){box=el('div','');box.id='supplyBox';stage.appendChild(box)}
+  const cost=supplyCost(lv.n);
+  box.innerHTML=`<div class="modal" style="z-index:85"><div class="creamPanel" style="padding:30px 34px;width:640px;text-align:center">
+   <div class="title" style="font-size:44px;color:#8a4b12;text-shadow:none">开局补给</div>
+   <div style="font-weight:800;color:#a86a24;font-size:24px;margin:8px 0 18px">鱼干 ${S.fish} · 每项 ${cost} 鱼干 · 每局可选 1 项</div>
+   <div style="display:grid;gap:12px">${SUPPLY_DEFS.map(d=>`
+    <div class="taskRow" style="padding:12px 10px;cursor:pointer;${S.fish<cost?'opacity:.5':''}" onclick="${S.fish>=cost?`buySupply('${d.id}')`:"toast('鱼干不足')" }">
+     ${img(A+'icons/icon-res-fish.png','','width:64px;height:64px;object-fit:contain')}
+     <div style="flex:1;text-align:left"><div style="font-weight:900;color:#6b3d10;font-size:28px">${d.name}</div>
+     <div style="font-weight:800;color:#a86a24;font-size:23px">${d.desc}</div></div>
+     <div class="miniBtn gold">${cost} 鱼干</div></div>`).join('')}</div>
+   <div style="display:flex;gap:16px;justify-content:center;margin-top:22px">
+    ${btn('不用补给，直接开战','btn-primary',"chooseSupply(null)",'style="width:360px"')}
+    ${btn('取消','btn-secondary',"document.querySelector('#supplyBox').innerHTML=''",'style="width:180px"')}
+   </div></div></div>`;return}
+ const supply=pendingSupply;pendingSupply=null;
+ await showLoading('第 '+lvLabel(lv.n)+' 关 · '+lv.name);startBattle(lv,BattleUI,{supply})}
+function buySupply(id){const lv=LEVELS.find(l=>l.n===S.selLevel),cost=supplyCost(lv.n);
+ if(S.fish<cost){toast('鱼干不足');return}S.fish-=cost;save();SFX.gacha();chooseSupply(id)}
 const BattleUI={
  buildBattle(b){
   screen(`<canvas id="battleCanvas" width="750" height="${VIEW_H}"></canvas>
@@ -461,9 +484,10 @@ const BattleUI={
   $('#defFill').style.width=(b.def/b.defMax*100)+'%';
   $('#defTxt').textContent='♥ '+Math.ceil(b.def).toLocaleString();
   $('#expFill').style.width=(b.exp/b.expNeed*100)+'%';$('#expLv').textContent='Lv.'+b.lv;$('#expTxt').textContent='经验 '+Math.floor(b.exp/b.expNeed*100)+'%';
-  const th=$('#tapHint');if(th)th.textContent=b.focus&&b.focus.hp>0?'🎯 集火中：全队优先打标记鼠':b.pawCd>0?'👆 点击敌人集火 · 猫爪拍击冷却 '+Math.ceil(b.pawCd)+'秒':'👆 点击敌人集火 · 猫爪拍击就绪';
+  const th=$('#tapHint');const boss=b.rats.find(r=>r.type==='boss');
+  if(th)th.textContent=boss&&boss.y<spawnY()+10?'⚠ 鼠王接近中 ↑':b.focus&&b.focus.hp>0?'🎯 集火中：标记鼠受伤+25%':b.pawCd>0?'👆 点击敌人集火 · 猫爪拍击冷却 '+Math.ceil(b.pawCd)+'秒':'👆 点击敌人集火 · 猫爪拍击就绪';
   b.cats.forEach((c,i)=>{const u=$('#ult'+i);if(!u)return;u.style.setProperty('--p',c.ult);
-   u.classList.toggle('ready',c.ult>=100);const up=$('#ultPct'+i);if(up)up.textContent=c.ult>=100?'⚡':Math.floor(c.ult)+'%';u.querySelector('b').textContent=c.c.ult+'!'})},
+   u.classList.toggle('ready',c.ult>=100);const up=$('#ultPct'+i);if(up)up.textContent=c.ult>=100?'⚡':Math.min(100,Math.floor(c.ult))+'%';u.querySelector('b').textContent=c.c.ult+'!'})},
  banner(txt){const box=$('#bannerBox');if(!box)return;
   box.innerHTML=`<div class="banner">${img(U+'ui-ribbon-banner.png')}<span>${txt}</span></div>`;
   setTimeout(()=>{if(box)box.innerHTML=''},1500)},
@@ -532,7 +556,7 @@ function showResult(r){const chests=['item-chest-blue','item-chest-purple','item
   <div style="position:relative;text-align:center;padding-top:calc(var(--sat,0px) + 40px + var(--extra,0px)*.1)">
    ${img(A+'decor/decor-wheat.png','','position:absolute;left:92px;top:66px;width:96px;transform:scaleX(-1)')}
    ${img(A+'decor/decor-wheat.png','','position:absolute;right:92px;top:66px;width:96px')}
-   ${img(A+'decor/decor-wheat-wreath.png','','position:absolute;left:50%;top:6px;transform:translateX(-50%);width:252px;opacity:.5;z-index:0')}<div class="title" style="font-size:72px;position:relative">${r.win?labels[r.tier-1]:'防线失守'}</div>
+   ${img(A+'decor/decor-wheat-wreath.png','','position:absolute;left:50%;top:6px;transform:translateX(-50%);width:252px;opacity:.5;z-index:0')}<div class="title" style="font-size:72px;position:relative">${r.timeoutWin?'超时险胜':r.win?labels[r.tier-1]:'防线失守'}</div>
    <div style="display:inline-block;background:rgba(255,243,214,.94);border:3px solid #a86a24;border-radius:16px;padding:2px 28px;font-weight:900;color:#8a4b12;font-size:25px;position:relative;z-index:2">灭鼠行动 · 守粮仓 · 挡鼠潮</div>
    <div style="display:flex;justify-content:center;align-items:flex-end;margin-top:8px">
     ${S.lineup.map(id=>img(A+'cats/cat-'+id+'.png','','width:206px;height:206px;filter:drop-shadow(0 6px 6px rgba(60,35,0,.4)) drop-shadow(0 0 18px rgba(255,220,130,.55));object-fit:contain')).join('')}</div>
@@ -544,7 +568,7 @@ function showResult(r){const chests=['item-chest-blue','item-chest-purple','item
      ${r.level.gate?'这是'+(r.level.gate==='BOSS'?'BOSS':'精英')+'关（'+(r.level.elite||'')+'镇守）：按下面解法回刷养成再来':'按下面解法养成后再来挑战'}${stuckGuideHtml(r.level)}</div>`}
    ${r.win?`<div style="margin-top:6px;font-weight:900;font-size:27px;color:#fff;text-shadow:2px 2px 0 #8a4b12">本局 <span style="color:#ffd23e;font-size:34px;letter-spacing:4px">${'★'.repeat(r.tier)}</span><span style="color:#d8c49a;font-size:34px;letter-spacing:4px">${'★'.repeat(3-r.tier)}</span> · 最佳 <span style="color:#ffd23e;font-size:34px;letter-spacing:4px">${'★'.repeat(r.bestStar||r.tier)}</span><span style="color:#d8c49a;font-size:34px;letter-spacing:4px">${'★'.repeat(3-(r.bestStar||r.tier))}</span>${r.isNewBest?' <span style="background:#e83a2a;border:2px solid #fff;border-radius:14px;padding:2px 16px;font-size:24px">新纪录！</span>':''}</div>`:''}
    <div class="creamPanel" style="margin:14px 30px 0;padding:16px 22px">
-    <div style="font-weight:900;color:#6b3d10;font-size:26px;margin-bottom:10px;white-space:nowrap">🐾 ${r.win?'通关奖励':'失败也有素材'} · 击退${r.kills}只 · ${Math.floor(r.time/60)}分${Math.floor(r.time%60)}秒 · 三选一${r.choices}次</div>
+    <div style="font-weight:900;color:#6b3d10;font-size:24px;margin-bottom:10px;line-height:1.35">🐾 ${r.win?'通关奖励':'失败也有素材'} · 击退${r.kills}只 · ${Math.floor(r.time/60)}分${Math.floor(r.time%60)}秒 · 三选一${r.choices}次${r.bossKillSec!=null?' · BOSS击杀'+r.bossKillSec+'秒':''}${r.timeoutWin?' · 超时险胜奖励70%':''}</div>
     <div style="font-weight:800;color:#a86a24;font-size:25px;margin-bottom:10px">上阵角色经验 +${r.catExp||0}${(r.ups||[]).filter(u=>u.ups).map(u=>' · '+catById(u.id).name+'升级Lv.'+S.cats[u.id].lv+'🎉').join('')} · 经验书 +${r.books||0}</div>
     <div class="rewardGrid">${rewards.map(([src,txt,q])=>`<div class="rewardCell">${img(U+'ui-quality-'+q+'.png','frame')}${img(src,'it')}<b>${txt}</b></div>`).join('')}</div>
     ${(r.drops&&r.drops.length)?`<div style="font-weight:900;font-size:24px;color:#8a4b12;margin-top:10px">装备掉落：${r.drops.map(d=>`<span style="color:${Q_COLOR[d.q]}">${equipTierLabel(d)}${equipQualityLabel(d)}·${equipName(d)} Lv.${d.lv}</span>`).join('　')}${(r.dropNotes&&r.dropNotes.length)?' <span style="color:#e83a2a">'+r.dropNotes.join(' ')+'</span>':''}</div>`:''}
@@ -566,7 +590,7 @@ function showResult(r){const chests=['item-chest-blue','item-chest-purple','item
 function replayLevel(n){S.selLevel=n;save();enterBattle()}
 function nextLevel(n){S.selLevel=Math.min(MAX_LEVEL,n+1);viewChapter=chapterOf(S.selLevel);viewMap=mapOf(S.selLevel);save();enterBattle()}
 /* ---------- 招募 ---------- */
-function showGacha(){screen(`${img(A+'bg/bg-home-2x.webp','bgimg',`filter:hue-rotate(${ch.hue}deg)`)}${resBar()}
+function showGacha(){if(!sysUnlocked('gacha')){lockedToast('gacha');return}screen(`${img(A+'bg/bg-home-2x.webp','bgimg',`filter:hue-rotate(${ch.hue}deg)`)}${resBar()}
  <div style="position:relative;text-align:center;padding-top:76px">
   <div class="title" style="font-size:56px">角色招募</div>
   <div style="display:inline-block;background:rgba(255,243,214,.92);border:3px solid #a86a24;border-radius:16px;padding:2px 26px;font-weight:900;color:#8a4b12;font-size:25px">有猫相伴 · 守仓无忧</div>
@@ -641,19 +665,26 @@ function showDetail(id){S.selCat=id;const c=catById(id),st=S.cats[id],cost=120+s
   <div style="color:#ffe9bd;font-weight:900;font-size:32px;margin-bottom:10px">🔥 战力 ${teamPower()}</div>
   <div style="display:flex;gap:18px;justify-content:center;margin-bottom:12px">
    ${btn('属性','btn-secondary',"toast('属性面板')",'style="width:150px"')}${btn('技能','btn-secondary',`toast('大招：${c.ult}')`,'style="width:150px"')}${btn('装备','btn-secondary',`backCtx='detail';showWear('${id}')`,'style="width:150px"')}${btn('✨ 皮肤','btn-primary',`backCtx='detail';showSkins('${id}')`,'style="width:170px"')}</div>
-  <div style="color:#ffe9bd;font-weight:800;font-size:25px;margin-bottom:10px">经验书库存 ${S.expBooks||0} 本（每本+50经验）</div>
+  <div style="color:#ffe9bd;font-weight:800;font-size:25px;margin-bottom:10px">经验书 ${S.expBooks||0} 本（+50/本）· 升级费 ${upgradeCoinCost(st.lv)} 金币/级 · 金币 ${S.coin}</div>
+  <div style="margin-bottom:10px"><span class="miniBtn gold" onclick="doFishBook()">400鱼干换经验书（今日剩 ${5-((S.fishDaily&&S.fishDaily.date===new Date().toDateString())?S.fishDaily.books:0)}）</span></div>
   <div style="display:flex;gap:18px;justify-content:center">
    ${btn('用1本经验书','btn-secondary','useExpBook(1)')}
    ${btn('用10本','btn-primary','useExpBook(10)')}
   </div>
  </div>`)}
+function doFishBook(){const r=fishExchangeBook();if(r.err){toast(r.err);return}
+ SFX.gacha();showDetail(S.selCat);toast('经验书 +1，今日还可换 '+r.left+' 本')}
 function useExpBook(n){const st=S.cats[S.selCat];
  if(!st.owned){toast('尚未招募该角色');return}
  if(st.lv>=catLvCap(S.selCat)){toast('已达等级上限，升星/推进关卡解锁更高上限');return}
  const use=Math.min(n,S.expBooks||0);
  if(use<=0){toast('经验书不足，挑战关卡/签到/任务可获得');return}
- S.expBooks-=use;const ups=gainCatExp(S.selCat,use*50);save();SFX.level();showDetail(S.selCat);
- toast(ups?`🎉 ${catById(S.selCat).name} 升级到 Lv.${st.lv}！`:`经验 +${use*50}（${st.exp}/${expNeedLv(st.lv)}）`)}
+ // 金币升级费用：按将升到的每一级收费，先估算拦截
+ let simLv=st.lv,simExp=(st.exp||0)+use*50,fee=0;const cap=catLvCap(S.selCat);
+ while(simLv<cap&&simExp>=expNeedLv(simLv)){fee+=upgradeCoinCost(simLv);simExp-=expNeedLv(simLv);simLv++}
+ if(S.coin<fee){toast(`金币不足：本次升级需 ${fee} 金币，当前 ${S.coin}（通关/任务获得）`);return}
+ S.coin-=fee;S.expBooks-=use;const ups=gainCatExp(S.selCat,use*50);save();SFX.level();showDetail(S.selCat);
+ toast(ups?`🎉 ${catById(S.selCat).name} 升级到 Lv.${st.lv}！金币-${fee}`:`经验 +${use*50}（${st.exp}/${expNeedLv(st.lv)}）`)}
 function upgradeCat(){useExpBook(1)}
 /* ---------- 背包（道具/礼包/整理） + 穿戴装备单独页（用户反馈8） ---------- */
 let bagTab='all';
@@ -766,14 +797,16 @@ function showWear(catId,slot){if(catId)S.selCat=catId;if(slot)wearSlot=slot;
  <div class="creamPanel" style="position:absolute;left:24px;right:24px;bottom:calc(104px + var(--sab,0px));padding:12px 18px;max-height:calc(252px + var(--extra,0px)*.3);overflow-y:auto">
   <div style="font-weight:900;color:#6b3d10;font-size:25px;margin-bottom:10px">
    ${SLOTS.find(s=>s.id===wearSlot).name}部位 · 当前${cur?equipTierLabel(cur)+equipQualityLabel(cur)+' '+equipName(cur)+' Lv.'+cur.lv+'（'+statTxt(cur)+'）':'未穿戴'}
-   ${cur?`<span class="miniBtn" style="font-size:21px;padding:4px 14px;margin-left:10px" onclick="doUnequip('${id}','${wearSlot}')">卸下</span>`:''}</div>
+   ${cur?`<span class="miniBtn" style="font-size:21px;padding:4px 14px;margin-left:10px" onclick="doUnequip('${id}','${wearSlot}')">卸下</span>
+   <span class="miniBtn gold" style="font-size:21px;padding:4px 14px" onclick="doForge(${cur.uid})">锻造+${cur.forge||0}/5 · ${forgeCost(cur)}金币</span>
+   <span class="miniBtn" style="font-size:21px;padding:4px 14px" onclick="doReforge(${cur.uid})">重铸副词条 · ${reforgeCost(cur)}金币</span>`:''}</div>
   ${cands.length?cands.map(it=>{const owner=equipOwner(it.uid),mine=owner===id;
    return `<div class="taskRow" style="padding:8px 4px">
     <div style="position:relative;width:76px;height:76px;flex:0 0 auto">
      ${img(U+'ui-quality-'+it.q+'.png','','position:absolute;inset:0;width:100%;height:100%;object-fit:fill')}
      ${img(A+'equip/equip-'+it.slot+'.png','','position:absolute;inset:8px;width:60px;height:60px;object-fit:contain')}</div>
     <div style="flex:1">
-     <div style="font-weight:900;color:#6b3d10;font-size:26px"><span style="color:${Q_COLOR[it.q]}">${equipTierLabel(it)}${equipQualityLabel(it)}</span> ${equipName(it)} Lv.${it.lv}
+     <div style="font-weight:900;color:#6b3d10;font-size:26px"><span style="color:${Q_COLOR[it.q]}">${equipTierLabel(it)}${equipQualityLabel(it)}</span> ${equipName(it)} Lv.${it.lv}${it.forge?' +'+it.forge:''}
       <span style="color:${CLS[it.cls||'any'].color}">${CLS[it.cls||'any'].name}</span>
       <span style="color:${fitMul(id,it)>1?'#2e8b1f':fitMul(id,it)<1?'#d43a2a':'#a86a24'}">${fitLabel(id,it)}</span></div>
      <div style="font-weight:800;color:#a86a24;font-size:22px">${statTxt(it)}${owner&&!mine?' · '+catById(owner).name+'穿戴中（穿戴将转移）':''}</div>
@@ -790,6 +823,10 @@ function doWear(catId,uid){const before=catPower(catId),r=wearEquipTo(catId,uid)
  if(r.err){toast(r.err);return}
  SFX.level();showWear(catId);
  toast(`${catById(catId).name} 战力 ${before} → ${catPower(catId)}${r.from&&r.from!==catId?'（已从'+catById(r.from).name+'转移）':''}`)}
+function doForge(uid){const r=forgeEquip(uid);if(r.err){toast(r.err);return}
+ SFX.level();showWear(S.selCat,wearSlot);toast('锻造成功 +'+r.forge+'，金币-'+r.cost)}
+function doReforge(uid){const r=reforgeEquip(uid);if(r.err){toast(r.err);return}
+ SFX.gacha();showWear(S.selCat,wearSlot);toast('重铸完成：'+({atk:'攻击',crit:'暴击',hp:'生命',heal:'治疗'}[r.k])+' +'+r.v+'，金币-'+r.cost)}
 function doUnequip(catId,slot){unequipFrom(catId,slot);SFX.click();showWear(catId,slot);toast('已卸下')}
 function doAutoWear(catId){const r=autoEquipCat(catId);SFX.level();showWear(catId);
  toast(`${catById(catId).name} 一键装备完成，战力 ${r.before} → ${r.after}`)}
@@ -906,7 +943,7 @@ function showDecompose(confirmId){const dupes=CATS.filter(c=>(S.cats[c.id].dupe|
   <div style="flex:1;font-weight:900;color:#6b3d10;font-size:25px">碎片兑换<br>
    <span style="font-size:22px;color:#a86a24">经验书库存 ${S.expBooks||0} · 招募券 ${S.ticket}</span></div>
   <div class="miniBtn" onclick="doExchange('expBooks')">10碎片→经验书</div>
-  <div class="miniBtn gold" onclick="doExchange('ticket')">30碎片→招募券</div>
+  <div class="miniBtn gold" onclick="doExchange('ticket')">50碎片→招募券</div>
  </div>
  <div style="display:flex;justify-content:center;margin-top:16px">${btn('回阵容','btn-secondary','showLineup()')}</div>
  <div id="confirmBox"></div>`)}
@@ -1262,8 +1299,8 @@ const SHOP_ITEMS=[
  {id:'ticket10',tab:'gift',icon:'icons/icon-res-ticket.png',name:'招募券 ×10',desc:'招募新角色',cost:80,give:{ticket:10},tag:'热卖'},
  {id:'harvest',tab:'gift',icon:'items/item-chest-red.png',name:'丰收礼包',desc:'招募券×5 · 经验书×10',cost:60,give:{ticket:5,expBooks:10}},
  {id:'exp20',tab:'item',icon:'icons/icon-ui-star.png',name:'经验书 ×20',desc:'角色升级 +50/本',cost:20,give:{expBooks:20}},
- {id:'fish5k',tab:'item',icon:'icons/icon-res-fish.png',name:'鱼干 ×5000',desc:'通用货币',cost:25,give:{fish:5000}},
- {id:'coin5k',tab:'item',icon:'icons/icon-res-coin.png',name:'金币 ×5000',desc:'装备锻造',cost:25,give:{coin:5000}},
+ {id:'frag30',tab:'item',icon:'icons/icon-elem-paw.png',name:'角色碎片 ×30',desc:'升星材料',cost:15,give:{frag:30}},
+ {id:'exp5',tab:'item',icon:'icons/icon-ui-star.png',name:'经验书 ×5',desc:'角色升级 +50/本',cost:5,give:{expBooks:5}},
  {id:'ticket3',tab:'item',icon:'icons/icon-res-ticket.png',name:'招募券 ×3',desc:'招募新角色',cost:10,give:{ticket:3}},
 ];
 function shopSkinCards(){return CATS.map(c=>{const sk=skinsOf(c.id)[1];
@@ -1273,7 +1310,7 @@ function shopSkinCards(){return CATS.map(c=>{const sk=skinsOf(c.id)[1];
   ${img(A+sk.img,'shopImg')}
   <div class="shopName">${c.name} · ${sk.name}</div><div class="shopDesc">${sk.desc}</div>
   <button class="shopBuy ${owned?'owned':''}" onclick="shopBuySkin('${c.id}')">${owned?'已拥有':img(A+'icons/icon-res-gem.png')+' '+sk.price}</button></div>`}).join('')}
-function showShop(tab){if(tab)shopTab=tab;window.__scr='shop';SFX.click();
+function showShop(tab){if(!sysUnlocked('shop')){lockedToast('shop');return}if(tab)shopTab=tab;window.__scr='shop';SFX.click();
  const dailyDone=S.shop&&S.shop.dailyGift===todayStr();
  const itemCard=it=>`<div class="shopCard">${it.tag?`<span class="shopTag">${it.tag}</span>`:''}
   ${img(A+it.icon,'shopImg')}
@@ -1318,7 +1355,7 @@ function shopBuySkin(catId){const sk=skinsOf(catId)[1];
  equipSkin(catId,sk.id);save();SFX.gacha();toast('✨ 获得并穿戴 '+sk.name);showShop('skin')}
 /* ===== 对标布局落地：底部导航 / 活跃度 / 邮件 / 角色装备页 / 加载条 ===== */
 function bottomNav(active){
- const items=[['shop','icon-shop.webp','商城','showShop()',''],
+ const items=[['shop','icon-shop.webp','商城',sysUnlocked('shop')?'showShop()':"lockedToast('shop')",''],
   ['char','icon-gacha.webp','角色','showChar()',''],
   ['battle','icon-chest.webp','战斗','showHome()',''],
   ['endless','icon-rank.webp','无尽','showEndless()',endlessUnlocked()&&endlessScoredLeft()>0?'1':''],
@@ -1326,8 +1363,8 @@ function bottomNav(active){
  return `<div class="bottomNav">${items.map(([k,icon,label,act,dot])=>
   `<div class="navItem ${active===k?'on':''}" onclick="${act}">${img(A+'icons2/'+icon)}${dot?'<span class="dot"></span>':''}<label>${label}</label></div>`).join('')}</div>`}
 /* 活跃度：领每日任务+25；日活跃宝箱25/50/75/100、周活跃105/210/315/420 */
-const ACT_DAILY=[{at:25,reward:{fish:300}},{at:50,reward:{coin:600,expBooks:2}},{at:75,reward:{ticket:2}},{at:100,reward:{gem:5,ticket:2}}];
-const ACT_WEEKLY=[{at:105,reward:{fish:1000}},{at:210,reward:{ticket:3,expBooks:5}},{at:315,reward:{gem:10}},{at:420,reward:{gem:20,ticket:5}}];
+const ACT_DAILY=[{at:25,reward:{fish:300}},{at:50,reward:{coin:600,expBooks:2}},{at:75,reward:{ticket:1}},{at:100,reward:{gem:5,ticket:1}}];
+const ACT_WEEKLY=[{at:105,reward:{fish:1000}},{at:210,reward:{ticket:2,expBooks:5}},{at:315,reward:{gem:10}},{at:420,reward:{gem:20,ticket:3}}];
 function weekKeyStr(d=new Date()){const x=new Date(d);x.setHours(0,0,0,0);
  x.setDate(x.getDate()-((x.getDay()+6)%7));return todayStr(x)}
 function activityState(){const today=todayStr(),wk=weekKeyStr();
@@ -1367,7 +1404,7 @@ function claimAllTasks(){let n=0,msgs=[];
 /* 邮件：本地邮件（欢迎/系统）+ 后端邮件（管理员发奖/公告，登录后拉取合并） */
 let serverMail=[];
 function ensureWelcomeMail(){if(!Array.isArray(S.mail))S.mail=[];
- if(!S.mail.some(m=>m.id==='welcome'))
+ if(S.progress>2&&!S.mail.some(m=>m.id==='welcome'))
   S.mail.unshift({id:'welcome',title:'欢迎来到灭鼠行动',body:'守住粮仓，挡住鼠潮！这是粮仓镇的一点心意，附件记得领取。通关关卡、完成任务都能获得更多奖励。',
    reward:{fish:500,ticket:2},ts:Date.now(),read:false,claimed:false,src:'local'})}
 function allMail(){ensureWelcomeMail();

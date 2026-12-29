@@ -11,7 +11,7 @@ registerSkill({id:'multi',name:'双管齐下',elem:'paw',icon:'icon-elem-paw',de
 registerSkill({id:'pierce',name:'穿透弹',elem:'paw',icon:'icon-elem-paw',desc:'子弹穿透 +2 个目标',tag:'连射',apply:m=>m.pierce+=2});
 registerSkill({id:'crit',name:'致命爪击',elem:'poison',icon:'icon-elem-poison',desc:'暴击率 +12%，暴伤 +40%',tag:'毒系',apply:m=>{m.crit+=12;m.critDmg+=.4}});
 registerSkill({id:'poison',name:'剧毒弹',elem:'poison',icon:'icon-elem-poison',desc:'命中中毒，持续掉血',tag:'毒系',apply:m=>m.poison++});
-registerSkill({id:'hp',name:'加固粮仓',elem:'paw',icon:'icon-res-heart',desc:'防线耐久 +25% 并修复',tag:'通用',apply:(m,B)=>{B.defMax=Math.round(B.defMax*1.18);B.def=Math.min(B.defMax,B.def+B.defMax*.15)}});
+registerSkill({id:'hp',name:'加固粮仓',elem:'paw',icon:'icon-res-heart',desc:'防线耐久+18%并修复；耐久越高攻击越高(上限+12%)',tag:'通用',apply:(m,B)=>{B.defMax=Math.round(B.defMax*1.18);B.def=Math.min(B.defMax,B.def+B.defMax*.15);m.defAtk=(m.defAtk||0)+1}});
 registerSkill({id:'ult',name:'大招充能',elem:'bolt',icon:'icon-elem-bolt',desc:'大招充能速度 +35%',tag:'通用',apply:m=>m.ultRate*=1.35});
-registerSkill({id:'exp',name:'经验铃铛',elem:'paw',icon:'icon-ui-star',desc:'经验获取 +30%',tag:'通用',apply:m=>m.expMul*=1.3});
+registerSkill({id:'exp',name:'经验铃铛',elem:'paw',icon:'icon-ui-star',desc:'经验获取 +30%，并立即免费刷新1次',tag:'通用',apply:(m,B)=>{m.expMul*=1.3;if(B)B.refresh=(B.refresh||0)+1}});
 registerSkill({id:'dmg',name:'弱点洞悉',elem:'fire',icon:'icon-elem-fire',desc:'对精英/BOSS 伤害 +35%',tag:'火系',apply:m=>m.eliteMul*=1.35});

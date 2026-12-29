@@ -10,7 +10,7 @@ function defaultSave(fresh){return{
  equip:{},catEquip:{},bag:[],items:{gift_small:1},uid:1,claimed:{},sign:{start:null,signed:[]},wins:0,ver:9,
  stats:{kills:0,battles:0,gacha:0,upgrades:0,equips:0,signs:0,starups:0,decomposed:0,endlessRuns:0,endlessBestWave:0},daily:null,tasksClaimed:{},expBooks:3,dropPity:{blue:0,purple:0,bossRed:0},
  skins:{owned:{},equipped:{}},mail:[],shop:{dailyGift:''},activity:{date:'',week:'',daily:0,weekly:0,claimedDaily:[],claimedWeekly:[]},
- endless:{bestScore:0,bestWave:0,milestones:[],titles:[],daily:{date:'',scored:0,fish:0,coin:0,expBooks:0,expRuns:0},weeklyRed:{week:'',used:0}},
+ endless:{bestScore:0,bestWave:0,milestones:[],titles:[],daily:{date:'',scored:0,fish:0,coin:0,expBooks:0,expRuns:0},weeklyRed:{week:'',used:0}},fishDaily:{date:'',books:0},
 }}
 /* ============ 用户数据层（账号 + 每用户独立存档） ============
    接口抽象 SaveStore：本地实现 LocalStore（localStorage）与云端实现 CloudStore（预留）。
@@ -183,7 +183,7 @@ function catEquipOf(id){if(!S.catEquip)S.catEquip={};if(!S.catEquip[id])S.catEqu
 function equipOwner(uid){for(const cid in (S.catEquip||{}))
  for(const slot in S.catEquip[cid])if(S.catEquip[cid][slot]===uid)return cid;return null}
 function equipStatsFor(id){const eq=catEquipOf(id),out={atk:0,crit:0,hp:0,heal:0,power:0};
- for(const slot in eq){const it=S.bag.find(b=>b.uid===eq[slot]);if(!it)continue;const f=fitMul(id,it);
+ for(const slot in eq){const it=S.bag.find(b=>b.uid===eq[slot]);if(!it)continue;const f=fitMul(id,it)*(1+(it.forge||0)*0.04);
   out.atk+=it.atk*f;out.crit+=(it.crit||0)*f;out.hp+=(it.hp||0)*f;out.heal+=(it.heal||0)*f}
  out.power=Math.round(out.atk*1.1+out.crit*8+out.hp*.06+out.heal*2);return out}
 function equipPower(){return S.lineup.reduce((a,id)=>a+equipStatsFor(id).power,0)}
@@ -218,7 +218,7 @@ function gainCatExp(id,amount){const st=S.cats[id];if(!st||!st.owned)return 0;
    A. 升星：消耗本体（或通用角色碎片 frag）提升星级，属性与等级上限提升；
    B. 分解：本体分解为通用角色碎片 frag，可给任意猫升星或兑换经验书/招募券。
    旧存档迁移：旧 shard（每重复+10）按 10=1本体折算，余数转 frag。 */
-const STAR_COST={1:{dupe:1,frag:20},2:{dupe:1,frag:30},3:{dupe:2,frag:50},4:{dupe:2,frag:80}}; // 当前星->下一星
+const STAR_COST={1:{dupe:1,frag:30},2:{dupe:2,frag:50},3:{dupe:3,frag:80},4:{dupe:4,frag:120}}; // 2026-12-29上调：全收集/满星推迟到中后期 // 当前星->下一星
 const DECOMPOSE_FRAG={R:10,SR:20,SSR:40};   // 分解1个重复本体得通用碎片
 const STAR_ATK_MUL=star=>1+(star-1)*.12;      // 与 catPower 一致
 function migrateSave(sv){if(!sv||!sv.cats)return sv;
@@ -265,7 +265,9 @@ function migrateSave(sv){if(!sv||!sv.cats)return sv;
  if(!Array.isArray(sv.mail))sv.mail=[];
  if(!sv.shop||typeof sv.shop!=='object')sv.shop={dailyGift:''}; // 商城每日礼包领取日期，老存档补默认值零迁移
  if(!sv.activity||typeof sv.activity!=='object')sv.activity={date:'',week:'',daily:0,weekly:0,claimedDaily:[],claimedWeekly:[]};
- sv.ver=14;return sv}
+ if(!sv.fishDaily||typeof sv.fishDaily!=='object')sv.fishDaily={date:'',books:0};
+ (sv.bag||[]).forEach(it=>{if(it.forge==null)it.forge=0});
+ sv.ver=15;return sv}
 function catStatsAt(id,star,lv){const c=catById(id),st=S.cats[id];
  star=star||st.star;lv=lv||st.lv;
  return{atk:Math.round(c.atk*(1+(lv-1)*.055)*STAR_ATK_MUL(star)),
@@ -288,7 +290,7 @@ function decomposeDupes(id,n){const st=S.cats[id],c=catById(id);
  st.dupe-=n;const gain=n*DECOMPOSE_FRAG[c.rarity];S.frag=(S.frag||0)+gain;
  trackStat('decomposed',n);save();return{ok:true,n,gain}}
 function exchangeFrag(kind){ // 碎片兑换：经验书 / 招募券
- const table={expBooks:{cost:10,gain:1,label:'经验书'},ticket:{cost:30,gain:1,label:'招募券'}};
+ const table={expBooks:{cost:10,gain:1,label:'经验书'},ticket:{cost:50,gain:1,label:'招募券'}};
  const t=table[kind];if(!t)return{err:'未知兑换'};
  if((S.frag||0)<t.cost)return{err:`角色碎片不足：需要 ${t.cost}，当前 ${S.frag||0}`};
  S.frag-=t.cost;S[kind]=(S[kind]||0)+t.gain;save();
@@ -318,6 +320,36 @@ function useItem(id){const def=ITEMS[id];
  S.expBooks=(S.expBooks||0)+(r.expBooks||0);save();
  return{ok:true,reward:r}}
 
+/* ============ 资源消耗口（2026-12-29数值优化 §4/§5） ============
+   金币：角色升级费用 + 装备锻造(+1~+5，每级属性+4%) + 副词条重铸；鱼干：开局补给增益 + 换经验书(每日上限5) */
+const upgradeCoinCost=lv=>Math.round(90*Math.pow(lv,1.3));
+const forgeCost=it=>Math.round(200*Math.pow(it.tier||1,1.6)*((it.forge||0)+1));
+const reforgeCost=it=>Math.round(300*Math.pow(it.tier||1,1.5));
+function forgeEquip(uid){const it=S.bag.find(b=>b.uid===uid);if(!it)return{err:'装备不存在'};
+ if((it.forge||0)>=5)return{err:'已锻造满级 +5'};
+ const cost=forgeCost(it);if(S.coin<cost)return{err:`金币不足：锻造需要 ${cost}，当前 ${S.coin}`};
+ S.coin-=cost;it.forge=(it.forge||0)+1;save();return{ok:true,forge:it.forge,cost}}
+function reforgeEquip(uid){const it=S.bag.find(b=>b.uid===uid);if(!it)return{err:'装备不存在'};
+ if(!it.affixes||!it.affixes.length)return{err:'该装备没有副词条可重铸（蓝品质以上才有）'};
+ const cost=reforgeCost(it);if(S.coin<cost)return{err:`金币不足：重铸需要 ${cost}，当前 ${S.coin}`};
+ S.coin-=cost;
+ const old=it.affixes[Math.floor(Math.random()*it.affixes.length)];
+ it[old.k]=Math.max(0,(it[old.k]||0)-old.v);
+ const qd=QUALITY.find(x=>x.q===it.q),F=tierFactor(it.tier||1,5),pool=['atk','crit','hp','heal'];
+ const k=pool[Math.floor(Math.random()*pool.length)],r=0.85+Math.random()*0.3;
+ const v=k==='atk'?Math.round(4*F*Math.sqrt(qd.mul)*r):k==='crit'?1:k==='hp'?Math.round(35*F*Math.sqrt(qd.mul)*r):Math.max(1,Math.round(1.2*F*Math.sqrt(qd.mul)*r));
+ it[k]=(it[k]||0)+v;old.k=k;old.v=v;save();return{ok:true,k,v,cost}}
+const supplyCost=n=>300+n*50; // 实机校准: 鱼干产出高, 补给价上调 // 鱼干开局补给：每局可选1项
+const SUPPLY_DEFS=[
+ {id:'atk',name:'攻击补给',desc:'全队攻击 +8%'},
+ {id:'def',name:'防线补给',desc:'粮仓耐久 +15%'},
+ {id:'exp',name:'经验补给',desc:'经验获取 +20%'}];
+function fishExchangeBook(){const today=new Date().toDateString();
+ if(!S.fishDaily||S.fishDaily.date!==today)S.fishDaily={date:today,books:0};
+ if(S.fishDaily.books>=5)return{err:'今日鱼干换经验书已达上限 5 本'};
+ if(S.fish<400)return{err:`鱼干不足：需要 400，当前 ${S.fish}`};
+ S.fish-=400;S.expBooks=(S.expBooks||0)+1;S.fishDaily.books++;save();
+ return{ok:true,left:5-S.fishDaily.books}}
 /* ============ 皮肤系统（只增加特效，不增加数值） ============
    皮肤只改光环/弹道/大招/入场特效与立绘色相；catPower/teamPower/战斗伤害均不读皮肤。 */
 function skinState(){if(!S.skins)S.skins={owned:{},equipped:{}};
