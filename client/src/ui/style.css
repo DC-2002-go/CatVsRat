@@ -579,3 +579,12 @@ button img,.btn img{pointer-events:none}
 .backBtn{width:auto;height:52px;min-width:118px;padding:0 20px 0 12px;display:flex;align-items:center;justify-content:center;gap:2px;background:rgba(16,52,74,.94);border:2.5px solid rgba(255,215,106,.75);border-radius:999px;box-shadow:0 5px 0 rgba(0,0,0,.45),0 10px 20px rgba(0,0,0,.4),inset 0 2px 6px rgba(255,255,255,.18);color:#FFF3DC;cursor:pointer;filter:none}
 .backBtn span{font-size:22px;font-weight:800;letter-spacing:2px;line-height:1}
 .backBtn svg{flex:0 0 auto}
+
+/* ===== 箭头D极简半透明圆+统一SVG（2027-01-01用户选定） ===== */
+.mapArrow{width:54px;height:54px;background:rgba(11,34,51,.42);border:1.5px solid rgba(255,255,255,.55);color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.28);backdrop-filter:blur(3px);display:grid;place-items:center}
+.mapArrow:active{transform:translateY(-50%) scale(.92)}
+.arr{display:inline-block;vertical-align:-4px;flex:0 0 auto}
+.btn>span{display:flex;align-items:center;justify-content:center;gap:6px}
+.miniBtn{display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.mapEnterBtn{display:inline-flex;align-items:center;gap:4px}
+.statRow .v,.statRow .up{display:inline-flex;align-items:center;gap:3px}
