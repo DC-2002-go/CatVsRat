@@ -7,7 +7,7 @@ function defaultSave(fresh){return{
  fish:300,coin:800,ticket:1,gem:0,progress:1,stars:{},selLevel:1,
  cats:Object.fromEntries(CATS.map(c=>[c.id,{owned:c.id==='daju',lv:1,exp:0,star:1,shard:0,dupe:0}])),frag:0,
  lineup:['daju'],selCat:'daju',pity:0,sinceSSR:0,sound:true,audio:{music:true,sfx:true,musicVol:.7,sfxVol:.9},
- equip:{},catEquip:{},bag:[],items:{gift_small:1},uid:1,claimed:{},sign:{start:null,signed:[]},wins:0,ver:9,
+ equip:{},catEquip:{},enhance:{},gems:{atk:[0,0,0,0,0,0],crit:[0,0,0,0,0,0],hp:[0,0,0,0,0,0],heal:[0,0,0,0,0,0]},gemSock:{},bag:[],items:{gift_small:1},uid:1,claimed:{},sign:{start:null,signed:[]},wins:0,ver:9,
  stats:{kills:0,battles:0,gacha:0,upgrades:0,equips:0,signs:0,starups:0,decomposed:0,endlessRuns:0,endlessBestWave:0},daily:null,tasksClaimed:{},expBooks:3,dropPity:{blue:0,purple:0,bossRed:0},
  skins:{owned:{},equipped:{}},mail:[],shop:{dailyGift:''},activity:{date:'',week:'',daily:0,weekly:0,claimedDaily:[],claimedWeekly:[]},
  endless:{bestScore:0,bestWave:0,milestones:[],titles:[],daily:{date:'',scored:0,fish:0,coin:0,expBooks:0,expRuns:0},weeklyRed:{week:'',used:0}},fishDaily:{date:'',books:0},
@@ -127,7 +127,7 @@ function mkEquip(slot,q,lv,cls,opts){opts=opts||{};const base={collar:22,claw:38
  const qd=QUALITY.find(x=>x.q===q),m=qd.mul;
  if(!cls)cls=weightedPick(DROP_CLS_WEIGHTS,opts.rng);
  // 等阶：掉落关卡定阶（opts.tier），旧调用/旧存档按装等推导；属性=部位基础×品质倍率×等阶因子
- const tier=opts.tier||Math.max(1,Math.ceil(lv/10)),stage=opts.stage||((lv-1)%10)+1;
+ const tier=opts.tier||Math.max(1,Math.ceil(lv/10)),stage=5; // 去装备Lv：stage取中值，同阶同品质同职业基础一致
  const it={uid:S.uid++,slot,q,lv,tier,cls,atk:0,crit:0,hp:0,heal:0,affixes:[]};
  if(opts.special){it.special=opts.special;it.name='鼠王专属·'+SLOTS.find(x=>x.id===slot).name}
  const F=tierFactor(tier,stage);
@@ -186,8 +186,10 @@ function catEquipOf(id){if(!S.catEquip)S.catEquip={};if(!S.catEquip[id])S.catEqu
 function equipOwner(uid){for(const cid in (S.catEquip||{}))
  for(const slot in S.catEquip[cid])if(S.catEquip[cid][slot]===uid)return cid;return null}
 function equipStatsFor(id){const eq=catEquipOf(id),out={atk:0,crit:0,hp:0,heal:0,power:0};
- for(const slot in eq){const it=S.bag.find(b=>b.uid===eq[slot]);if(!it)continue;const f=fitMul(id,it)*(1+(it.forge||0)*0.04);
-  out.atk+=it.atk*f;out.crit+=(it.crit||0)*f;out.hp+=(it.hp||0)*f;out.heal+=(it.heal||0)*f}
+ for(const s of SLOTS){const slot=s.id,it=S.bag.find(b=>b.uid===eq[slot]);
+  if(it){const f=fitMul(id,it)*(1+enhanceLv(id,slot)*0.02);
+   out.atk+=it.atk*f;out.crit+=(it.crit||0)*f;out.hp+=(it.hp||0)*f;out.heal+=(it.heal||0)*f}
+  const g=gemSockOf(id)[slot];if(g)out[g.type]+=gemValue(g.type,g.lv)}
  out.power=Math.round(out.atk*1.1+out.crit*8+out.hp*.06+out.heal*2);return out}
 function equipPower(){return S.lineup.reduce((a,id)=>a+equipStatsFor(id).power,0)}
 function catPower(id){const c=catById(id),st=S.cats[id];
@@ -270,7 +272,16 @@ function migrateSave(sv){if(!sv||!sv.cats)return sv;
  if(!sv.activity||typeof sv.activity!=='object')sv.activity={date:'',week:'',daily:0,weekly:0,claimedDaily:[],claimedWeekly:[]};
  if(!sv.fishDaily||typeof sv.fishDaily!=='object')sv.fishDaily={date:'',books:0};
  (sv.bag||[]).forEach(it=>{if(it.forge==null)it.forge=0});
- sv.ver=15;return sv}
+ if(!sv.enhance||typeof sv.enhance!=='object'){sv.enhance={};
+  for(const cid in (sv.catEquip||{}))for(const slot in sv.catEquip[cid]){
+   const it=(sv.bag||[]).find(b=>b.uid===sv.catEquip[cid][slot]);
+   if(it&&(it.forge||0)>0)(sv.enhance[cid]=sv.enhance[cid]||{})[slot]={lv:Math.min(15,it.forge),luck:0}}}
+ if(!sv.gems||typeof sv.gems!=='object')sv.gems={};
+ ['atk','crit','hp','heal'].forEach(t=>{if(!Array.isArray(sv.gems[t]))sv.gems[t]=[0,0,0,0,0,0];
+  sv.gems[t]=sv.gems[t].slice(0,6);while(sv.gems[t].length<6)sv.gems[t].push(0)});
+ if(!sv.gemSock||typeof sv.gemSock!=='object')sv.gemSock={};
+ if(sv.shop&&!sv.shop.gemDaily)sv.shop.gemDaily={date:'',bag:0,pick:0};
+ sv.ver=16;return sv}
 function catStatsAt(id,star,lv){const c=catById(id),st=S.cats[id];
  star=star||st.star;lv=lv||st.lv;
  return{atk:Math.round(c.atk*(1+(lv-1)*.055)*STAR_ATK_MUL(star)),
@@ -324,24 +335,49 @@ function useItem(id){const def=ITEMS[id];
  return{ok:true,reward:r}}
 
 /* ============ 资源消耗口（2026-12-29数值优化 §4/§5） ============
-   金币：角色升级费用 + 装备锻造(+1~+5，每级属性+4%) + 副词条重铸；鱼干：开局补给增益 + 换经验书(每日上限5) */
+   金币：角色升级费用 + 部位强化(+15，每级+2%，只耗金币)；鱼干：开局补给增益 + 换经验书(每日上限5) */
 const upgradeCoinCost=lv=>Math.round(90*Math.pow(lv,1.3));
-const forgeCost=it=>Math.round(200*Math.pow(it.tier||1,1.6)*((it.forge||0)+1));
-const reforgeCost=it=>Math.round(300*Math.pow(it.tier||1,1.5));
-function forgeEquip(uid){const it=S.bag.find(b=>b.uid===uid);if(!it)return{err:'装备不存在'};
- if((it.forge||0)>=5)return{err:'已锻造满级 +5'};
- const cost=forgeCost(it);if(S.coin<cost)return{err:`金币不足：锻造需要 ${cost}，当前 ${S.coin}`};
- S.coin-=cost;it.forge=(it.forge||0)+1;save();return{ok:true,forge:it.forge,cost}}
-function reforgeEquip(uid){const it=S.bag.find(b=>b.uid===uid);if(!it)return{err:'装备不存在'};
- if(!it.affixes||!it.affixes.length)return{err:'该装备没有副词条可重铸（蓝品质以上才有）'};
- const cost=reforgeCost(it);if(S.coin<cost)return{err:`金币不足：重铸需要 ${cost}，当前 ${S.coin}`};
- S.coin-=cost;
- const old=it.affixes[Math.floor(Math.random()*it.affixes.length)];
- it[old.k]=Math.max(0,(it[old.k]||0)-old.v);
- const qd=QUALITY.find(x=>x.q===it.q),F=tierFactor(it.tier||1,5),pool=['atk','crit','hp','heal'];
- const k=pool[Math.floor(Math.random()*pool.length)],r=0.85+Math.random()*0.3;
- const v=k==='atk'?Math.round(4*F*Math.sqrt(qd.mul)*r):k==='crit'?1:k==='hp'?Math.round(35*F*Math.sqrt(qd.mul)*r):Math.max(1,Math.round(1.2*F*Math.sqrt(qd.mul)*r));
- it[k]=(it[k]||0)+v;old.k=k;old.v=v;save();return{ok:true,k,v,cost}}
+/* ============ 强化（绑角色×部位，最高+15，只耗金币，失败不掉级）+ 宝石（4合1最高6级）2027-01-02 ============ */
+const ENHANCE_RATE=[0,100,100,100,95,90,85,80,75,70,65,60,55,50,45,40]; // 目标等级->基础成功率%
+const enhanceCost=lv=>Math.round(80*Math.pow(lv+1,1.15)); // lv=当前等级，+0->80 +7->约874 +14->约1800（方案预期量级）
+function enhanceOf(id,slot){if(!S.enhance)S.enhance={};if(!S.enhance[id])S.enhance[id]={};
+ if(!S.enhance[id][slot])S.enhance[id][slot]={lv:0,luck:0};return S.enhance[id][slot]}
+const enhanceLv=(id,slot)=>enhanceOf(id,slot).lv||0;
+const enhanceRate=(id,slot)=>{const e=enhanceOf(id,slot);
+ return e.lv>=15?0:Math.min(100,ENHANCE_RATE[e.lv+1]+(e.luck||0))};
+function tryEnhance(id,slot,rng){const e=enhanceOf(id,slot);
+ if(e.lv>=15)return{err:'已强化满级 +15'};
+ const cost=enhanceCost(e.lv);if(S.coin<cost)return{err:`金币不足：强化需要 ${cost}，当前 ${S.coin}`};
+ S.coin-=cost;const rate=enhanceRate(id,slot),ok=(rng||Math.random)()*100<rate;
+ if(ok){e.lv++;e.luck=0}else e.luck=(e.luck||0)+5; // 失败扣金币不掉级，幸运+5百分点
+ save();return{ok,lv:e.lv,cost,rate,luck:e.luck}}
+const GEM_DEFS={atk:{name:'攻击宝石',stat:'攻击',vals:[6,15,38,95,240,600],color:'#e83a2a'},
+ crit:{name:'暴击宝石',stat:'暴击',vals:[1,2,4,7,11,16],color:'#e8a00c',unit:'%'},
+ hp:{name:'生命宝石',stat:'生命',vals:[60,150,380,950,2400,6000],color:'#3d9b1f'},
+ heal:{name:'治疗宝石',stat:'治疗',vals:[2,5,12,30,75,190],color:'#2f80ed'}};
+const GEM_TYPES=Object.keys(GEM_DEFS),GEM_W={atk:40,crit:25,hp:20,heal:15};
+const gemValue=(t,lv)=>GEM_DEFS[t].vals[lv-1]||0;
+function gemBag(){if(!S.gems)S.gems={};GEM_TYPES.forEach(t=>{if(!Array.isArray(S.gems[t]))S.gems[t]=[0,0,0,0,0,0]});return S.gems}
+function gemSockOf(id){if(!S.gemSock)S.gemSock={};if(!S.gemSock[id])S.gemSock[id]={};return S.gemSock[id]}
+function addGem(t,lv,n){gemBag()[t][lv-1]=(gemBag()[t][lv-1]||0)+(n||1)}
+function synthGems(){let made=0;const g=gemBag(); // 同类同级每满4合1，循环到不能合
+ for(const t of GEM_TYPES)for(let lv=1;lv<6;lv++){const n=Math.floor((g[t][lv-1]||0)/4);
+  if(n){g[t][lv-1]-=n*4;g[t][lv]+=n;made+=n}}
+ if(made)save();return made}
+function socketGem(id,slot,t,lv){const g=gemBag();
+ if(!(g[t][lv-1]>0))return{err:'没有这颗宝石'};
+ const sock=gemSockOf(id),old=sock[slot];
+ g[t][lv-1]--;if(old)addGem(old.type,old.lv,1); // 换下旧宝石回背包，镶嵌卸下免费
+ sock[slot]={type:t,lv};save();return{ok:true,old}}
+function unsocketGem(id,slot){const sock=gemSockOf(id),old=sock[slot];
+ if(!old)return{err:'该部位没有宝石'};
+ addGem(old.type,old.lv,1);delete sock[slot];save();return{ok:true,old}}
+function rollGemDrops(lv,rng){rng=rng||Math.random;const out=[]; // 普通30%1颗/精英奖励必掉/BOSS2~3颗+20%出2级
+ const boss=isBossLevel(lv),elite=!!(LEVELS.find(l=>l.n===lv)||{}).gate||!!(LEVELS.find(l=>l.n===lv)||{}).valley;
+ let n=boss?2+(rng()<.5?1:0):elite?1:(rng()<.3?1:0);
+ for(let i=0;i<n;i++){const t=weightedPick(GEM_W,rng),glv=boss&&i===0&&rng()<.2?2:1;
+  addGem(t,glv,1);out.push({type:t,lv:glv})}
+ if(out.length)save();return out}
 const supplyCost=n=>300+n*50; // 实机校准: 鱼干产出高, 补给价上调 // 鱼干开局补给：每局可选1项
 const SUPPLY_DEFS=[
  {id:'atk',name:'攻击补给',desc:'全队攻击 +8%'},

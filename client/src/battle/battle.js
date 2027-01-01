@@ -505,7 +505,7 @@ function endBattle(win){if(B.over)return;
  if(B.timeoutWin){rewards.fish=Math.round(rewards.fish*.7);rewards.coin=Math.round(rewards.coin*.7)}
  const afx=affixOf(lv);if(win&&afx.rewardMul){rewards.fish=Math.round(rewards.fish*afx.rewardMul);rewards.coin=Math.round(rewards.coin*afx.rewardMul)}
  let drops=[],dropNotes=[];
- if(win){const rd=rollDrops(lv);drops=rd.drops;dropNotes=rd.notes} // 装备掉落与关卡绑定：权重表+保底，见 data/drops.js
+ let gemDrops=[];if(win){const rd=rollDrops(lv);drops=rd.drops;dropNotes=rd.notes;gemDrops=rollGemDrops(lv)} // 装备掉落与关卡绑定：权重表+保底，见 data/drops.js
  S.fish+=rewards.fish;S.coin+=rewards.coin;S.ticket+=rewards.ticket;S.gem+=rewards.gem;
  const prevBest=S.stars[lv]||0;
  if(win){S.wins++;S.stars[lv]=Math.max(prevBest,tier);S.progress=Math.max(S.progress,Math.min(MAX_LEVEL+1,lv+1));S.selLevel=Math.min(MAX_LEVEL,lv+1)}
@@ -520,7 +520,7 @@ function endBattle(win){if(B.over)return;
  if(win&&!prevBest){firstClear=firstClearReward(lv);
   S.fish+=firstClear.fish;S.coin+=firstClear.coin;S.ticket+=firstClear.ticket;S.gem+=firstClear.gem;S.expBooks+=firstClear.expBooks}
  save();win?SFX.win():SFX.lose();
- B.ui.showResult({win,tier,rewards,drop:drops[0]||null,drops,dropNotes,firstClear,kills:B.kills,total:B.total,defRatio:ratio,level:B.level,time:B.t,choices:Object.values(B.stacks).reduce((a,b)=>a+b,0),catExp,ups,books,gift,prevBest,bestStar,isNewBest:win&&tier>prevBest,timeoutWin:!!B.timeoutWin,bossKillSec:(B.bossSpawnT!=null&&B.bossKillT!=null)?Math.round(B.bossKillT-B.bossSpawnT):null});
+ B.ui.showResult({win,tier,rewards,drop:drops[0]||null,drops,dropNotes,gemDrops,firstClear,kills:B.kills,total:B.total,defRatio:ratio,level:B.level,time:B.t,choices:Object.values(B.stacks).reduce((a,b)=>a+b,0),catExp,ups,books,gift,prevBest,bestStar,isNewBest:win&&tier>prevBest,timeoutWin:!!B.timeoutWin,bossKillSec:(B.bossSpawnT!=null&&B.bossKillT!=null)?Math.round(B.bossKillT-B.bossSpawnT):null});
 }
 function retreatEndless(){if(!B||!B.endless||B.over)return;
  if(B.endless.wave-B.endless.startWave<4&&B.endless.wave<5){toast('打到第 5 波后才能撤退结算');return}
@@ -562,9 +562,11 @@ function endEndless(win){ // win=true 仅表示主动撤退；防线攻破 win=f
   if(q==='red')en.weeklyRed.used++;
   const slot=SLOTS[Math.floor(Math.random()*SLOTS.length)].id;
   const elv=table.equipLv[0]+Math.floor(Math.random()*(table.equipLv[1]-table.equipLv[0]+1));
-  const it=mkEquip(slot,q,elv,null,{tier:dropTier,stage:10,...(q==='red'?{special:'boss'}:{})});
+  const it=mkEquip(slot,q,elv,null,{tier:dropTier,...(q==='red'?{special:'boss'}:{})});
   S.bag.push(it);drops.push(it);
  }
+ const gemDrops=[];for(const w of e.clearedWaves){const k=endlessWaveKind(w);
+  if(k==='elite'&&Math.random()<.5||k==='boss'){const t=weightedPick(GEM_W);addGem(t,1,1);gemDrops.push({type:t,lv:1})}}
  // 里程碑首次到达
  const milestones=[];
  for(const m of ENDLESS_MILESTONES){
@@ -581,7 +583,7 @@ function endEndless(win){ // win=true 仅表示主动撤退；防线攻破 win=f
  S.stats.endlessBestWave=Math.max(S.stats.endlessBestWave||0,reached);
  const skinsGot=checkMilestoneSkins();save();e.retreat?SFX.win():SFX.lose();
  B.ui.showEndlessResult({detail,score,reached,tier:e.tier,scored:e.scored,runId:e.runId,
-  rewards:capped,rawRewards:rew,drops,milestones,catExp,ups,isNewBest,
+  rewards:capped,rawRewards:rew,drops,gemDrops,milestones,catExp,ups,isNewBest,
   kills:B.kills,time:B.t,choices:Object.values(B.stacks).reduce((a,b)=>a+b,0),
   power:e.power,affix:e.affix,retreat:e.retreat,skinsGot});
 }

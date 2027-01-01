@@ -31,7 +31,7 @@ function resBar(){return `<div class="avatarTop" onclick="showAccount()">${img(A
  <div class="accountPill" onclick="showAccount()">${CUR.uid==='guest'?'游客':CUR.name}</div>
  <div class="resbar">
   <div class="respill" onclick="toast('鱼干：开局补给增益 / 400换经验书')">${img(A+'icons/icon-res-fish.png')}<span class="resNum">${fmtRes(S.fish)}</span><span class="plus">+</span></div>
-  <div class="respill" onclick="toast('金币：角色升级 / 装备锻造重铸')">${img(A+'icons/icon-res-coin.png')}<span class="resNum">${fmtRes(S.coin)}</span><span class="plus">+</span></div>
+  <div class="respill" onclick="toast('金币：角色升级 / 部位强化')">${img(A+'icons/icon-res-coin.png')}<span class="resNum">${fmtRes(S.coin)}</span><span class="plus">+</span></div>
   <div class="respill" onclick="${sysUnlocked('gacha')?'showGacha()':"lockedToast('gacha')"}">${img(A+'icons/icon-res-ticket.png')}<span class="resNum">${fmtRes(S.ticket)}</span><span class="plus">+</span></div>
   <div class="respill gemPill" onclick="${sysUnlocked('shop')?'showShop()':"lockedToast('shop')"}">${img(A+'icons/icon-res-gem.png')}<span class="resNum">${fmtRes(S.gem)}</span><span class="plus">+</span></div>
  </div>`}
@@ -286,11 +286,12 @@ function showLevelIntro(n){const lv=LEVELS.find(l=>l.n===n),t=dropTableOf(n),pow
    ${rats.map(r=>`<span style="background:rgba(16,52,74,.92);border:2px solid rgba(245,185,63,.65);border-radius:14px;padding:2px 14px;font-weight:800;font-size:22px;color:#fff3dc">${r.name}</span>`).join('')}
    ${lv.gate?`<span style="background:#ffe0da;border:2px solid #e83a2a;border-radius:14px;padding:2px 14px;font-weight:900;font-size:22px;color:#c02818">${lv.elite}（${lv.gate==='BOSS'?'BOSS':'精英'}）</span>`:''}
   </div>
-  <div style="font-weight:900;font-size:26px;color:#fff3dc;margin-top:16px">装备掉落 ${tierOfLevel(n)}阶 · ${t.count}件${t.extra?' +'+Math.round(t.extra*100)+'%多1件':''} · Lv.${t.equipLv[0]}-${t.equipLv[1]}</div>
+  <div style="font-weight:900;font-size:26px;color:#fff3dc;margin-top:16px">装备掉落 ${tierOfLevel(n)}阶 · ${t.count}件${t.extra?' +'+Math.round(t.extra*100)+'%多1件':''}</div>
   ${qRows}
   <div style="font-weight:800;font-size:22px;color:#ffd76a;margin-top:8px">
    保底 ${t.quality.blue?'蓝 '+pity.blue+'/'+DROP_PITY.blue+'　':''}${t.quality.purple?'紫 '+pity.purple+'/'+DROP_PITY.purple+'　':''}${t.quality.gold?'金 '+(pity.gold||0)+'/'+DROP_PITY.gold+'　':''}${isBossLevel(n)?'红 '+pity.bossRed+'/'+(DROP_PITY.bossRedHard-1):''}
   </div>
+  <div style="font-weight:900;font-size:24px;color:#fff3dc;margin-top:10px">宝石 ${isBossLevel(n)?'2~3颗 · 20%出2级':lv.gate||lv.valley?'必掉1颗1级':'30%掉1颗1级'} ${GEM_TYPES.map(t=>img(gemIcon(t,1),'','width:34px;height:34px;object-fit:contain;vertical-align:-8px;border-radius:8px')).join('')}</div>
   <div style="font-weight:900;font-size:26px;color:#fff3dc;margin-top:14px">关卡奖励</div>
   <div style="font-weight:800;font-size:24px;color:#fff3dc;margin-top:4px;line-height:1.7">
    通关 ${rewardIcons({fish:clearRewards(n,true,1).fish,coin:clearRewards(n,true,1).coin,ticket:clearRewards(n,true,1).ticket,expBooks:expBookReward(n,true)})}<br>
@@ -551,9 +552,9 @@ function giveUpBattle(){$('#pauseBox').innerHTML='';B.paused=false;endBattle(fal
 function showResult(r){const chests=['item-chest-blue','item-chest-purple','item-chest-red'];
  const labels=['成功通关','半血通关','完美通关'];
  const rewards=[[A+'icons/icon-res-fish.png',''+r.rewards.fish,'blue'],[A+'icons/icon-res-coin.png',''+r.rewards.coin,'gold'],
-  r.drop?[A+'equip/equip-'+r.drop.slot+'.png','Lv.'+r.drop.lv,r.drop.q]:[A+'items/item-gift-box.png','1','purple'],
+  r.drop?[A+'equip/equip-'+r.drop.slot+'.png',equipTierLabel(r.drop),r.drop.q]:[A+'items/item-gift-box.png','1','purple'],
   [A+'icons/icon-res-ticket.png',''+r.rewards.ticket,'purple'],[A+'icons/icon-res-gem.png',''+r.rewards.gem,'blue'],
-  [A+'icons/icon-res-heart.png',''+Math.round(r.defRatio*200),'red'],[A+'icons/icon-ui-star.png',''+r.tier,'gold'],(r.drops&&r.drops[1])?[A+'equip/equip-'+r.drops[1].slot+'.png','Lv.'+r.drops[1].lv,r.drops[1].q]:r.gift?[A+ITEMS[r.gift].icon,ITEMS[r.gift].name,'gold']:[A+'items/item-gift-box.png','2','green']];
+  [A+'icons/icon-res-heart.png',''+Math.round(r.defRatio*200),'red'],[A+'icons/icon-ui-star.png',''+r.tier,'gold'],(r.drops&&r.drops[1])?[A+'equip/equip-'+r.drops[1].slot+'.png',equipTierLabel(r.drops[1]),r.drops[1].q]:r.gift?[A+ITEMS[r.gift].icon,ITEMS[r.gift].name,'gold']:[A+'items/item-gift-box.png','2','green']];
  screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}
   <div style="position:absolute;inset:0;background:linear-gradient(rgba(255,240,200,.12),rgba(90,45,5,.34))"></div>
   <div style="position:relative;text-align:center;padding-top:calc(var(--sat,0px) + 40px + var(--extra,0px)*.1)">
@@ -572,7 +573,8 @@ function showResult(r){const chests=['item-chest-blue','item-chest-purple','item
     <div style="font-weight:900;color:#fff3dc;font-size:24px;margin-bottom:10px;line-height:1.35">${r.win?'通关奖励':'素材'} · 击退 ${r.kills} · ${Math.floor(r.time/60)}:${String(Math.floor(r.time%60)).padStart(2,'0')}${r.timeoutWin?' · 70%':''}</div>
     <div style="font-weight:800;color:#ffd76a;font-size:25px;margin-bottom:10px">上阵角色经验 +${r.catExp||0}${(r.ups||[]).filter(u=>u.ups).map(u=>' · '+catById(u.id).name+'升级Lv.'+S.cats[u.id].lv+'🎉').join('')} · 经验书 +${r.books||0}</div>
     <div class="rewardGrid">${rewards.map(([src,txt,q])=>`<div class="rewardCell">${img(U+'ui-quality-'+q+'.png','frame')}${img(src,'it')}<b>${txt}</b></div>`).join('')}</div>
-    ${(r.drops&&r.drops.length)?`<div style="font-weight:900;font-size:24px;color:#ffd76a;margin-top:10px">装备掉落：${r.drops.map(d=>`<span style="color:${Q_COLOR[d.q]}">${equipTierLabel(d)}${equipQualityLabel(d)}·${equipName(d)} Lv.${d.lv}</span>`).join('　')}${(r.dropNotes&&r.dropNotes.length)?' <span style="color:#e83a2a">'+r.dropNotes.join(' ')+'</span>':''}</div>`:''}
+    ${(r.drops&&r.drops.length)?`<div style="font-weight:900;font-size:24px;color:#ffd76a;margin-top:10px">装备掉落：${r.drops.map(d=>`<span style="color:${Q_COLOR[d.q]}">${equipTierLabel(d)}${equipQualityLabel(d)}·${equipName(d)}</span>`).join('　')}${(r.dropNotes&&r.dropNotes.length)?' <span style="color:#e83a2a">'+r.dropNotes.join(' ')+'</span>':''}</div>`:''}
+    ${(r.gemDrops&&r.gemDrops.length)?`<div style="font-weight:900;font-size:24px;color:#ffd76a;margin-top:6px">宝石掉落：${r.gemDrops.map(g=>img(gemIcon(g.type,g.lv),'','width:38px;height:38px;object-fit:contain;vertical-align:-10px;border-radius:8px')+'<span style="color:'+GEM_DEFS[g.type].color+'">'+GEM_DEFS[g.type].stat+g.lv+'级</span>').join(' ')}</div>`:''}
     ${r.firstClear?`<div style="font-weight:900;font-size:24px;color:#2e8b1f;margin-top:6px">首通奖励：${rewardText(r.firstClear)}</div>`:''}
     ${r.win&&r.level.n===1&&r.firstClear?`<div style="font-weight:900;font-size:24px;color:#ffd76a;margin-top:6px">🎉 新解锁：签到 · 背包</div>`:''}
     ${r.win&&r.level.n===2&&r.firstClear?`<div style="font-weight:900;font-size:24px;color:#ffd76a;margin-top:6px">🎉 新解锁：任务</div>`:''}
@@ -584,7 +586,7 @@ function showResult(r){const chests=['item-chest-blue','item-chest-purple','item
     ${btn('再来一局','btn-secondary',`replayLevel(${r.level.n})`,'style="width:220px;font-size:28px"')}
     ${r.win&&r.level.n<MAX_LEVEL?btn('下一关 '+arrowSvg('right',26),'btn-primary',`nextLevel(${r.level.n})`,'style="width:252px;font-size:32px"')
       :r.win?btn('已通关全部','btn-primary','showHome()','style="width:252px;font-size:32px"')
-      :btn('去穿装备','btn-primary',"showWear(S.lineup[0])",'style="width:252px;font-size:32px"')}
+      :btn('去穿装备','btn-primary',"showChar(S.lineup[0])",'style="width:252px;font-size:32px"')}
    </div>
   </div>`);
 }
@@ -699,7 +701,7 @@ function showDetail(id){S.selCat=id;const c=catById(id),st=S.cats[id],cost=120+s
  <div class="woodPanel" style="bottom:14px;padding:18px 26px;text-align:center">
   <div class="powerBadge" style="font-size:40px;margin-bottom:10px">🔥 战力 ${teamPower()}</div>
   <div style="display:flex;gap:18px;justify-content:center;margin-bottom:12px">
-   ${btn('属性','btn-secondary',"toast('属性面板')",'style="width:150px"')}${btn('技能','btn-secondary',`toast('大招：${c.ult}')`,'style="width:150px"')}${btn('装备','btn-secondary',`backCtx='detail';showWear('${id}')`,'style="width:150px"')}${btn('✨ 皮肤','btn-primary',`backCtx='detail';showSkins('${id}')`,'style="width:170px;height:76px;font-size:28px;letter-spacing:0;white-space:nowrap"')}</div>
+   ${btn('属性','btn-secondary',"toast('属性面板')",'style="width:150px"')}${btn('技能','btn-secondary',`toast('大招：${c.ult}')`,'style="width:150px"')}${btn('装备','btn-secondary',`backCtx='detail';showChar('${id}')`,'style="width:150px"')}${btn('✨ 皮肤','btn-primary',`backCtx='detail';showSkins('${id}')`,'style="width:170px;height:76px;font-size:28px;letter-spacing:0;white-space:nowrap"')}</div>
   <div style="display:flex;align-items:center;justify-content:center;gap:26px;color:#fff3dc;font-weight:900;font-size:27px;margin-bottom:12px">
    ${plan.cap?`<span style="color:#ffd76a">已达上限 Lv.${st.lv}</span>`:spendIcon('icon-ui-star',plan.books,S.expBooks||0)+spendIcon('icon-res-coin',plan.fee,S.coin)}
    ${plan.noBook?`<span class="miniBtn gold" style="white-space:nowrap" onclick="backCtx='detail';showShop('item')">去商城购买</span>`:''}
@@ -746,7 +748,7 @@ function useExpBook(n){const st=S.cats[S.selCat];
 function upgradeCat(){useExpBook(1)}
 /* ---------- 背包（道具/礼包/整理） + 穿戴装备单独页（用户反馈8） ---------- */
 let bagTab='all';
-const BAG_TABS=[['all','全部'],['item','道具'],['gift','礼包'],['mat','材料'],['equip','装备']];
+const BAG_TABS=[['all','全部'],['item','道具'],['gift','礼包'],['mat','材料'],['equip','装备'],['gem','宝石']];
 function bagCells(){
  const cells=[];
  // 道具/材料（货币只在顶部货币栏显示，不进背包：鱼干/金币/招募券/钻石）
@@ -761,8 +763,11 @@ function bagCells(){
  [...S.bag].filter(it=>!equipOwner(it.uid)).forEach(it=>{
   cells.push({cat:'equip',icon:A+'equip/equip-'+it.slot+'.png',q:it.q,
    name:equipName(it),num:equipTierLabel(it),
-   desc:'<span style="color:'+Q_COLOR[it.q]+'">'+equipQualityLabel(it)+'</span> Lv.'+it.lv+'<br>未穿戴',
-   act:`showWear('${S.selCat}','${it.slot}')`,actLabel:'去装备'})});
+   desc:'<span style="color:'+Q_COLOR[it.q]+'">'+equipQualityLabel(it)+'</span>',
+   act:`showChar('${S.selCat}')`,actLabel:'去装备'})});
+ GEM_TYPES.forEach(t=>gemBag()[t].forEach((n,i)=>{if(n>0)
+  cells.push({cat:'gem',icon:gemIcon(t,i+1),q:null,name:GEM_DEFS[t].stat+(i+1)+'级',num:n,desc:'',
+   act:`showEnhance('${S.selCat}','claw','gem')`,actLabel:'镶嵌'})}));
  return cells}
 function bagCellHtml(c,ctx){const qc=c.q?Q_COLOR[c.q]:'rgba(245,185,63,.45)';
  return `<div class="bagCellS" style="border-color:${qc}" title="${c.name}" onclick="backCtx='${ctx}';${c.act}">
@@ -787,7 +792,7 @@ function showBag(tab){bagTab=tab||bagTab;
   <div style="font-weight:900;color:#fff3dc;font-size:26px;margin-bottom:8px">🐾 装备栏</div>
   <div style="display:flex;gap:12px;overflow-x:auto;padding-bottom:4px">
    ${owned.map(c=>{const eq=catEquipOf(c.id),n=Object.keys(eq).length;
-    return `<div style="text-align:center;flex:0 0 auto;cursor:pointer" onclick="backCtx='bag';showWear('${c.id}')">
+    return `<div style="text-align:center;flex:0 0 auto;cursor:pointer" onclick="backCtx='bag';showChar('${c.id}')">
      ${img(A+'avatars/avatar-'+c.id+'.png','','width:86px;height:86px;border-radius:50%;border:4px solid '+CLS[c.cls].color+';object-fit:cover')}
      <div style="font-weight:900;color:#fff3dc;font-size:22px">${c.name}</div>
      <div style="font-weight:800;color:${CLS[c.cls].color};font-size:20px">${CLS[c.cls].name} · 装备${n}/6</div></div>`}).join('')}
@@ -795,6 +800,7 @@ function showBag(tab){bagTab=tab||bagTab;
  </div>
  <div style="display:flex;align-items:center;gap:14px;margin:16px 30px 0;position:relative;z-index:6">
   <span style="font-weight:900;color:#ffd76a;font-size:28px;flex:1">◆ 我的背包</span>
+  ${bagTab==='gem'?'<span class="miniBtn gold" style="font-size:25px;padding:8px 22px" onclick="doSynthGems()">一键合成</span>':''}
   <span class="miniBtn gold" style="font-size:25px;padding:8px 22px" onclick="doSortBag()">一键整理</span>
  </div>
  <div class="creamPanel" style="margin:14px 30px 0;padding:16px;max-height:calc(560px + var(--extra,0px)*.5);overflow-y:auto">
@@ -814,66 +820,8 @@ function openGift(id){const r=useItem(id);
   <div style="font-size:32px;font-weight:900;color:#2e8b1f;margin:16px 0 26px">${msg}</div>
   ${btn('完成','btn-primary',"document.querySelector('#giftBox').innerHTML=''")}
  </div></div>`}
-/* ---------- 穿戴装备单独页：每猫独立 + 职业适配 ---------- */
 let wearSlot='claw';
-const wearDelta=(id,it,cur)=>Math.round(equipScore(id,it)*(1+(it.forge||0)*.04)-(cur?equipScore(id,cur)*(1+(cur.forge||0)*.04):0));
-function showWear(catId,slot){if(catId)S.selCat=catId;if(slot)wearSlot=slot;
- const id=S.selCat,c=catById(id),st=S.cats[id],eq=catEquipOf(id),es=equipStatsFor(id);
- const owned=CATS.filter(x=>S.cats[x.id].owned);
- const pos={collar:[26,420],claw:[26,548],vest:[26,676],goggles:[606,420],boots:[606,548],tail:[606,676]};
- const slots=SLOTS.map(s=>{const it=S.bag.find(b=>b.uid===eq[s.id]);
-  return `<div class="slotBox ${wearSlot===s.id?'slotSel':''}" style="left:${pos[s.id][0]}px;top:${pos[s.id][1]}px" onclick="showWear('${id}','${s.id}')">
-   ${img(U+'ui-quality-'+(it?it.q:'grey')+'.png','frame')}${img(A+'equip/equip-'+s.id+'.png','it')}
-   <label>${s.name}${it?' Lv.'+it.lv:''}</label>
-   ${it?`<span class="fitTag" style="background:${fitMul(id,it)>1?'#2e8b1f':fitMul(id,it)<1?'#d43a2a':'#a86a24'}">${fitMul(id,it)>1?'适配':fitMul(id,it)<1?'不适配':''}</span>`:''}</div>`}).join('');
- const cur=S.bag.find(b=>b.uid===eq[wearSlot]);
- const cands=[...S.bag].filter(b=>b.slot===wearSlot&&!equipOwner(b.uid))
-  .sort((a,b)=>equipScore(id,b)-equipScore(id,a));
- const statTxt=it=>[it.atk?'攻+'+it.atk:'',it.crit?'暴+'+it.crit+'%':'',it.hp?'生命+'+it.hp:'',it.heal?'治疗+'+it.heal:''].filter(Boolean).join(' ');
- screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}${resBar()}
- ${backBtnTo('bag')}
- <div style="position:relative;text-align:center;padding-top:76px">
-  <div class="title" style="font-size:48px">穿戴装备</div>
-  <div style="font-weight:900;color:${CLS[c.cls].color};font-size:24px">${c.name} · ${CLS[c.cls].name}</div>
- </div>
- <div style="display:flex;gap:12px;justify-content:center;margin-top:12px;position:relative;z-index:6">
-  ${owned.map(x=>`<div style="text-align:center;cursor:pointer;opacity:${x.id===id?1:.65}" onclick="showWear('${x.id}')">
-   ${img(A+'avatars/avatar-'+x.id+'.png','','width:72px;height:72px;border-radius:50%;border:4px solid '+(x.id===id?'#ffd23e':CLS[x.cls].color)+';object-fit:cover;'+(x.id===id?'box-shadow:0 0 20px rgba(255,210,62,.9)':''))}
-   <div style="font-weight:900;color:#fff3dc;font-size:20px;background:rgba(16,52,74,.92);border-radius:10px;padding:0 8px">${x.name} ${Object.keys(catEquipOf(x.id)).length}/6</div></div>`).join('')}
- </div>
- ${slots}
- <div style="position:absolute;left:50%;top:calc(414px + var(--extra,0px)*.15);transform:translateX(-50%);text-align:center">
-  ${img(A+'portraits/portrait-'+id+'.png','','width:262px;height:349px;filter:drop-shadow(0 6px 6px rgba(60,35,0,.4)) drop-shadow(0 0 20px rgba(255,220,130,.5));object-fit:contain')}
-  <div style="font-weight:900;color:#ff7a2a;font-size:40px;text-shadow:2px 2px 0 #5a2400,0 0 18px rgba(255,122,42,.55);margin-top:-6px">战力 ${catPower(id)}</div>
-  <div style="font-weight:800;color:#fff3dc;font-size:21px;text-shadow:1px 1px 0 #8a4b12">装备 +${es.power}</div>
- </div>
- <div class="creamPanel" style="position:absolute;left:24px;right:24px;bottom:calc(104px + var(--sab,0px));padding:16px 20px;max-height:calc(252px + var(--extra,0px)*.3);overflow-y:auto">
-  <div style="font-weight:900;color:#fff3dc;font-size:25px;margin-bottom:10px">
-   ${SLOTS.find(s=>s.id===wearSlot).name}${cur?' · '+equipName(cur)+' Lv.'+cur.lv+' · '+statTxt(cur):' · 未穿戴'}
-   ${cur?`<span class="miniBtn" style="font-size:21px;padding:4px 14px;margin-left:10px" onclick="doUnequip('${id}','${wearSlot}')">卸下</span>
-   <span class="miniBtn gold" style="font-size:23px;padding:6px 18px" onclick="showEquipUp('${id}','${wearSlot}')">装备升级</span>`:''}</div>
-  ${cands.length?`<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px">${cands.map(it=>{const d=wearDelta(id,it,cur);
-   return `<div onclick="doWear('${id}',${it.uid})" style="position:relative;aspect-ratio:1;border:3px solid ${Q_COLOR[it.q]};border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(0,0,0,.35));cursor:pointer;overflow:hidden">
-    <span style="position:absolute;left:4px;top:2px;font-size:19px;font-weight:900;color:#fff;text-shadow:1px 1px 0 #000;z-index:2">${equipTierLabel(it)}</span>
-    ${it.forge?`<span style="position:absolute;right:4px;top:2px;font-size:19px;font-weight:900;color:#ffd76a;text-shadow:1px 1px 0 #000;z-index:2">+${it.forge}</span>`:''}
-    ${img(A+'equip/equip-'+it.slot+'.png','','position:absolute;inset:16% 12% 26%;width:76%;height:58%;object-fit:contain')}
-    <span style="position:absolute;left:0;right:0;bottom:2px;text-align:center;font-size:20px;font-weight:900;color:${d>=0?'#3ddc5a':'#ff5a4a'};text-shadow:1px 1px 0 #000">${d>=0?'▲+':'▼'}${d}</span>
-    <span style="position:absolute;right:4px;bottom:24px;font-size:18px;font-weight:800;color:#fff;text-shadow:1px 1px 0 #000">Lv.${it.lv}</span></div>`}).join('')}</div>`
-  :`<div style="text-align:center;padding:26px 0;font-weight:900;color:#ffd76a;font-size:26px">暂无</div>`}
- </div>
- `)}
-function doWear(catId,uid){const before=catPower(catId),r=wearEquipTo(catId,uid);
- if(r.err){toast(r.err);return}
- SFX.level();showWear(catId);
- toast(`${catById(catId).name} 战力 ${before}，现 ${catPower(catId)}${r.from&&r.from!==catId?'（已从'+catById(r.from).name+'转移）':''}`)}
-function doForge(uid){const r=forgeEquip(uid);if(r.err){toast(r.err);return}
- SFX.level();showWear(S.selCat,wearSlot);toast('锻造成功 +'+r.forge+'，金币-'+r.cost)}
-function doReforge(uid){const r=reforgeEquip(uid);if(r.err){toast(r.err);return}
- SFX.gacha();showWear(S.selCat,wearSlot);toast('重铸完成：'+({atk:'攻击',crit:'暴击',hp:'生命',heal:'治疗'}[r.k])+' +'+r.v+'，金币-'+r.cost)}
-function doUnequip(catId,slot){unequipFrom(catId,slot);SFX.click();showWear(catId,slot);toast('已卸下')}
-function doAutoWear(catId){const r=autoEquipCat(catId);SFX.level();showWear(catId);
- toast(`${catById(catId).name} 一键装备完成，战力 ${r.before}，现 ${r.after}`)}
-function showEquip(){showBag()} // 兼容旧入口：背包与穿戴已拆分
+function showWear(catId,slot){if(catId)S.selCat=catId;showChar(S.selCat)} // 穿戴页已删，角色页直接穿戴
 /* ---------- 阵容 ---------- */
 function showLineup(){if(!S.cats[S.selCat]||!S.cats[S.selCat].owned)S.selCat=S.lineup[0];const bonds=activeBonds(),lv=LEVELS.find(l=>l.n===S.selLevel),power=teamPower(),ownedCats=CATS.filter(c=>S.cats[c.id].owned);
  screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}${resBar()}
@@ -1257,7 +1205,8 @@ function showEndlessResult(r){
     <div style="font-weight:800;color:#ffd76a;font-size:24px;margin-top:8px;line-height:1.6">
      单局奖励：${rewardText(r.rewards)}（每日封顶，超限10%）<br>
      上阵角色经验 +${r.catExp}${(r.ups||[]).filter(u=>u.ups).map(u=>' · '+catById(u.id).name+'升级Lv.'+S.cats[u.id].lv+'🎉').join('')}
-     ${r.drops.length?'<br>装备掉落：'+r.drops.map(d=>`<span style="color:${Q_COLOR[d.q]}">${equipTierLabel(d)}${equipQualityLabel(d)}·${equipName(d)} Lv.${d.lv}</span>`).join('　'):''}
+     ${r.drops.length?'<br>装备掉落：'+r.drops.map(d=>`<span style="color:${Q_COLOR[d.q]}">${equipTierLabel(d)}${equipQualityLabel(d)}·${equipName(d)}</span>`).join('　'):''}
+     ${(r.gemDrops&&r.gemDrops.length)?'<br>宝石掉落：'+r.gemDrops.map(g=>'<span style="color:'+GEM_DEFS[g.type].color+'">'+GEM_DEFS[g.type].stat+g.lv+'级</span>').join(' '):''}
      ${(r.skinsGot&&r.skinsGot.length)?'<br><span style="color:#d43a8a">✨ 皮肤解锁：'+r.skinsGot.join('、')+'</span>':''}
      ${r.milestones.length?'<br><span style="color:#2e8b1f">里程碑达成：'+r.milestones.map(m=>'第'+m.wave+'波 '+rewardText(m.reward)+(m.title?' + 称号「'+m.title+'」':'')).join('；')+'</span>':''}
     </div>
@@ -1360,6 +1309,20 @@ function shopSkinCards(){return CATS.map(c=>{const sk=skinsOf(c.id)[1];
   ${img(A+sk.img,'shopImg')}
   <div class="shopName">${c.name} · ${sk.name}</div><div class="shopDesc">${sk.desc}</div>
   <button class="shopBuy ${owned?'owned':''}" onclick="shopBuySkin('${c.id}')">${owned?'已拥有':img(A+'icons/icon-res-gem.png')+' '+sk.price}</button></div>`}).join('')}
+function shopGemCards(){const d=(S.shop&&S.shop.gemDaily&&S.shop.gemDaily.date===todayStr())?S.shop.gemDaily:{bag:0,pick:0};
+ const card=(name,icon,cost,act,left)=>`<div class="shopCard"><span class="shopTag">宝石</span>${img(icon,'shopImg')}
+  <div class="shopName">${name}</div><div class="shopDesc">今日剩 ${left}/3</div>
+  <button class="shopBuy ${left<=0?'owned':''}" onclick="${act}">${img(A+'icons/icon-res-gem.png')} <span style="${S.gem<cost?'color:#ff4d4d':''}">${cost}</span></button></div>`;
+ return card('宝石袋 随机1级×4',gemIcon('atk',1),15,"shopBuyGem('bag')",3-(d.bag||0))
+  +GEM_TYPES.map(t=>card(GEM_DEFS[t].name+' 1级×4',gemIcon(t,1),25,`shopBuyGem('pick','${t}')`,3-(d.pick||0))).join('')}
+function shopBuyGem(kind,type){if(!S.shop)S.shop={dailyGift:''};
+ if(!S.shop.gemDaily||S.shop.gemDaily.date!==todayStr())S.shop.gemDaily={date:todayStr(),bag:0,pick:0};
+ const d=S.shop.gemDaily,cost=kind==='bag'?15:25;
+ if((d[kind]||0)>=3){toast('今日已达限购 3 次');return}
+ if(S.gem<cost){toast('钻石不足，需要 '+cost+' 钻石');return}
+ S.gem-=cost;d[kind]=(d[kind]||0)+1;const got=[];
+ for(let i=0;i<4;i++){const t=kind==='pick'?type:weightedPick(GEM_W);addGem(t,1,1);got.push(GEM_DEFS[t].stat)}
+ save();SFX.gacha();toast('获得宝石：'+got.join('、'));showShop()}
 function showShop(tab){if(!sysUnlocked('shop')){lockedToast('shop');return}if(tab)shopTab=tab;window.__scr='shop';SFX.click();
  const dailyDone=S.shop&&S.shop.dailyGift===todayStr();
  const itemCard=it=>`<div class="shopCard">${it.tag?`<span class="shopTag">${it.tag}</span>`:''}
@@ -1382,7 +1345,7 @@ function showShop(tab){if(!sysUnlocked('shop')){lockedToast('shop');return}if(ta
  else if(shopTab==='gift')body=`<div class="shopSec">礼包</div><div class="shopGrid">${dailyCard}${SHOP_ITEMS.filter(i=>i.tab==='gift').map(itemCard).join('')}</div>`;
  else if(shopTab==='skin')body=banner+`<div class="shopSec">钻石皮肤</div><div class="shopGrid">${shopSkinCards()}</div>
   <div class="shopNote">无尽：阿灰10 · 夜影15 · 雪球20 · 船长25</div>`;
- else body=`<div class="shopSec">道具</div><div class="shopGrid">${SHOP_ITEMS.filter(i=>i.tab==='item').map(itemCard).join('')}</div>
+ else body=`<div class="shopSec">宝石</div><div class="shopGrid">${shopGemCards()}</div><div class="shopSec">道具</div><div class="shopGrid">${SHOP_ITEMS.filter(i=>i.tab==='item').map(itemCard).join('')}</div>
   `;
  screen(`${img(A+'bg/bg-map-spring.webp','bgimg')}${resBar()}
   <div style="position:relative;text-align:center;padding-top:96px;z-index:5"><div class="title" style="font-size:56px">商城</div></div>
@@ -1397,8 +1360,8 @@ function shopBuy(id){const it=SHOP_ITEMS.find(x=>x.id===id);if(!it)return;
  save();SFX.gacha();toast('购买成功：'+it.name);showShop()}
 function claimDailyGift(){if(!S.shop)S.shop={dailyGift:''};
  if(S.shop.dailyGift===todayStr()){toast('今日已领取，明日再来');return}
- S.shop.dailyGift=todayStr();S.fish+=500;S.coin+=300;save();SFX.gacha();
- toast('每日礼包：鱼干+500 金币+300');showShop()}
+ S.shop.dailyGift=todayStr();S.fish+=500;S.coin+=300;const gt=weightedPick(GEM_W);addGem(gt,1,1);save();SFX.gacha();
+ toast('每日礼包：鱼干+500 金币+300 '+GEM_DEFS[gt].name+'1级');showShop()}
 function shopBuySkin(catId){const sk=skinsOf(catId)[1];
  if(ownedSkins(catId).includes(sk.id)){backCtx='shop';showSkins(catId,sk.id);return}
  const r=buySkin(catId,sk.id);if(r.err){toast(r.err);return}
@@ -1526,17 +1489,31 @@ async function deleteReadMail(){
  serverMail=serverMail.filter(m=>!m.read||(m.reward&&Object.keys(m.reward).length&&!m.claimed));
  if(CUR.uid!=='guest'&&CloudStore.token)CloudStore.mailDeleteRead().catch(()=>{});
  save();SFX.click();showMail();toast('已删除已读邮件（未领附件的保留）')}
-/* 角色装备背包页（对标角色页布局） */
-let charBagTab='all';
-function showChar(id){window.__scr='char';if(id)S.selCat=id;const cid=S.selCat||S.lineup[0],c=catById(cid),st=S.cats[cid];
+/* 角色页只放穿戴（2027-01-02）：空位只显示位置、底框占满、小格分页、粗绿箭头、点已穿进强化/宝石二级页 */
+let charEquipPage=0;
+const greenUpArrow='<span class="greenUp"><svg width="30" height="34" viewBox="0 0 30 34"><path d="M15 1 L29 16 L20 16 L20 33 L10 33 L10 16 L1 16 Z" fill="#3ddc5a" stroke="#0d5a1e" stroke-width="2"/></svg></span>';
+const gemIcon=(t,lv)=>A+'gems/gem-'+t+'-'+lv+'.webp';
+function betterEquipExists(cid,slot,cur){return S.bag.some(b=>b.slot===slot&&!equipOwner(b.uid)&&equipScore(cid,b)>(cur?equipScore(cid,cur):0))}
+function showChar(id){window.__scr='char';if(id){S.selCat=id;charEquipPage=0}const cid=S.selCat||S.lineup[0],c=catById(cid),st=S.cats[cid];
  const eq=catEquipOf(cid),owned=CATS.filter(x=>S.cats[x.id].owned);
- const cells=SLOTS.map(s=>{const it=S.bag.find(b=>b.uid===eq[s.id]);
-  return `<div class="charEquipCell" style="${it?'border-color:'+Q_COLOR[it.q]:''}" onclick="backCtx='char';${it?`showEquipUp('${cid}','${s.id}')`:`showWear('${cid}','${s.id}')`}">
-   ${it?`<span class="tier">${equipTierLabel(it)}</span>`:''}
+ const cells=SLOTS.map(s=>{const it=S.bag.find(b=>b.uid===eq[s.id]),g=gemSockOf(cid)[s.id],en=enhanceLv(cid,s.id);
+  if(!it)return `<div class="charEquipCell empty" onclick="toast('点下方装备直接穿戴')">
+   ${betterEquipExists(cid,s.id,null)?greenUpArrow:''}<div class="slotNameOnly">${s.name}</div>
+   ${en?`<span class="enhTag">+${en}</span>`:''}${g?img(gemIcon(g.type,g.lv),'gemMini'):''}</div>`;
+  return `<div class="charEquipCell" style="border-color:${Q_COLOR[it.q]}" onclick="backCtx='char';showEnhance('${cid}','${s.id}','enhance')">
+   <span class="tier">${equipTierLabel(it)}</span>${betterEquipExists(cid,s.id,it)?greenUpArrow:''}
    ${img(A+'equip/equip-'+s.id+'.png','eq')}
-   <div class="slotName" style="${it?'display:none':''}">${s.name}</div>
-   ${it?`<span class="lv">Lv.${it.lv}</span><span class="forgeDia">${'◆'.repeat(it.forge||0)}<i>${'◆'.repeat(5-(it.forge||0))}</i></span>`:''}</div>`}).join('');
- const allBag=bagCells(),bag=(charBagTab==='all'?allBag:allBag.filter(x=>x.cat===charBagTab )).slice(0,12);
+   <div class="slotName">${s.name}</div>
+   ${en?`<span class="enhTag">+${en}</span>`:''}${g?img(gemIcon(g.type,g.lv),'gemMini'):''}</div>`}).join('');
+ const cands=[...S.bag].filter(b=>!equipOwner(b.uid))
+  .sort((a,b)=>((b.tier||1)-(a.tier||1))||equipScore(cid,b)-equipScore(cid,a));
+ const pages=Math.max(1,Math.ceil(cands.length/24));charEquipPage=clamp(charEquipPage,0,pages-1);
+ const pageItems=cands.slice(charEquipPage*24,charEquipPage*24+24);
+ const grid=pageItems.map(it=>{const cur=S.bag.find(b=>b.uid===eq[it.slot]);
+  const better=equipScore(cid,it)>(cur?equipScore(cid,cur):0);
+  return `<div class="bagCellS" style="border-color:${Q_COLOR[it.q]}" title="${equipName(it)}" onclick="doWearChar('${cid}',${it.uid})">
+   <span class="tier">${equipTierLabel(it)}</span>${better?greenUpArrow:''}
+   ${img(A+'equip/equip-'+it.slot+'.png','ic')}<div class="nm">${SLOTS.find(x=>x.id===it.slot).name}</div></div>`}).join('');
  screen(`${img(mapBg(viewChapter||1),'bgimg')}${resBar()}
  <div style="position:relative;display:flex;gap:16px;margin:calc(var(--sat,0px) + 108px) 26px 0;z-index:6">
   <div style="flex:1;text-align:center">
@@ -1555,81 +1532,109 @@ function showChar(id){window.__scr='char';if(id)S.selCat=id;const cid=S.selCat||
   </div>
   <div><div class="charEquipGrid">${cells}</div>
    <div class="bigGoldBtn" onclick="doAutoWearChar('${cid}')">一键穿戴</div>
-   <div class="bigGoldBtn sub" onclick="backCtx='char';showEquipUp('${cid}')">装备锻造</div>
   </div>
  </div>
- <div class="creamPanel" style="margin:18px 26px 0;padding:14px 18px">
+ <div class="creamPanel charEquipPanel">
   <div style="display:flex;align-items:center;gap:14px">
-   <span style="font-weight:900;color:#ffd76a;font-size:28px;flex:1">◆ 我的背包</span>
-   <span class="miniBtn" onclick="cycleCharBagTab()">${arrowSvg('up',18,'#FFD76A')} ${BAG_TABS.find(t=>t[0]===charBagTab)[1]}</span>
-   <span class="miniBtn gold" style="font-size:25px;padding:8px 22px" onclick="doSortBag(true);showChar('${cid}');toast('背包已整理')">一键整理</span>
+   <span style="font-weight:900;color:#ffd76a;font-size:28px;flex:1">◆ 装备 ${cands.length}</span>
+   <span class="miniBtn gold" style="font-size:25px;padding:8px 22px" onclick="doSortBag(true);showChar('${cid}');toast('已整理')">一键整理</span>
   </div>
   <div class="bagGrid6" style="margin-top:12px">
-   ${bag.map(x=>bagCellHtml(x,'char')).join('')||'<div style="grid-column:span 6;text-align:center;font-weight:900;color:#ffd76a;font-size:25px;padding:30px 0">暂无</div>'}
+   ${grid||'<div style="grid-column:span 6;text-align:center;font-weight:900;color:#ffd76a;font-size:25px;padding:60px 0">暂无装备 · 通关掉落</div>'}
   </div>
-  ${bagBigTabsHtml(charBagTab,k=>`charBagTab='${k}';showChar('${cid}')`,allBag).replace('margin:14px 26px 0','margin:14px 0 0')}
+  ${pages>1?`<div class="equipPager">
+   <span class="pageArrow ${charEquipPage===0?'off':''}" onclick="charEquipPage--;showChar()">${arrowSvg('left',24,'#fff')}</span>
+   ${Array.from({length:pages},(_,i)=>`<span class="pageDot ${i===charEquipPage?'on':''}"></span>`).join('')}
+   <span class="pageArrow ${charEquipPage>=pages-1?'off':''}" onclick="charEquipPage++;showChar()">${arrowSvg('right',24,'#fff')}</span></div>`:''}
  </div>
  <div id="giftBox"></div>
  ${bottomNav('char')}`)}
-function cycleCharBagTab(){const i=BAG_TABS.findIndex(t=>t[0]===charBagTab);
- charBagTab=BAG_TABS[(i+1)%BAG_TABS.length][0];SFX.click();showChar()}
+function doWearChar(cid,uid){const before=catPower(cid),r=wearEquipTo(cid,uid);
+ if(r.err){toast(r.err);return}SFX.level();showChar(cid);
+ toast(`${catById(cid).name} 战力 ${before}，现 ${catPower(cid)}`)}
 function doAutoWearChar(cid){const r=autoEquipCat(cid);save();SFX.level();showChar(cid);
  toast(`${catById(cid).name} 一键穿戴完成，战力 ${r.before}，现 ${r.after}`)}
 
-/* 装备升级模块（2027-01-01 定版v8：锻造/重铸说人话，只看战力涨多少） */
-const AFFIX_NAME={atk:'攻击',crit:'暴击',hp:'生命',heal:'治疗'};
-function showEquipUp(catId,slot){if(catId)S.selCat=catId;if(slot)wearSlot=slot;
- const id=S.selCat,c=catById(id),eq=catEquipOf(id);
- if(!eq[wearSlot]){const first=SLOTS.find(x=>eq[x.id]);if(first)wearSlot=first.id}
- const cur=S.bag.find(b=>b.uid===eq[wearSlot]);
- const slotTabs=SLOTS.map(x=>{const it=S.bag.find(b=>b.uid===eq[x.id]);
-  return `<div class="upSlotTab ${wearSlot===x.id?'on':''}" style="${it?'border-color:'+Q_COLOR[it.q]:''}" onclick="showEquipUp('${id}','${x.id}')">
-   ${img(A+'equip/equip-'+x.id+'.png','','width:44px;height:44px;object-fit:contain')}
-   <div>${x.name}${it?' +'+(it.forge||0):''}</div></div>`}).join('');
- let body='';
- if(!cur){body=`<div class="creamPanel" style="margin:20px 26px;padding:44px 20px;text-align:center">
-   <div style="font-weight:900;color:#ffd76a;font-size:28px">未穿戴</div>
-   <div class="bigGoldBtn" style="margin:22px auto 0;width:420px" onclick="backCtx='char';showWear('${id}','${wearSlot}')">去穿装备</div></div>`}
- else{const f=cur.forge||0,mul=1+f*.04,nextMul=1+(f+1)*.04;
-  const statRow=(k,label,unit)=>cur[k]?`<div class="upStatRow"><span>${label}</span><b>${Math.round(cur[k]*mul)}${unit}</b>${f<5?`<span class="upArrow">${arrowSvg('right',22,'#3DDC5A')}</span><b class="upNext">${Math.round(cur[k]*nextMul)}${unit}</b>`:''}</div>`:'';
-  const delta=f<5?Math.max(1,Math.round(equipScore(id,cur)*.04)):0;
-  const aff=(cur.affixes||[]).map(a=>`<span class="affixTag">${AFFIX_NAME[a.k]} +${a.v}${a.k==='crit'?'%':''}</span>`).join('')||'<span style="color:#9fc3d8;font-weight:800;font-size:23px">无</span>';
-  body=`<div class="creamPanel" style="margin:14px 26px 0;padding:16px 26px;text-align:center">
-   <div style="position:relative;width:104px;height:104px;margin:0 auto">
-    ${img(U+'ui-quality-'+cur.q+'.png','','position:absolute;inset:0;width:100%;height:100%;object-fit:fill')}
-    ${img(A+'equip/equip-'+cur.slot+'.png','','position:absolute;inset:10px;width:84px;height:84px;object-fit:contain')}
-    <span class="tier" style="position:absolute;top:2px;left:4px;background:#f5a623;color:#fff;font-weight:900;font-size:20px;border-radius:8px;padding:0 10px">${equipTierLabel(cur)}</span></div>
-   <div style="font-weight:900;color:${Q_COLOR[cur.q]};font-size:32px;margin-top:10px">${equipName(cur)} Lv.${cur.lv}</div>
-   <div class="forgeDia big">${'◆'.repeat(f)}<i>${'◆'.repeat(5-f)}</i><span> +${f}/5</span></div>
-   <div style="margin-top:14px">${statRow('atk','攻击','')}${statRow('crit','暴击','%')}${statRow('hp','生命','')}${statRow('heal','治疗','')}</div>
-   ${f<5?`<div style="font-weight:900;color:#3ddc5a;font-size:30px;margin-top:10px">战力 ▲ +${delta}</div>
-   <div class="bigGoldBtn" style="margin-top:12px;padding:13px 0" onclick="doForgeUp(${cur.uid})">锻造 +${f+1}　${priceIcon('icon-res-coin',forgeCost(cur),S.coin)}</div>`
-   :`<div style="font-weight:900;color:#ffd76a;font-size:28px;margin-top:12px">已满级 +5</div>`}
-  </div>
-  <div class="creamPanel" style="margin:12px 26px 0;padding:14px 26px;text-align:center">
-   <div style="font-weight:900;color:#fff3dc;font-size:27px">附加属性</div>
-   <div style="margin:12px 0">${aff}</div>
-   <div class="bigGoldBtn sub" style="margin-top:10px;padding:13px 0" onclick="doReforgeUp(${cur.uid})">重铸　${priceIcon('icon-res-coin',reforgeCost(cur),S.coin)}</div>
-  </div>`}
+/* 强化/宝石二级页（用户草图：顶双页签+左侧六部位+右侧区域；强化绑部位+15只耗金币失败不掉级；宝石4合1最高6级） */
+let enhTab='enhance',gemTypeSel='atk';
+function showEnhance(catId,slot,tab){if(catId)S.selCat=catId;if(slot)wearSlot=slot;if(tab)enhTab=tab;
+ const id=S.selCat,c=catById(id),eq=catEquipOf(id),cur=S.bag.find(b=>b.uid===eq[wearSlot]);
+ const e=enhanceOf(id,wearSlot),g=gemSockOf(id)[wearSlot];
+ const left=SLOTS.map(s=>{const it=S.bag.find(b=>b.uid===eq[s.id]),en=enhanceLv(id,s.id),gg=gemSockOf(id)[s.id];
+  return `<div class="enhSlot ${wearSlot===s.id?'on':''} ${it?'':'empty'}" style="${it?'border-color:'+Q_COLOR[it.q]:''}" onclick="showEnhance('${id}','${s.id}')">
+   ${it?img(A+'equip/equip-'+s.id+'.png',''):''}<div class="enhSlotName">${s.name}</div>
+   <div class="enhSlotLv">+${en}</div>${gg?img(gemIcon(gg.type,gg.lv),'gemMini'):''}</div>`}).join('');
+ let right='';
+ if(enhTab==='enhance'){
+  const mul=1+e.lv*.02,nextMul=1+(e.lv+1)*.02,rate=enhanceRate(id,wearSlot),cost=enhanceCost(e.lv);
+  const statRow=(k,label,unit)=>cur&&cur[k]?`<div class="upStatRow"><span>${label}</span><b>${Math.round(cur[k]*fitMul(id,cur)*mul)}${unit}</b>${e.lv<15?`<span class="upArrow">${arrowSvg('right',22,'#3DDC5A')}</span><b class="upNext">${Math.round(cur[k]*fitMul(id,cur)*nextMul)}${unit}</b>`:''}</div>`:'';
+  right=`<div class="enhMain">
+   ${cur?`<div style="position:relative;width:150px;height:150px;margin:0 auto">
+     ${img(U+'ui-quality-'+cur.q+'.png','','position:absolute;inset:0;width:100%;height:100%;object-fit:fill')}
+     ${img(A+'equip/equip-'+cur.slot+'.png','','position:absolute;inset:14px;width:122px;height:122px;object-fit:contain')}
+     <span class="tier" style="position:absolute;top:2px;left:4px;background:#f5a623;color:#fff;font-weight:900;font-size:20px;border-radius:8px;padding:0 10px">${equipTierLabel(cur)}</span></div>
+    <div style="font-weight:900;color:${Q_COLOR[cur.q]};font-size:32px;margin-top:8px">${equipName(cur)}</div>`
+   :`<div class="enhEmptyBox">${SLOTS.find(s=>s.id===wearSlot).name}</div>
+     <div style="font-weight:900;color:#ffd76a;font-size:26px;margin-top:8px">未穿戴 · 可先强化</div>`}
+   <div style="font-weight:900;font-size:44px;color:#ffd76a;margin-top:6px">+${e.lv}${e.lv<15?` <span style="color:#fff3dc;font-size:32px">→</span> <span style="color:#3ddc5a">+${e.lv+1}</span>`:''}</div>
+   <div class="forgeDia big">${'◆'.repeat(e.lv)}<i>${'◆'.repeat(15-e.lv)}</i></div>
+   <div style="margin-top:10px">${statRow('atk','攻击','')}${statRow('crit','暴击','%')}${statRow('hp','生命','')}${statRow('heal','治疗','')}</div>
+   ${e.lv<15?`<div class="rateBar"><div style="width:${rate}%"></div></div>
+   <div style="font-weight:900;color:#fff3dc;font-size:26px;margin-top:6px">成功率 ${rate}%${e.luck?` <span style="color:#3ddc5a">幸运+${e.luck}%</span>`:''}</div>
+   <div style="font-weight:900;color:#fff3dc;font-size:27px;margin-top:8px">${spendIcon('icon-res-coin',cost,S.coin)}</div>
+   <div class="bigGoldBtn" style="margin-top:12px;padding:16px 0" onclick="doEnhance('${id}','${wearSlot}')">强化</div>
+   <div style="font-weight:800;color:#9fc3d8;font-size:22px;margin-top:10px">失败不掉级 · 幸运+5%</div>`
+   :`<div style="font-weight:900;color:#ffd76a;font-size:30px;margin-top:14px">已满级 +15</div>`}
+  </div>`;
+ }else{
+  const def=GEM_DEFS[gemTypeSel],bag=gemBag()[gemTypeSel];
+  right=`<div class="enhMain">
+   ${g?`${img(gemIcon(g.type,g.lv),'','width:170px;height:170px;object-fit:contain;border-radius:24px')}
+    <div style="font-weight:900;color:${GEM_DEFS[g.type].color};font-size:32px;margin-top:8px">${GEM_DEFS[g.type].name} ${g.lv}级</div>
+    <div style="font-weight:900;color:#3ddc5a;font-size:28px">${GEM_DEFS[g.type].stat} +${gemValue(g.type,g.lv)}${GEM_DEFS[g.type].unit||''}</div>`
+   :`<div class="enhEmptyBox">宝石孔</div><div style="font-weight:900;color:#ffd76a;font-size:26px;margin-top:8px">未镶嵌</div>`}
+   <div style="display:flex;gap:10px;justify-content:center;margin-top:16px">
+    ${GEM_TYPES.map(t=>`<div class="gemTypeBtn ${gemTypeSel===t?'on':''}" onclick="gemTypeSel='${t}';showEnhance('${id}','${wearSlot}','gem')">
+      ${img(gemIcon(t,3),'')}<span style="color:${GEM_DEFS[t].color}">${GEM_DEFS[t].stat}</span></div>`).join('')}
+   </div>
+   <div class="gemGrid">
+    ${bag.map((n,i)=>`<div class="bagCellS ${n?'':'dim'}" style="border-color:${def.color}" title="${def.name}${i+1}级" ${n?`onclick="doSocketGem('${id}','${wearSlot}','${gemTypeSel}',${i+1})"`:''}>
+      ${img(gemIcon(gemTypeSel,i+1),'ic')}<span class="num">${n}</span><div class="nm">${i+1}级</div></div>`).join('')}
+   </div>
+   <div style="font-weight:800;color:#fff3dc;font-size:23px;margin-top:10px">${def.stat} +${def.vals.map((v,i)=>v+(def.unit||'')).join(' / ')}</div>
+   <div style="display:flex;gap:12px;margin-top:14px">
+    ${g?`<div class="bigGoldBtn sub" style="flex:1;padding:13px 0" onclick="doUnsocketGem('${id}','${wearSlot}')">卸下</div>`:''}
+    <div class="bigGoldBtn" style="flex:1;padding:13px 0" onclick="doSynthGems()">一键合成</div>
+   </div>
+   <div style="font-weight:800;color:#9fc3d8;font-size:22px;margin-top:10px">4个同级合成1个高级 · 最高6级</div>
+  </div>`;
+ }
  screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}${resBar()}
  <div class="backBtn" onclick="showChar('${id}')">${arrowSvg('left',26,'#FFD76A')}<span>返回</span></div>
  <div style="position:relative;text-align:center;padding-top:76px">
-  <div class="title" style="font-size:48px">装备升级</div>
-  <div style="font-weight:900;color:#ff7a2a;font-size:30px;text-shadow:2px 2px 0 #5a2400">${c.name} 战力 ${catPower(id)}</div>
+  <div class="title" style="font-size:48px">强化 · 宝石</div>
+  <div style="font-weight:900;color:#ff7a2a;font-size:28px;text-shadow:2px 2px 0 #5a2400">${c.name} 战力 ${catPower(id)}</div>
  </div>
- <div style="display:flex;gap:10px;justify-content:center;margin-top:14px;position:relative;z-index:6">${slotTabs}</div>
- ${body}
- <div style="margin:12px 26px 0;position:relative;z-index:6"><div class="bigGoldBtn" style="padding:14px 0" onclick="doForgeAll('${id}')">一键锻造全部</div></div>
+ <div class="enhTabs">
+  <div class="enhTab ${enhTab==='enhance'?'on':''}" onclick="showEnhance('${id}','${wearSlot}','enhance')">强化</div>
+  <div class="enhTab ${enhTab==='gem'?'on':''}" onclick="showEnhance('${id}','${wearSlot}','gem')">宝石</div>
+ </div>
+ <div class="enhLayout"><div class="enhLeft">${left}</div><div class="creamPanel enhRight">${right}</div></div>
  <div id="giftBox"></div>${bottomNav('char')}`)}
-function doForgeUp(uid){const before=catPower(S.selCat),r=forgeEquip(uid);if(r.err){toast(r.err);return}
- SFX.level();showEquipUp(S.selCat,wearSlot);toast(`锻造 +${r.forge} 成功，战力 ${before} ▲ ${catPower(S.selCat)}，金币-${r.cost}`)}
-function doReforgeUp(uid){const r=reforgeEquip(uid);if(r.err){toast(r.err);return}
- SFX.gacha();showEquipUp(S.selCat,wearSlot);toast('重铸完成：'+AFFIX_NAME[r.k]+' +'+r.v+'，金币-'+r.cost)}
-function doForgeAll(cid){const before=catPower(cid),eq=catEquipOf(cid);let n=0,spent=0;
- for(const slot in eq){const it=S.bag.find(b=>b.uid===eq[slot]);if(!it||(it.forge||0)>=5)continue;
-  const r=forgeEquip(it.uid);if(r.ok){n++;spent+=r.cost}}
- if(!n){toast('没有能锻造的装备（已满级或金币不足）');return}
- SFX.level();showEquipUp(cid,wearSlot);toast(`一键锻造 ${n} 件，战力 ${before} ▲ ${catPower(cid)}，金币-${spent}`)}
+function doEnhance(id,slot){const before=catPower(id),r=tryEnhance(id,slot);
+ if(r.err){toast(r.err);return}
+ if(r.ok){SFX.level();toast(`强化成功 +${r.lv}，战力 ${before}，现 ${catPower(id)}，金币-${r.cost}`)}
+ else{SFX.click();toast(`强化失败，金币-${r.cost}，幸运+5%（下次 ${enhanceRate(id,slot)}%）`)}
+ showEnhance(id,slot,'enhance')}
+function doSocketGem(id,slot,t,lv){const before=catPower(id),r=socketGem(id,slot,t,lv);
+ if(r.err){toast(r.err);return}SFX.level();showEnhance(id,slot,'gem');
+ toast(`镶嵌${GEM_DEFS[t].name}${lv}级，战力 ${before}，现 ${catPower(id)}`)}
+function doUnsocketGem(id,slot){const r=unsocketGem(id,slot);
+ if(r.err){toast(r.err);return}SFX.click();showEnhance(id,slot,'gem');toast('已卸下宝石')}
+function doSynthGems(){const n=synthGems();SFX.gacha();
+ if(window.__scr==='bag')showBag('gem');else showEnhance(S.selCat,wearSlot,'gem');
+ toast(n?`合成 ${n} 颗高级宝石`:'没有满4颗的同级宝石')}
+function showEquipUp(catId,slot){showEnhance(catId,slot,'enhance')} // 兼容旧入口
 /* 加载进度条：真实预加载资源计数 + 最短展示，头像随进度移动 */
 async function showLoading(label){
  screen(`<div class="loadingWrap">
