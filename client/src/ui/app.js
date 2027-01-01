@@ -40,6 +40,10 @@ const ARR_PATH={left:'M15.5 4.5 L8 12 L15.5 19.5',right:'M8.5 4.5 L16 12 L8.5 19
 const arrowSvg=(dir,size=24,color='currentColor')=>`<svg class="arr" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path d="${ARR_PATH[dir]}" fill="none" stroke="${color}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function btn(label,cls,onclick,extra=''){return `<button class="btn ${cls}" onclick="${onclick}" ${extra}>${img(U+(cls.includes('primary')?'ui-btn-primary.png':'ui-btn-secondary.png'),'bg')}<span>${label}</span></button>`}
 function toast(msg){const t=el('div','toast',msg);stage.appendChild(t);setTimeout(()=>t.remove(),1900)}
+/* 战力提示统一（2027-01-02用户）：无描述行，只 🔥现战力 + 绿色实心上箭头/红色实心下箭头+差值；不变只显示战力 */
+const powerArrowSvg=(up,size=30)=>`<svg viewBox="0 0 24 24" width="${size}" height="${size}" style="vertical-align:-5px" aria-hidden="true"><path d="${up?'M12 2 L21 13 H15.5 V22 H8.5 V13 H3 Z':'M12 22 L3 11 H8.5 V2 H15.5 V11 H21 Z'}" fill="${up?'#3DDC5A':'#FF4D4D'}" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
+const powerDiffHtml=(before,after,size=30)=>{const d=after-before;return d?`<span style="color:${d>0?'#3DDC5A':'#FF4D4D'};font-weight:900">${powerArrowSvg(d>0,size)}${d>0?'+':''}${d}</span>`:''};
+function powerToast(before,after){const t=el('div','toast powerToast',`🔥 ${after}${after!==before?' '+powerDiffHtml(before,after,34):''}`);stage.appendChild(t);setTimeout(()=>t.remove(),1900)}
 /* 资源奖励统一映射：禁止各页面自写小表（曾漏 expBooks 显示 undefined）；图标用素材图不用 emoji（部分系统显示方框） */
 const RES_META={fish:['鱼干','icon-res-fish'],coin:['金币','icon-res-coin'],ticket:['招募券','icon-res-ticket'],gem:['钻石','icon-res-gem'],expBooks:['经验书','icon-ui-star'],frag:['角色碎片','icon-elem-paw']};
 function rewardText(r,sign='+'){return Object.entries(r||{}).filter(([,v])=>v).map(([k,v])=>((RES_META[k]||[k])[0])+sign+v).join(' ')}
@@ -231,7 +235,7 @@ function stuckGuideHtml(lv,compact){
   </div></div>`}
 function goFarm(n){S.selLevel=n;viewChapter=chapterOf(n);save();SFX.click();showMapLevels(mapOf(n));showLevelIntro(n)}
 function autoWearAll(){const before=teamPower();S.lineup.forEach(id=>autoEquipCat(id));save();SFX.level();
- toast('已一键装备最适配装备：战力 '+before+'，现 '+teamPower());showHome()}
+ showHome();powerToast(before,teamPower())}
 /* 设置页：音乐/音效开关与音量（存档保存，立即生效） */
 function showSettings(){SFX.click();const a=AudioSys.settings();
  let box=document.querySelector('#settingsBox');
@@ -664,7 +668,7 @@ function doGacha(n){const cost=n;if(S.ticket<cost){toast('招募券不足，通�
  gachaFx(n,got,()=>{
  $('#gachaBox').innerHTML=`<div class="modal"><div class="creamPanel" style="padding:44px 40px;width:680px;text-align:center">
   <div class="title" style="font-size:44px">招募结果</div>
-  ${joined.length?`<div style="display:inline-block;background:linear-gradient(#8fd45a,#58b62e);border:3px solid #fff;border-radius:18px;padding:4px 26px;font-weight:900;color:#fff;font-size:26px;margin-top:10px;box-shadow:0 0 18px rgba(120,230,90,.8)">${joined.map(c=>c.name).join('、')} 已上阵 🔥 ${powerBefore} ${arrowSvg('right',20)} ${powerAfter}</div>`:''}
+  ${joined.length?`<div style="display:inline-block;background:linear-gradient(#8fd45a,#58b62e);border:3px solid #fff;border-radius:18px;padding:4px 26px;font-weight:900;color:#fff;font-size:26px;margin-top:10px;box-shadow:0 0 18px rgba(120,230,90,.8)">🔥 ${powerAfter} ${powerDiffHtml(powerBefore,powerAfter,28)}</div>`:''}
   <div style="display:grid;grid-template-columns:repeat(${n===1?1:5},1fr);gap:12px;margin:24px 0;justify-items:center">
   ${got.map(({c,dup,join})=>`<div style="text-align:center;width:${n===1?210:104}px">${catCard(c.id,n===1?210:104,n===1?232:118,{role:1,dupe:false})}
    <div style="font-weight:900;font-size:${n===1?22:19}px;white-space:nowrap;color:${dup?'#d48800':'#2e8b1f'}">${dup?(n===1?'重复 · 本体+1':'重复<br>本体+1'):join?(n===1?'✨ 新角色 Lv.1 · 已上阵':'✨ 新角色<br>已上阵'):(n===1?'✨ 新角色 Lv.1':'✨ 新角色<br>Lv.1')}</div></div>`).join('')}</div>
@@ -730,8 +734,8 @@ function oneClickUpgrade(){const id=S.selCat,st=S.cats[id];
  if(!(S.expBooks>0)){toast('经验书不足，可去商城购买');backCtx='detail';showShop('item');return}
  const plan=upgradePlan(id);
  if(plan.books<=0){toast('金币不足，通关/任务可获得金币');return}
- S.coin-=plan.fee;S.expBooks-=plan.books;const ups=gainCatExp(id,plan.books*50);save();SFX.level();showDetail(id);
- toast(ups?`🎉 ${catById(id).name} 升级到 Lv.${st.lv}！`:`经验 +${plan.books*50}（${st.exp}/${expNeedLv(st.lv)}）`)}
+ const before=catPower(id);S.coin-=plan.fee;S.expBooks-=plan.books;const ups=gainCatExp(id,plan.books*50);save();SFX.level();showDetail(id);
+ if(ups)powerToast(before,catPower(id));else toast(`经验 +${plan.books*50}（${st.exp}/${expNeedLv(st.lv)}）`)}
 function doFishBook(){const r=fishExchangeBook();if(r.err){toast(r.err);return}
  SFX.gacha();showDetail(S.selCat);toast('经验书 +1，今日还可换 '+r.left+' 本')}
 function useExpBook(n){const st=S.cats[S.selCat];
@@ -743,8 +747,8 @@ function useExpBook(n){const st=S.cats[S.selCat];
  let simLv=st.lv,simExp=(st.exp||0)+use*50,fee=0;const cap=catLvCap(S.selCat);
  while(simLv<cap&&simExp>=expNeedLv(simLv)){fee+=upgradeCoinCost(simLv);simExp-=expNeedLv(simLv);simLv++}
  if(S.coin<fee){toast(`金币不足：本次升级需 ${fee} 金币，当前 ${S.coin}（通关/任务获得）`);return}
- S.coin-=fee;S.expBooks-=use;const ups=gainCatExp(S.selCat,use*50);save();SFX.level();showDetail(S.selCat);
- toast(ups?`🎉 ${catById(S.selCat).name} 升级到 Lv.${st.lv}！金币-${fee}`:`经验 +${use*50}（${st.exp}/${expNeedLv(st.lv)}）`)}
+ const before=catPower(S.selCat);S.coin-=fee;S.expBooks-=use;const ups=gainCatExp(S.selCat,use*50);save();SFX.level();showDetail(S.selCat);
+ if(ups)powerToast(before,catPower(S.selCat));else toast(`经验 +${use*50}（${st.exp}/${expNeedLv(st.lv)}）`)}
 function upgradeCat(){useExpBook(1)}
 /* ---------- 背包（道具/礼包/整理） + 穿戴装备单独页（用户反馈8） ---------- */
 let bagTab='all';
@@ -847,9 +851,9 @@ function showLineup(){if(!S.cats[S.selCat]||!S.cats[S.selCat].owned)S.selCat=S.l
 function selectLineupCat(id){S.selCat=id;SFX.click();showLineup()} // 点卡只选中，不误触上/下阵
 function joinLineup(id){if(S.lineup.includes(id))return;
  if(S.lineup.length>=3){askReplaceLineup(id);return}
- S.lineup.push(id);save();SFX.level();showLineup();toast(catById(id).name+' 已上阵')}
+ const before=teamPower();S.lineup.push(id);save();SFX.level();showLineup();powerToast(before,teamPower())}
 function leaveLineup(id){if(S.lineup.length<=1){toast('至少上阵 1 名角色');return}
- S.lineup=S.lineup.filter(x=>x!==id);save();SFX.click();showLineup();toast(catById(id).name+' 已下阵')}
+ const before=teamPower();S.lineup=S.lineup.filter(x=>x!==id);save();SFX.click();showLineup();powerToast(before,teamPower())}
 function askReplaceLineup(id){const box=document.createElement('div');box.className='modal';box.id='replaceBox';
  box.innerHTML=`<div class="creamPanel" style="padding:36px 40px;width:640px;text-align:center">
   <div class="title" style="font-size:42px">阵容已满</div>
@@ -857,7 +861,7 @@ function askReplaceLineup(id){const box=document.createElement('div');box.classN
   <div style="display:flex;gap:14px;justify-content:center">${S.lineup.map(x=>`<div style="text-align:center;cursor:pointer" onclick="doReplaceLineup('${id}','${x}')">${catCard(x,150,142,{role:1})}<div class="miniBtn gold" style="margin-top:8px">替换${catById(x).name}</div></div>`).join('')}</div>
   <div style="margin-top:22px">${btn('取消','btn-secondary',"document.querySelector('#replaceBox').remove()")}</div></div>`;
  stage.appendChild(box)}
-function doReplaceLineup(id,out){S.lineup=S.lineup.map(x=>x===out?id:x);save();SFX.level();showLineup();toast(catById(id).name+' 已上阵，'+catById(out).name+' 已下阵')}
+function doReplaceLineup(id,out){const before=teamPower();S.lineup=S.lineup.map(x=>x===out?id:x);save();SFX.level();showLineup();powerToast(before,teamPower())}
 
 /* ---------- 阵容操作条 / 升星 / 分解（用户反馈7） ---------- */
 function lineupActionBar(){const id=S.selCat,c=catById(id),st=S.cats[id];
@@ -908,9 +912,9 @@ function showStarUp(id,justUp){S.selCat=id;const c=catById(id),st=S.cats[id];
    <span class="miniBtn" style="display:inline-flex;align-items:center;gap:8px" onclick="showDetail('${id}')">${img(A+'icons/icon-ui-star.png','','width:34px;height:34px;object-fit:contain')}升级</span>
   </div>`
  :`<div style="display:flex;justify-content:center;margin-top:24px">${btn('回阵容','btn-primary','showLineup()')}</div>`}`)}
-function doStarUp(id,pay){const r=starUpCat(id,pay);
+function doStarUp(id,pay){const before=catPower(id),r=starUpCat(id,pay);
  if(r.err){toast(r.err);return}
- SFX.gacha();showStarUp(id,true);toast(`🎉 ${catById(id).name} 升到 ${r.star} 星！属性与等级上限提升`)}
+ SFX.gacha();showStarUp(id,true);powerToast(before,catPower(id))}
 function showDecompose(confirmId){const dupes=CATS.filter(c=>(S.cats[c.id].dupe||0)>0);
  const totalFrag=dupes.reduce((a,c)=>a+S.cats[c.id].dupe*DECOMPOSE_FRAG[c.rarity],0);
  screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}${resBar()}
@@ -1525,7 +1529,7 @@ function showChar(id){window.__scr='char';if(id){S.selCat=id;charEquipPage=0;cha
      <div class="bagCellS" style="width:92px;height:92px;flex:0 0 auto;border-color:${Q_COLOR[dit.q]}"><span class="tier">${equipTierLabel(dit)}</span>${img(A+'equip/equip-'+dit.slot+'.png','ic')}<div class="nm">${SLOTS.find(x=>x.id===dit.slot).name}</div></div>
      <div style="flex:1;text-align:left"><div style="font-weight:900;color:${Q_COLOR[dit.q]};font-size:28px">${equipName(dit)}</div>
      <div style="font-weight:800;color:#fff3dc;font-size:23px;margin-top:4px">${[['atk','攻击'],['crit','暴击'],['hp','生命'],['heal','治疗']].filter(([k])=>dit[k]).map(([k,l])=>l+' '+dit[k]+(k==='crit'?'%':'')).join(' · ')}</div>
-     ${!isWorn?`<div style="font-weight:900;font-size:23px;color:${diff>0?'#3ddc5a':diff<0?'#ff6b6b':'#9fc3d8'}">战力 ${diff>0?'▲+'+diff:diff<0?'▼'+diff:'不变'}</div>`:''}</div>
+     ${!isWorn&&diff?`<div style="font-weight:900;font-size:25px">🔥 ${powerDiffHtml(0,diff,26)}</div>`:''}</div>
     </div>
     <div style="display:flex;gap:12px;margin-top:16px">
      ${isWorn?`<div class="bigGoldBtn sub" style="flex:1;margin:0;padding:14px 0" onclick="doUnequipChar('${cid}','${dit.slot}')">卸下</div>`
@@ -1575,11 +1579,11 @@ function showChar(id){window.__scr='char';if(id){S.selCat=id;charEquipPage=0;cha
  ${bottomNav('char')}`)}
 function doWearChar(cid,uid){charDrop=null;const before=catPower(cid),r=wearEquipTo(cid,uid);
  if(r.err){toast(r.err);return}SFX.level();showChar(cid);
- toast(`${catById(cid).name} 战力 ${before}，现 ${catPower(cid)}`)}
+ powerToast(before,catPower(cid))}
 function doUnequipChar(cid,slot){charDrop=null;const before=catPower(cid);unequipFrom(cid,slot);SFX.click();showChar(cid);
- toast(`已卸下，战力 ${before}，现 ${catPower(cid)}`)}
+ powerToast(before,catPower(cid))}
 function doAutoWearChar(cid){const r=autoEquipCat(cid);save();SFX.level();showChar(cid);
- toast(`${catById(cid).name} 一键穿戴完成，战力 ${r.before}，现 ${r.after}`)}
+ powerToast(r.before,r.after)}
 
 /* 强化/宝石二级页（用户草图：顶双页签+左侧六部位+右侧区域；强化绑部位+15只耗金币失败不掉级；宝石4合1最高6级） */
 let enhTab='enhance',gemTypeSel='atk';
@@ -1649,14 +1653,14 @@ function showEnhance(catId,slot,tab){if(catId)S.selCat=catId;if(slot)wearSlot=sl
  <div id="giftBox"></div>${bottomNav('char')}`)}
 function doEnhance(id,slot){const before=catPower(id),r=tryEnhance(id,slot);
  if(r.err){toast(r.err);return}
- if(r.ok){SFX.level();toast(`强化成功 +${r.lv}，战力 ${before}，现 ${catPower(id)}，金币-${r.cost}`)}
+ if(r.ok){SFX.level();powerToast(before,catPower(id))}
  else{SFX.click();toast(`强化失败，金币-${r.cost}，幸运+5%（下次 ${enhanceRate(id,slot)}%）`)}
  showEnhance(id,slot,'enhance')}
 function doSocketGem(id,slot,t,lv){const before=catPower(id),r=socketGem(id,slot,t,lv);
  if(r.err){toast(r.err);return}SFX.level();showEnhance(id,slot,'gem');
- toast(`镶嵌${GEM_DEFS[t].name}${lv}级，战力 ${before}，现 ${catPower(id)}`)}
-function doUnsocketGem(id,slot){const r=unsocketGem(id,slot);
- if(r.err){toast(r.err);return}SFX.click();showEnhance(id,slot,'gem');toast('已卸下宝石')}
+ powerToast(before,catPower(id))}
+function doUnsocketGem(id,slot){const before=catPower(id),r=unsocketGem(id,slot);
+ if(r.err){toast(r.err);return}SFX.click();showEnhance(id,slot,'gem');powerToast(before,catPower(id))}
 function doSynthGems(){const n=synthGems();SFX.gacha();
  if(window.__scr==='bag')showBag('gem');else showEnhance(S.selCat,wearSlot,'gem');
  toast(n?`合成 ${n} 颗高级宝石`:'没有满4颗的同级宝石')}
