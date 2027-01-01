@@ -2,9 +2,10 @@
 const $=s=>document.querySelector(s), el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), rnd=(a,b)=>a+Math.random()*(b-a), ri=(a,b)=>Math.floor(rnd(a,b+1));
 const catById=id=>CATS.find(c=>c.id===id);
+const PLAYER_MAX_LV=150,playerNeed=lv=>100+50*lv; // 人物等级上限/升级所需（迁移在文件前段执行，须先定义）
 function defaultSave(fresh){return{
  // 新号开局：只有 1 只大橘 Lv.1、无装备无背包、基础资源；其余猫靠招募、装备靠关卡掉落
- fish:300,coin:800,ticket:1,gem:0,progress:1,stars:{},selLevel:1,
+ fish:300,coin:800,ticket:1,gem:0,progress:1,stars:{},selLevel:1,player:{lv:1,exp:0},
  cats:Object.fromEntries(CATS.map(c=>[c.id,{owned:c.id==='daju',lv:1,exp:0,star:1,shard:0,dupe:0}])),frag:0,
  lineup:['daju'],selCat:'daju',pity:0,sinceSSR:0,sound:true,audio:{music:true,sfx:true,musicVol:.7,sfxVol:.9},
  equip:{},catEquip:{},enhance:{},gems:{atk:[0,0,0,0,0,0],crit:[0,0,0,0,0,0],hp:[0,0,0,0,0,0],heal:[0,0,0,0,0,0]},gemSock:{},bag:[],items:{gift_small:1},uid:1,claimed:{},sign:{start:null,signed:[]},wins:0,ver:9,
@@ -206,9 +207,26 @@ function trackStat(key,n=1){if(!S.stats)S.stats={kills:0,battles:0,gacha:0,upgra
 
 // 角色等级：经验来源=上阵挑战关卡 + 经验书道具；上限随星级与章节解锁
 const expNeedLv=lv=>80+lv*40;                       // 升到下一级所需经验
-const chapterLvCap=()=>Math.round(12+(chapterOf(Math.min(S.progress||1,MAX_LEVEL))-1)*3.5);
-const catLvCap=id=>{const st=S.cats[id];            // 星级上限与章节上限取小
- return Math.min(10+st.star*10,chapterLvCap())};
+/* 人物等级（2027-01-02用户批准温和版）：只靠关卡/无尽经验，控通关速度；
+   进第n关需人物等级>=n（回刷已通关不受限），角色等级<=人物等级 */
+function playerState(){if(!S.player||typeof S.player!=='object')S.player={lv:Math.min(PLAYER_MAX_LV,Math.max(1,S.progress||1)),exp:0};
+ S.player.lv=Math.max(1,Math.min(PLAYER_MAX_LV,S.player.lv|0||1));
+ S.player.exp=Math.max(0,S.player.exp|0||0);
+ while(S.player.lv<PLAYER_MAX_LV&&S.player.exp>=playerNeed(S.player.lv)){S.player.exp-=playerNeed(S.player.lv);S.player.lv++}
+ if(S.player.lv>=PLAYER_MAX_LV)S.player.exp=0;
+ return S.player}
+const playerLv=()=>playerState().lv;
+const playerExpPct=()=>{const p=playerState();return p.lv>=PLAYER_MAX_LV?100:Math.min(100,p.exp/playerNeed(p.lv)*100)};
+const levelPlayerLocked=n=>n>=S.progress&&playerLv()<n; // 前沿关闸门；n<progress回刷不受限
+function gainPlayerExp(amount){const p=playerState();amount=Math.max(0,Math.round(amount||0));
+ const before=p.lv;p.exp+=amount;
+ while(p.lv<PLAYER_MAX_LV&&p.exp>=playerNeed(p.lv)){p.exp-=playerNeed(p.lv);p.lv++}
+ if(p.lv>=PLAYER_MAX_LV)p.exp=0;
+ return{gain:amount,ups:p.lv-before,lv:p.lv,exp:p.exp,need:p.lv>=PLAYER_MAX_LV?0:playerNeed(p.lv)}}
+const playerExpForLevel=(n,win,first,kills,total)=>win?Math.round(playerNeed(n)*(first?.9:.35))
+ :(total>0&&kills>=total*.3?Math.round(playerNeed(n)*.1):0);
+const catLvCap=id=>{const st=S.cats[id];            // 星级上限与人物等级取小（替换原章节上限）
+ return Math.min(10+st.star*10,playerLv())};
 function gainCatExp(id,amount){const st=S.cats[id];if(!st||!st.owned)return 0;
  if(st.exp==null)st.exp=0;let ups=0;const cap=catLvCap(id);
  if(st.lv>=cap){st.exp=Math.min(st.exp,expNeedLv(st.lv)-1);return 0}
@@ -281,12 +299,18 @@ function migrateSave(sv){if(!sv||!sv.cats)return sv;
   sv.gems[t]=sv.gems[t].slice(0,6);while(sv.gems[t].length<6)sv.gems[t].push(0)});
  if(!sv.gemSock||typeof sv.gemSock!=='object')sv.gemSock={};
  if(sv.shop&&!sv.shop.gemDaily)sv.shop.gemDaily={date:'',bag:0,pick:0};
- sv.ver=16;return sv}
+ if(!sv.player||typeof sv.player!=='object'||!(sv.player.lv>=1))
+  sv.player={lv:Math.min(PLAYER_MAX_LV,Math.max(1,sv.progress||1)),exp:0}; // 老存档：已解锁到哪给到哪，不回退
+ sv.player.lv=Math.max(1,Math.min(PLAYER_MAX_LV,sv.player.lv|0||1));
+ sv.player.exp=Math.max(0,sv.player.exp|0||0);
+ while(sv.player.lv<PLAYER_MAX_LV&&sv.player.exp>=playerNeed(sv.player.lv)){sv.player.exp-=playerNeed(sv.player.lv);sv.player.lv++}
+ if(sv.player.lv>=PLAYER_MAX_LV)sv.player.exp=0;
+ sv.ver=17;return sv}
 function catStatsAt(id,star,lv){const c=catById(id),st=S.cats[id];
  star=star||st.star;lv=lv||st.lv;
  return{atk:Math.round(c.atk*(1+(lv-1)*.055)*STAR_ATK_MUL(star)),
   hp:Math.round(c.hp*(1+(lv-1)*.05)*STAR_ATK_MUL(star)),
-  cap:Math.min(10+star*10,chapterLvCap()),starCap:10+star*10,
+  cap:Math.min(10+star*10,playerLv()),starCap:10+star*10,
   power:Math.round((c.atk*(1+(lv-1)*.055)*.5+c.hp*.02)*STAR_ATK_MUL(star))}}
 function starUpCat(id,pay){const st=S.cats[id];
  if(!st.owned)return{err:'还没招募到这只猫'};

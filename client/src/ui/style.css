@@ -691,3 +691,23 @@ button img,.btn img{pointer-events:none}
 .actTime{font-weight:800;color:#9fc3d8;font-size:21px;margin-top:4px}
 .actEmpty{text-align:center;padding:70px 0 60px;font-weight:900;color:#9fc3d8;font-size:28px}
 .actEmpty img{width:150px;height:150px;object-fit:contain;opacity:.75;margin-bottom:14px}
+
+/* 顶部C版无底条极简+人物等级（2027-01-02用户选定v5）：头像76 top16/徽章30/资源图标28加号14右下角/名字20/经验条底92 */
+.topBar{position:absolute;top:var(--sat,0px);left:0;right:0;height:92px;z-index:31;pointer-events:none}
+.topAvatar{position:absolute;left:12px;top:16px;width:76px;height:76px;border-radius:50%;border:3px solid #FFD76A;background:#10344A;box-shadow:0 0 18px rgba(255,215,106,.55);cursor:pointer;pointer-events:auto}
+.topAvatar>img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.playerLvBadge{position:absolute;left:-8px;top:-8px;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFC233,#F08A1D);border:2.5px solid #FFE9A8;color:#fff;font-weight:900;font-size:19px;line-height:1;display:grid;place-items:center;text-shadow:0 1px 2px rgba(120,60,0,.8);box-shadow:0 3px 8px rgba(0,0,0,.45);font-variant-numeric:tabular-nums}
+.topRes{position:absolute;left:104px;right:16px;top:4px;height:38px;display:flex;align-items:center;gap:10px;border-bottom:1.5px solid rgba(255,243,220,.28);pointer-events:auto}
+.topResItem{flex:1;min-width:0;display:flex;align-items:center;gap:6px;cursor:pointer;color:#FFF3DC;font-weight:900;font-size:21px;line-height:1;text-shadow:0 2px 4px rgba(0,0,0,.8);font-variant-numeric:tabular-nums;transition:transform .08s ease-out}
+.topResItem:active{transform:scale(.94)}
+.topResItem b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topResIcon{position:relative;width:28px;height:28px;flex:0 0 auto}
+.topResIcon>img{width:28px;height:28px;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+.topPlus{position:absolute;right:-5px;bottom:-5px;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFD76A,#F5A623);border:1.5px solid #FFF3DC;color:#5a3400;font-size:12px;font-weight:900;line-height:1;display:grid;place-items:center}
+.topName{position:absolute;left:104px;top:50px;max-width:400px;font-size:20px;font-weight:900;color:#FFF3DC;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 4px rgba(0,0,0,.85);cursor:pointer;pointer-events:auto}
+.playerExp{position:absolute;left:104px;right:16px;top:80px;height:12px;display:flex;align-items:center;gap:10px;pointer-events:none}
+.playerExpTrack{flex:1;height:12px;border-radius:6px;background:rgba(10,26,40,.78);border:1.5px solid rgba(255,243,220,.35);overflow:hidden;box-sizing:border-box}
+.playerExpTrack i{display:block;height:100%;background:linear-gradient(90deg,#5AC8FF,#2F9DF0);border-radius:6px;box-shadow:inset 0 4px 4px rgba(255,255,255,.45)}
+.playerExp span{font-size:18px;font-weight:900;color:#FFF3DC;line-height:1;text-shadow:0 2px 4px rgba(0,0,0,.85);font-variant-numeric:tabular-nums;white-space:nowrap}
+.homeTopIcons{top:calc(var(--sat,0px) + 100px)}
+.node.playerLocked::before{border-color:#5A6B76;background:linear-gradient(145deg,#2A3A44,#16242E);box-shadow:none;filter:grayscale(.6)}

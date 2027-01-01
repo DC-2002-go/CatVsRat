@@ -512,6 +512,7 @@ function endBattle(win){if(B.over)return;
  const bestStar=S.stars[lv]||0;
  trackStat('battles');trackStat('kills',B.kills);
  const catExp=catExpReward(lv,win);
+ const playerExp=gainPlayerExp(playerExpForLevel(lv,win,!prevBest,B.kills,B.total)); // 人物经验：首通90%/回刷35%/失败10%(击退>=30%)
  const ups=S.lineup.map(id=>({id,ups:gainCatExp(id,catExp)}));
  const books=expBookReward(lv,win);S.expBooks=(S.expBooks||0)+books;
  let gift=null;if(win&&tier===3){gift=B.level.chapter>=3?'gift_mix':B.level.chapter>=2||lv>=4?'gift_ticket':'gift_fish';
@@ -520,7 +521,7 @@ function endBattle(win){if(B.over)return;
  if(win&&!prevBest){firstClear=firstClearReward(lv);
   S.fish+=firstClear.fish;S.coin+=firstClear.coin;S.ticket+=firstClear.ticket;S.gem+=firstClear.gem;S.expBooks+=firstClear.expBooks}
  save();win?SFX.win():SFX.lose();
- B.ui.showResult({win,tier,rewards,drop:drops[0]||null,drops,dropNotes,gemDrops,firstClear,kills:B.kills,total:B.total,defRatio:ratio,level:B.level,time:B.t,choices:Object.values(B.stacks).reduce((a,b)=>a+b,0),catExp,ups,books,gift,prevBest,bestStar,isNewBest:win&&tier>prevBest,timeoutWin:!!B.timeoutWin,bossKillSec:(B.bossSpawnT!=null&&B.bossKillT!=null)?Math.round(B.bossKillT-B.bossSpawnT):null});
+ B.ui.showResult({win,tier,rewards,drop:drops[0]||null,drops,dropNotes,gemDrops,firstClear,kills:B.kills,total:B.total,defRatio:ratio,level:B.level,time:B.t,choices:Object.values(B.stacks).reduce((a,b)=>a+b,0),catExp,playerExp,ups,books,gift,prevBest,bestStar,isNewBest:win&&tier>prevBest,timeoutWin:!!B.timeoutWin,bossKillSec:(B.bossSpawnT!=null&&B.bossKillT!=null)?Math.round(B.bossKillT-B.bossSpawnT):null});
 }
 function retreatEndless(){if(!B||!B.endless||B.over)return;
  if(B.endless.wave-B.endless.startWave<4&&B.endless.wave<5){toast('打到第 5 波后才能撤退结算');return}
@@ -542,7 +543,9 @@ function endEndless(win){ // win=true 仅表示主动撤退；防线攻破 win=f
   capped[k]=Math.min(rew[k],room)+Math.round(Math.max(0,rew[k]-room)*0.1);
   en.daily[k]=(en.daily[k]||0)+capped[k];S[k]=(S[k]||0)+capped[k]}
  // 猫经验：约1局主线，每日计2局全额
- const catExp=Math.round((40+reached*25)*(en.daily.expRuns<2?1:0.3));en.daily.expRuns++;
+ const expFactor=en.daily.expRuns<2?1:0.3;
+ const catExp=Math.round((40+reached*25)*expFactor);en.daily.expRuns++;
+ const playerExp=gainPlayerExp(Math.round(e.clearedWaves.reduce((a,w)=>a+Math.round((6+w)*(1+playerLv()/50)),0)*expFactor)); // 每清一波人物经验，每日前2局全额后30%
  const ups=S.lineup.map(id=>({id,ups:gainCatExp(id,catExp)}));
  // 装备掉落：精英波25%/BOSS波60%，等阶=min(层级阶,已通关章节)，红色半概率+每周上限1
  const drops=[];const week=endlessWeek();
@@ -583,7 +586,7 @@ function endEndless(win){ // win=true 仅表示主动撤退；防线攻破 win=f
  S.stats.endlessBestWave=Math.max(S.stats.endlessBestWave||0,reached);
  const skinsGot=checkMilestoneSkins();save();e.retreat?SFX.win():SFX.lose();
  B.ui.showEndlessResult({detail,score,reached,tier:e.tier,scored:e.scored,runId:e.runId,
-  rewards:capped,rawRewards:rew,drops,gemDrops,milestones,catExp,ups,isNewBest,
+  rewards:capped,rawRewards:rew,drops,gemDrops,milestones,catExp,playerExp,ups,isNewBest,
   kills:B.kills,time:B.t,choices:Object.values(B.stacks).reduce((a,b)=>a+b,0),
   power:e.power,affix:e.affix,retreat:e.retreat,skinsGot});
 }
