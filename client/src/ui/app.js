@@ -157,7 +157,7 @@ function showHome(){AudioSys.setScene('home');window.__scr='world';
   ${sideBtnHtml(404,A+'icons2/icon-tasks.webp','任务','showTasks()',taskClaimable()||'','tasks')}
   ${sideBtnHtml(508,A+'icons2/icon-gacha.webp','招募','showGacha()','','gacha')}
   <div class="sideBtn rightSide" style="top:300px" onclick="toast('好友系统筹备中，先用排行榜比一比')">${img(A+'icons2/icon-friends.webp')}<label>好友</label></div>
-  <div class="sideBtn rightSide" style="top:404px;${sysUnlocked('sign')?'':'filter:grayscale(.85);opacity:.62'}" onclick="${sysUnlocked('sign')?'showSign()':"lockedToast('sign')"}">${img(A+'icons2/icon-chest.webp')}${sysUnlocked('sign')&&canSignToday()?'<span class="dot">1</span>':''}<label>活动</label></div>
+  <div class="sideBtn rightSide" style="top:404px" onclick="showActivityCenter()">${img(A+'icons2/icon-chest.webp')}${activityCenterBadge()?`<span class="dot">${activityCenterBadge()}</span>`:''}<label>活动</label></div>
   <div class="mapSwipe" id="mapSwipe"><div class="mapTrack" style="transform:translateX(${trackX}px);gap:${gap}px">${cards}</div></div>
   <div class="mapDots">${MAPS.map((m,i)=>`<span class="${i+1===viewMap?'on':''}" onclick="switchMap(${i+1})"></span>`).join('')}</div>
   <div class="homeBottom">
@@ -438,6 +438,45 @@ function showSign(justSigned){
  </div>
  `)}
 function claimSign(){showSign()}
+/* ---------- 活动中心（配置化注册表 data/activities.js；签到独立不计活动红点） ---------- */
+function activityVisible(a){const t=todayStr();
+ return a.enabled!==false&&(!a.startAt||t>=a.startAt)&&(!a.endAt||t<=a.endAt)&&(!a.unlockAt||S.progress>=a.unlockAt)}
+function activityPeriodKey(a){return a.period==='weekly'?weekKeyStr():a.period==='once'?'once':todayStr()}
+function activityClaimable(a){return activityVisible(a)&&a.type==='claim'&&(S.eventClaims||{})[a.id]!==activityPeriodKey(a)}
+function activityCenterBadge(){return ACTIVITIES.reduce((n,a)=>{if(activityClaimable(a))return n+1;
+ if(activityVisible(a)&&a.type==='page'&&a.badge&&typeof window[a.badge]==='function'){const v=window[a.badge]();return n+(typeof v==='number'?v:v?1:0)}return n},0)}
+function claimActivityReward(id){const a=ACTIVITIES.find(x=>x.id===id);
+ if(!a||!activityClaimable(a)){toast('奖励已领取');return}
+ if(!S.eventClaims)S.eventClaims={};S.eventClaims[id]=activityPeriodKey(a);
+ const msg=grantReward(a.reward);save();SFX.reward();showActivityCenter();toast('领取成功：'+msg)}
+function openActivity(id){const a=ACTIVITIES.find(x=>x.id===id);if(!a)return;
+ if(a.type==='claim')return claimActivityReward(id);
+ if(typeof window[a.open]==='function'){SFX.click();window[a.open]()}else toast('活动筹备中')}
+function showActivityCenter(){SFX.click();window.__scr='activity';
+ const list=ACTIVITIES.filter(activityVisible).sort((x,y)=>(x.order||100)-(y.order||100));
+ const cards=list.map(a=>{const claimable=activityClaimable(a),claimed=a.type==='claim'&&!claimable;
+  const time=a.startAt||a.endAt?`${a.startAt||''} ~ ${a.endAt||''}`:'';
+  return `<div class="actCard">
+   ${img(A+a.icon,'actIcon')}
+   <div style="flex:1;min-width:0">
+    <div class="actName">${a.name}${a.tag?`<span class="actTag">${a.tag}</span>`:''}</div>
+    ${a.desc?`<div class="actDesc">${a.desc}</div>`:''}
+    ${time?`<div class="actTime">${time}</div>`:''}
+    ${a.type==='claim'?`<div class="taskReward">${rewardIcons(a.reward)}</div>`:''}
+   </div>
+   <div class="taskBtn ${claimable?'claim':claimed?'done':'todo'}" onclick="openActivity('${a.id}')">${a.type==='claim'?(claimable?'领取':'已领取'):'前往'}</div>
+  </div>`}).join('');
+ screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}${resBar()}
+ <div class="backBtn" onclick="showHome()">${arrowSvg('left',26,'#FFD76A')}<span>返回</span></div>
+ <div style="position:relative;text-align:center;padding-top:86px">
+  ${img(A+'decor/decor-wheat.png','','position:absolute;left:130px;top:96px;width:80px;transform:scaleX(-1)')}
+  ${img(A+'decor/decor-wheat.png','','position:absolute;right:130px;top:96px;width:80px')}
+  <div class="title" style="font-size:56px">活动</div>
+ </div>
+ <div class="creamPanel" style="margin:calc(26px + var(--extra,0px)*.16) 30px 0;padding:18px 22px;min-height:calc(680px + var(--extra,0px)*.55);max-height:calc(900px + var(--extra,0px)*.6);overflow-y:auto;overflow-x:hidden;box-sizing:border-box">
+  ${cards||`<div class="actEmpty">${img(A+'icons2/icon-chest.webp')}<div>暂无活动</div></div>`}
+ </div>
+ ${bottomNav('battle')}`)}
 /* ---------- 战斗屏 ---------- */
 let pendingSupply=null;
 function chooseSupply(id){pendingSupply=id;document.querySelector('#supplyBox').innerHTML='';enterBattle(true)}

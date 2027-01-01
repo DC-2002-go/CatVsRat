@@ -2,9 +2,9 @@
 import fs from 'node:fs';import vm from 'node:vm';import path from 'node:path';
 const root=path.join(path.dirname(new URL(import.meta.url).pathname),'..');
 const ctx={console};vm.createContext(ctx);
-for(const f of ['registry','cats','rats','skills','levels','items','drops','config','endless','skins'])
+for(const f of ['registry','cats','rats','skills','levels','items','drops','config','endless','skins','activities'])
   vm.runInContext(fs.readFileSync(path.join(root,'client/src/data',f+'.js'),'utf8'),ctx,{filename:f});
-vm.runInContext('globalThis.__D={CATS,RATS,SKILLS,LEVELS,ITEMS,BONDS,CLS,DROP_TABLES,MAX_LEVEL,CHAPTERS,SKINS}',ctx);const {CATS,RATS,SKILLS,LEVELS,ITEMS,BONDS,CLS,DROP_TABLES,MAX_LEVEL,CHAPTERS,SKINS}=ctx.__D;let err=0;
+vm.runInContext('globalThis.__D={CATS,RATS,SKILLS,LEVELS,ITEMS,BONDS,CLS,DROP_TABLES,MAX_LEVEL,CHAPTERS,SKINS,ACTIVITIES}',ctx);const {CATS,RATS,SKILLS,LEVELS,ITEMS,BONDS,CLS,DROP_TABLES,MAX_LEVEL,CHAPTERS,SKINS,ACTIVITIES}=ctx.__D;let err=0;
 const need=p=>{if(!fs.existsSync(path.join(root,'client',p))){console.log('缺素材',p);err++}};
 CATS.forEach(c=>{['cats/cat-','portraits/portrait-','avatars/avatar-'].forEach(d=>need('assets/model/'+d+c.id+'.png'));
   if(!CLS[c.cls]){console.log(c.id,'职业不存在',c.cls);err++}});
@@ -36,5 +36,9 @@ let skinN=0;CATS.forEach(c=>{const list=SKINS[c.id]||[];skinN+=list.length;
   if(sk.source==='gem'&&!(sk.price>0)){console.log('钻石皮肤缺价格',sk.id);err++}
   if(sk.source==='milestone'&&!(sk.wave>0)){console.log('里程碑皮肤缺波次',sk.id);err++}
   if(sk.img){need('assets/model/'+sk.img);for(const k of['proj','boom','kill','ultShape'])if(!sk.fx[k]){console.log('炫酷皮肤缺形态字段',sk.id,k);err++}}})});
-console.log(`猫${CATS.length} 皮肤${skinN} 鼠${Object.keys(RATS).length} 技能${SKILLS.length} 关卡${LEVELS.length} 道具${Object.keys(ITEMS).length} 羁绊${BONDS.length}，错误${err}`);
+ACTIVITIES.forEach(a=>{need('assets/model/'+a.icon);
+ if(a.type==='claim'&&!a.reward){console.log('活动claim缺reward',a.id);err++}
+ if(a.type==='page'&&!a.open){console.log('活动page缺open',a.id);err++}
+ if(a.startAt&&a.endAt&&a.startAt>a.endAt){console.log('活动日期倒置',a.id);err++}});
+console.log(`猫${CATS.length} 活动${ACTIVITIES.length} 皮肤${skinN} 鼠${Object.keys(RATS).length} 技能${SKILLS.length} 关卡${LEVELS.length} 道具${Object.keys(ITEMS).length} 羁绊${BONDS.length}，错误${err}`);
 process.exit(err?1:0);
