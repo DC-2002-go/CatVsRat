@@ -622,10 +622,10 @@ function resultPanelHtml(o){
  __resAnim={player:p,cats,done:false,sfxDone:false};
  const p0=resExpAt(p,0);
  const catCells=cats.map((c,i)=>{const s0=resExpAt(c,0);return `<div class="resCatCell" data-rescat="${i}">
-   ${c.ups?`<span class="resUpBadge">${powerArrowSvg(true,26)}</span>`:''}
-   <div class="ava">${img(A+'avatars/avatar-'+c.id+'.png')}<span class="lv" data-lv>Lv.${s0.lv}</span></div>
+   <div class="lab"><span class="lv" data-lv>Lv.${s0.lv}</span><span class="g">+${c.gain}</span></div>
+   <div class="pill">${img(A+'avatars/avatar-'+c.id+'.png','ava')}
    <div class="resBar" data-bar><i data-fill style="width:${s0.pct}%"></i></div>
-   <div class="g">+${c.gain}</div></div>`}).join('');
+   ${c.ups?`<span class="resUpBadge">${powerArrowSvg(true,15)}</span>`:''}</div></div>`}).join('');
  const cells=(o.items||[]).map((it,i)=>`<div class="resCell" style="--d:${900+i*80}ms;${it.color?'border-color:'+it.color:''}" title="${it.title||''}">
    ${it.tier?`<span class="tier">${it.tier}</span>`:''}${img(it.icon,'it')}${it.num!=null?`<b>${it.num}</b>`:''}</div>`).join('');
  return `<div class="resPanel" id="resPanel">
