@@ -494,3 +494,70 @@ body{line-height:1.3}
 .ultBtn.ultMini.ready b{display:grid}
 .ultBtn.ultMini.ready{animation:ultPulse .5s ease-in-out infinite alternate;filter:drop-shadow(0 0 14px rgba(255,210,62,.95))}
 .ultBtn.ultMini.ready .ring{box-shadow:0 0 20px rgba(255,210,62,.95),inset 0 0 10px rgba(255,240,180,.8)}
+
+/* ===== UI全面改造定版FINAL-20270101-v4：深青玻璃+暖金麦穗（覆盖层，机制不变） ===== */
+body{background:#0B2233}
+#stage{background:#0B2233;color:#FFF3DC}
+.title{color:#FFD76A;text-shadow:0 3px 0 #7a4a00,0 6px 16px rgba(0,0,0,.75);letter-spacing:3px}
+.respill{background:rgba(16,52,74,.92);border:2.5px solid rgba(255,215,106,.55);color:#FFF3DC;box-shadow:0 6px 16px rgba(0,0,0,.4);font-variant-numeric:tabular-nums}
+.respill .plus{background:linear-gradient(180deg,#FFD76A,#F5A623);color:#5a3400}
+.avatarTop{border:3px solid #FFD76A;background:#10344A;box-shadow:0 0 18px rgba(255,215,106,.55)}
+.accountPill{background:rgba(16,52,74,.92)!important;border:2.5px solid rgba(255,215,106,.55)!important;color:#FFF3DC!important}
+.btn img.bg{display:none}
+.btn-primary{background:linear-gradient(180deg,#FFD76A,#F5A623);color:#5a3400;border-radius:18px;box-shadow:0 6px 0 #9a6200,0 14px 24px rgba(0,0,0,.4);text-shadow:none}
+.btn-secondary{background:rgba(16,52,74,.95);border:2.5px solid rgba(255,215,106,.6);color:#FFF3DC;border-radius:18px;box-shadow:0 5px 0 rgba(0,0,0,.45);text-shadow:none}
+.creamPanel,.woodPanel{background:rgba(16,52,74,.92);border:2.5px solid rgba(245,185,63,.65);border-radius:24px;color:#FFF3DC;box-shadow:0 14px 34px rgba(0,0,0,.45)}
+.toast{background:rgba(11,34,51,.96);color:#FFF3DC;border:2.5px solid rgba(245,185,63,.8)}
+.modal{background:rgba(6,22,34,.62)}
+.sideBtn label{background:rgba(11,34,51,.88);border:2px solid rgba(245,185,63,.6);color:#FFF3DC;text-shadow:0 2px 4px #000}
+.sideBtn img{filter:drop-shadow(0 6px 8px rgba(0,0,0,.5))}
+.bottomNav{background:rgba(8,28,42,.97);border-top:2.5px solid rgba(245,185,63,.7)}
+.bottomNav .navItem label{color:#B9CBD6}
+.bottomNav .navItem.on{background:radial-gradient(70px 44px at 50% 0,rgba(255,215,106,.45),transparent)}
+.bottomNav .navItem.on label{color:#FFD76A}
+.bottomNav .navItem img{filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
+/* 选关菱形宝石节点 */
+.node img{display:none}
+.node::before{content:'';position:absolute;inset:9px;transform:rotate(45deg);border-radius:16px;background:linear-gradient(145deg,#1B4A66,#0E2C40);border:3.5px solid #F5B93F;box-shadow:0 0 18px rgba(245,185,63,.55),inset 0 3px 8px rgba(255,255,255,.35),0 8px 14px rgba(0,0,0,.5)}
+.node.st-threshold::before{border-color:#B45CFF;box-shadow:0 0 22px rgba(180,92,255,.8),inset 0 3px 8px rgba(255,255,255,.35)}
+.node.st-boss::before{border-color:#FF5A2A;background:linear-gradient(145deg,#5A1E2E,#2E0F1E);box-shadow:0 0 26px rgba(255,90,42,.85),inset 0 3px 8px rgba(255,255,255,.3)}
+.node.st-locked::before{border-color:#5A6B76;background:linear-gradient(145deg,#2A3A44,#16242E);box-shadow:none;filter:grayscale(.6)}
+.node.st-current::before,.node.cur::before{border-color:#FFE9A8;box-shadow:0 0 30px rgba(255,215,106,.95),inset 0 3px 10px rgba(255,255,255,.5)}
+.node b{color:#FFF3DC;text-shadow:0 2px 4px #000;padding-bottom:0;z-index:2}
+.node .stars{background:rgba(11,34,51,.88);border-color:rgba(255,215,106,.8)}
+.node .tag{background:linear-gradient(180deg,#FF7A3C,#E83A1E);border-color:#FFD76A;z-index:3}
+.mapSelPanel,.shopCard{background:rgba(16,52,74,.94);border:2.5px solid rgba(245,185,63,.65);color:#FFF3DC}
+.mapSelInfo b,.shopName{color:#FFF3DC}.mapSelInfo span,.shopDesc{color:#B9CBD6}
+.mapStartBtn,.mapEnterBtn,.shopBuy{border:2.5px solid #FFD76A;border-radius:18px;box-shadow:0 5px 0 #9a6200}
+.shopTabs{background:rgba(11,34,51,.92);border:2.5px solid rgba(245,185,63,.6)}
+.shopTabs span{color:#B9CBD6}.shopTabs span.on{color:#5a3400}
+.worldSub{color:#B9CBD6!important;text-shadow:0 2px 4px #000}
+.catcard{background:linear-gradient(180deg,#16405C,#0E2C40);border:2.5px solid rgba(245,185,63,.55)}
+.skillCard{background:rgba(16,52,74,.95);border:3px solid rgba(245,185,63,.7);border-radius:22px;box-shadow:0 14px 30px rgba(0,0,0,.5)}
+.skillCard img.frame{display:none}
+.skillCard h3{color:#FFD76A}.skillCard p{color:#FFF3DC}
+.hudPill{background:rgba(16,52,74,.92);border:2.5px solid rgba(255,215,106,.6);color:#FFF3DC}
+.powerBadge{display:inline-block;font-weight:900;color:#FF7A3C;text-shadow:0 2px 0 #7a1e00,0 0 18px rgba(255,90,42,.65);font-variant-numeric:tabular-nums}
+.up{color:#35D65A;font-weight:900}.down{color:#FF4D4D;font-weight:900}
+/* 招募抽卡特效 */
+.gachaFx .fxStage{position:relative;width:700px;height:900px;display:grid;place-items:center}
+.fxPortal{width:560px;height:560px;object-fit:contain;animation:fxSpin 1.6s ease-out;filter:drop-shadow(0 0 44px rgba(120,200,255,.9))}
+@keyframes fxSpin{from{transform:scale(.4) rotate(-50deg);opacity:0}to{transform:scale(1) rotate(0);opacity:1}}
+.fxPillar{position:absolute;left:50%;top:-40px;bottom:-40px;width:130px;transform:translateX(-50%);border-radius:70px;animation:fxPillar .9s ease-out .35s backwards;pointer-events:none}
+@keyframes fxPillar{from{opacity:0;transform:translateX(-50%) scaleY(.2)}to{opacity:1;transform:translateX(-50%) scaleY(1)}}
+.fxCards{position:absolute;left:0;right:0;bottom:70px;display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+.fxCard{width:104px;background:rgba(16,52,74,.95);border:3.5px solid #3AA0FF;border-radius:16px;padding:8px;text-align:center;animation:fxFlip .55s cubic-bezier(.2,1.5,.4,1) backwards}
+.fxCard img{width:84px;height:84px;object-fit:cover;border-radius:12px}
+.fxCard b{display:block;color:#FFD76A;font-size:24px}
+@keyframes fxFlip{from{transform:rotateY(90deg) scale(.6);opacity:0}to{transform:rotateY(0) scale(1);opacity:1}}
+.fxTip{position:absolute;bottom:6px;left:0;right:0;text-align:center;font-weight:900;font-size:28px;color:#FFD76A;text-shadow:0 2px 6px #000}
+.mapCard{background:rgba(16,52,74,.95);border:3px solid rgba(245,185,63,.7)}
+.mapCardName{color:#FFD76A}.mapCardDesc{color:#B9CBD6}.mapCardFoot{color:#FFF3DC}
+.signCell{background:linear-gradient(180deg,#16405C,#0E2C40);border:3px solid rgba(245,185,63,.7);color:#FFF3DC}
+.signCell.done{background:linear-gradient(180deg,#14532D,#0B2E1A);border-color:#35D65A}
+.signCell.today{border-color:#35D65A;box-shadow:0 0 24px rgba(53,214,90,.8)}
+.bagCell{background:rgba(16,52,74,.92);border:2.5px solid rgba(245,185,63,.55);border-radius:16px}
+.bagCell img.frame{display:none}
+.bagCell b{background:rgba(11,34,51,.88);color:#FFF3DC}
+.rewardCell{background:rgba(16,52,74,.92);border:2.5px solid rgba(245,185,63,.55);border-radius:16px}
+.slotBox{background:rgba(16,52,74,.92);border:2.5px solid rgba(245,185,63,.55);border-radius:16px}
