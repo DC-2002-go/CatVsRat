@@ -588,3 +588,25 @@ button img,.btn img{pointer-events:none}
 .miniBtn{display:inline-flex;align-items:center;justify-content:center;gap:4px}
 .mapEnterBtn{display:inline-flex;align-items:center;gap:4px}
 .statRow .v,.statRow .up{display:inline-flex;align-items:center;gap:3px}
+
+/* ===== 装备升级+背包分类定版v8（2027-01-01用户审核通过） ===== */
+.bigGoldBtn{display:grid;place-items:center;width:100%;box-sizing:border-box;margin-top:12px;padding:18px 0;border-radius:18px;background:linear-gradient(#ffd76a,#f5a623);border:3px solid rgba(255,243,220,.85);box-shadow:0 6px 0 rgba(120,70,10,.55),0 12px 24px rgba(0,0,0,.35),inset 0 2px 6px rgba(255,255,255,.5);color:#5a3405;font-weight:900;font-size:34px;letter-spacing:2px;cursor:pointer;transition:transform .08s ease-out}
+.bigGoldBtn:active{transform:scale(.96)}
+.bigGoldBtn.sub{background:linear-gradient(#2a5a7a,#16405C);color:#FFD76A;border-color:rgba(245,185,63,.75);box-shadow:0 6px 0 rgba(0,0,0,.45),0 12px 24px rgba(0,0,0,.35)}
+.forgeDia{position:absolute;bottom:2px;left:8px;color:#FFD76A;font-size:15px;letter-spacing:1px;text-shadow:0 1px 3px #000}
+.forgeDia i{color:rgba(255,255,255,.28);font-style:normal}
+.forgeDia.big{position:static;font-size:24px;margin-top:6px}
+.forgeDia.big span{color:#FFF3DC;font-size:23px;font-weight:900}
+.upSlotTab{width:104px;padding:8px 0 6px;text-align:center;background:rgba(16,52,74,.92);border:2.5px solid rgba(245,185,63,.45);border-radius:16px;color:#B9CBD6;font-weight:900;font-size:20px;cursor:pointer;transition:transform .08s ease-out}
+.upSlotTab:active{transform:scale(.94)}
+.upSlotTab.on{color:#FFD76A;box-shadow:0 0 18px rgba(245,166,35,.65)}
+.upStatRow{display:flex;align-items:center;justify-content:center;gap:14px;font-weight:900;font-size:27px;color:#B9CBD6;padding:4px 0}
+.upStatRow b{color:#FFF3DC;min-width:110px;text-align:right}
+.upStatRow b.upNext{color:#3DDC5A;text-align:left}
+.upArrow{display:inline-flex}
+.affixTag{display:inline-block;margin:0 6px;padding:6px 18px;border-radius:999px;background:rgba(245,166,35,.18);border:2px solid rgba(245,185,63,.7);color:#FFD76A;font-weight:900;font-size:24px}
+
+.upSlotTab{white-space:nowrap;font-size:19px;width:108px}
+.charEquipCell .lv{bottom:2px}
+
+.upStatRow{padding:2px 0;font-size:25px}

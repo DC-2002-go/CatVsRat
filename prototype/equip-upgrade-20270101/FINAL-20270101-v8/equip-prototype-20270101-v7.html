@@ -1,0 +1,138 @@
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:"Noto Sans CJK SC","Microsoft YaHei",sans-serif}
+body{background:#06141f;display:flex;gap:24px;padding:24px}
+.phone{width:750px;height:1334px;position:relative;overflow:hidden;border-radius:28px;flex:0 0 auto;color:#fff3dc}
+.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.shade{position:absolute;inset:0;background:linear-gradient(rgba(6,24,38,.55),rgba(6,24,38,.15) 35%,rgba(6,24,38,.88) 78%)}
+.top{position:relative;display:flex;align-items:center;gap:14px;padding:22px 26px}
+.avatar{width:84px;height:84px;border-radius:50%;border:4px solid #f5b93f;object-fit:cover}
+.res{margin-left:auto;display:flex;gap:12px}
+.pill{background:rgba(10,36,54,.85);border:2px solid rgba(245,185,63,.55);border-radius:999px;padding:8px 18px;font-size:25px;font-weight:900}
+.pill b{color:#ffd76a}
+.back{position:relative;display:inline-flex;margin:2px 26px;background:rgba(10,36,54,.85);border:2px solid rgba(245,185,63,.6);border-radius:999px;padding:7px 22px;font-size:22px;font-weight:800;color:#ffd76a}
+h1{position:relative;text-align:center;font-size:50px;font-weight:900;color:#ffd76a;text-shadow:0 3px 0 #7a4a08,0 0 24px rgba(245,185,63,.5);margin-top:-44px}
+.main{position:relative;display:flex;margin:26px 26px 0;gap:10px}
+.left{flex:1;text-align:center}
+.portrait{width:330px;height:380px;object-fit:contain;filter:drop-shadow(0 0 26px rgba(255,170,60,.55))}
+.power{display:inline-block;background:linear-gradient(#ff9a3a,#e86a1a);border:3px solid #fff;border-radius:22px;padding:6px 42px;font-size:40px;font-weight:900;color:#fff;box-shadow:0 5px 0 rgba(90,45,5,.55)}
+.name{font-size:27px;font-weight:900;margin-top:10px;text-shadow:2px 2px 0 rgba(0,0,0,.6)}
+.btns{display:flex;gap:12px;justify-content:center;margin-top:14px}
+.mini{background:rgba(10,36,54,.9);border:2px solid rgba(245,185,63,.6);border-radius:16px;padding:10px 26px;font-size:25px;font-weight:900;color:#ffd76a}
+.mini.gold{background:linear-gradient(#ffd76a,#f5a623);color:#5a3405;border-color:#fff0c0}
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:300px}
+.slot{position:relative;background:rgba(10,36,54,.82);border:3px solid #8a97a3;border-radius:18px;height:132px;text-align:center;padding-top:8px}
+.slot img{width:74px;height:74px;object-fit:contain}
+.slot .sn{position:absolute;bottom:6px;left:0;right:0;font-size:21px;font-weight:900}
+.slot .tier{position:absolute;top:6px;left:8px;background:#f5a623;color:#fff;font-size:19px;font-weight:900;border-radius:8px;padding:1px 8px}
+.slot .lv{position:absolute;top:6px;right:9px;font-size:20px;font-weight:900;color:#ffd76a}
+.slot .dia{position:absolute;bottom:36px;left:0;right:0;color:#ffd76a;font-size:15px;letter-spacing:3px}
+.slot.sel{border-color:#ffd23e;box-shadow:0 0 22px rgba(255,210,62,.75)}
+.q-green{border-color:#3ddc5a}.q-blue{border-color:#3aa0ff}.q-purple{border-color:#b45cff}.q-gold{border-color:#f5b93f}
+.bigbtn{position:relative;margin:22px 26px 0;background:linear-gradient(#ffd76a,#f5a623);border:3px solid #fff0c0;border-radius:20px;text-align:center;padding:20px 0;font-size:34px;font-weight:900;color:#5a3405;box-shadow:0 6px 0 rgba(122,74,8,.7)}
+.panel{position:relative;margin:18px 26px 0;background:rgba(8,30,46,.88);border:2px solid rgba(245,185,63,.45);border-radius:24px;padding:16px 22px}
+.ptitle{font-size:28px;font-weight:900;color:#ffd76a}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-top:16px}
+.cell{position:relative;background:rgba(255,255,255,.08);border:3px solid #8a97a3;border-radius:14px;height:92px;text-align:center;padding-top:6px}
+.cell img{width:56px;height:56px;object-fit:contain}
+.cell .n{position:absolute;bottom:4px;right:7px;font-size:19px;font-weight:900}
+.cell .t{position:absolute;top:4px;left:6px;font-size:16px;font-weight:900;color:#ffd76a}
+.tabs{display:flex;gap:10px;margin-top:18px}
+.tab{flex:1;text-align:center;padding:12px 0;border-radius:14px;background:rgba(255,255,255,.1);font-size:25px;font-weight:900;color:#cfe3ef}
+.tab.on{background:linear-gradient(#ffd76a,#f5a623);color:#5a3405}
+.nav{position:absolute;left:0;right:0;bottom:0;display:flex;background:rgba(6,24,38,.94);border-top:2px solid rgba(245,185,63,.4);padding:14px 0 20px}
+.nav div{flex:1;text-align:center;font-size:23px;font-weight:900;color:#cfe3ef}
+.nav .on{color:#ffd76a}
+/* upgrade screen */
+.upwrap{position:relative;margin:18px 26px 0;text-align:center}
+.bigicon{width:150px;height:150px;margin:0 auto;background:rgba(10,36,54,.85);border:4px solid #3ddc5a;border-radius:28px;box-shadow:0 0 34px rgba(61,220,90,.45);display:grid;place-items:center}
+.bigicon img{width:116px;height:116px;object-fit:contain}
+.eqname{font-size:36px;font-weight:900;margin-top:18px}
+.eqname span{color:#3ddc5a}
+.pips{display:flex;gap:12px;justify-content:center;margin-top:16px}
+.pip{width:52px;height:52px;transform:rotate(45deg);border:3px solid rgba(245,185,63,.5);border-radius:10px;background:rgba(10,36,54,.85);display:grid;place-items:center}
+.pip i{transform:rotate(-45deg);font-style:normal;font-size:22px;font-weight:900;color:#8fa9ba}
+.pip.on{background:linear-gradient(#ffd76a,#f5a623);border-color:#fff0c0;box-shadow:0 0 16px rgba(255,210,62,.8)}
+.pip.on i{color:#5a3405}
+.compare{display:flex;align-items:center;justify-content:center;gap:26px;margin-top:18px;font-size:30px;font-weight:900}
+.compare .old{color:#cfe3ef}.compare .new{color:#3ddc5a}
+.arrow{color:#ffd76a;font-size:38px}
+.delta{color:#3ddc5a;font-size:34px;font-weight:900;margin-top:8px}
+.desc{font-size:24px;color:#cfe3ef;margin-top:10px;line-height:1.5}
+.cost{font-size:26px;font-weight:900;color:#ffd76a;margin-top:14px}
+.two{display:flex;gap:16px;margin:16px 26px 0}
+.two .bigbtn{flex:1;margin:0}
+.bigbtn.sub{background:rgba(10,36,54,.9);color:#ffd76a;border-color:rgba(245,185,63,.65);box-shadow:0 6px 0 rgba(0,0,0,.45)}
+.affix{font-size:27px;font-weight:900;margin-top:12px}
+.affix span{color:#b45cff}
+.baghead{display:flex;align-items:center;gap:14px}
+.bagtitle{font-size:30px;font-weight:900;color:#ffd76a;flex:0 0 auto}
+.filter{flex:1;text-align:center;background:rgba(255,255,255,.12);border:2px solid rgba(245,185,63,.45);border-radius:999px;padding:10px 0;font-size:25px;font-weight:900;color:#fff3dc}
+.merge{background:linear-gradient(#ffd76a,#f5a623);color:#5a3405;border:3px solid #fff0c0;border-radius:16px;padding:10px 26px;font-size:27px;font-weight:900;box-shadow:0 4px 0 rgba(122,74,8,.7)}
+.cell .star{position:absolute;top:3px;right:7px;color:#ffd23e;font-size:20px;text-shadow:0 0 6px rgba(255,210,62,.9)}
+.cell .slotico{position:absolute;bottom:4px;left:6px;font-size:16px;font-weight:900;color:#cfe3ef;background:rgba(0,0,0,.45);border-radius:6px;padding:0 5px}
+.cell.q-red{border-color:#ff4d4d;box-shadow:0 0 14px rgba(255,77,77,.55)}
+.tabs.big .tab{padding:10px 0;font-size:28px;border-radius:16px 16px 0 0}
+.tab .cnt{display:block;font-size:18px;opacity:.85;margin-top:2px}
+.bagnote{font-size:20px;color:#8fa9ba;margin-top:10px;text-align:center}
+</style></head><body>
+
+<!-- A 角色装备页：删方案、一键穿戴字体修正 -->
+<div class="phone">
+<img class="bg" src="../../client/assets/model/bg/bg2-hall.webp"><div class="shade"></div>
+<div class="top"><img class="avatar" src="../../client/assets/model/avatars/avatar-daju.png">
+<div><div style="font-size:26px;font-weight:900">admin</div><div style="color:#ffd76a;font-weight:900;font-size:24px">战力 402</div></div>
+<div class="res"><div class="pill">🪙 <b>7,136</b> +</div><div class="pill">💎 <b>73</b> +</div></div></div>
+<div class="main">
+ <div class="left">
+  <img class="portrait" src="../../client/assets/model/skins/skin-daju.png">
+  <div class="power">🔥 402</div>
+  <div class="name">大橘 · R 重炮 · Lv.6 ★★</div>
+  <div class="btns"><div class="mini">升级</div><div class="mini gold">皮肤</div><div class="mini">阵容</div></div>
+ </div>
+ <div class="slots">
+  <div class="slot q-green"><span class="tier">1阶</span><img src="../../client/assets/model/equip/equip-collar.png"><div class="sn">项圈</div><span class="dia">◆◆◇◇◇</span><span class="lv">Lv.3</span></div>
+  <div class="slot q-green sel"><span class="tier">1阶</span><img src="../../client/assets/model/equip/equip-claw.png"><div class="sn">爪套 +1</div><span class="dia">◆◆◆◇◇</span><span class="lv">Lv.3</span></div>
+  <div class="slot q-blue"><span class="tier">1阶</span><img src="../../client/assets/model/equip/equip-vest.png"><div class="sn">马甲</div><span class="dia">◆◆◇◇◇</span><span class="lv">Lv.2</span></div>
+  <div class="slot"><img src="../../client/assets/model/equip/equip-goggles.png" style="opacity:.45"><div class="sn" style="color:#8fa9ba">护目镜 · 空</div></div>
+  <div class="slot q-green"><span class="tier">1阶</span><img src="../../client/assets/model/equip/equip-boots.png"><div class="sn">靴子</div><span class="dia">◆◇◇◇◇</span><span class="lv">Lv.1</span></div>
+  <div class="slot q-purple"><span class="tier">1阶</span><img src="../../client/assets/model/equip/equip-tail.png"><div class="sn">尾巴挂件</div><span class="dia">◆◆◆◇◇</span><span class="lv">Lv.4</span></div>
+ </div>
+</div>
+<div class="bigbtn">一键穿戴</div>
+<div class="panel">
+ <div class="baghead"><div class="bagtitle">◆ 我的背包</div><div class="filter">▲ 全部</div><div class="merge">一键整理</div></div>
+ <div class="grid"><div class="cell q-green"><span class="t">1阶</span><span class="star">★</span><img src="../../client/assets/model/equip/equip-claw.png"><span class="slotico">爪</span><span class="n">Lv.6</span></div><div class="cell q-blue"><span class="t">1阶</span><img src="../../client/assets/model/equip/equip-collar.png"><span class="slotico">项</span><span class="n">Lv.4</span></div><div class="cell "><span class="t">道具</span><img src="../../client/assets/model/ui2/items/exp-book.png"><span class="slotico">书</span><span class="n">×30</span></div><div class="cell q-purple"><span class="t">2阶</span><span class="star">★</span><img src="../../client/assets/model/equip/equip-vest.png"><span class="slotico">甲</span><span class="n">Lv.11</span></div><div class="cell "><span class="t">礼包</span><img src="../../client/assets/model/ui2/items/chest-blue.png"><span class="slotico">包</span><span class="n">×1</span></div><div class="cell q-gold"><span class="t">2阶</span><span class="star">★</span><img src="../../client/assets/model/equip/equip-boots.png"><span class="slotico">靴</span><span class="n">Lv.12</span></div><div class="cell q-blue"><span class="t">1阶</span><img src="../../client/assets/model/equip/equip-goggles.png"><span class="slotico">镜</span><span class="n">Lv.5</span></div><div class="cell "><span class="t">材料</span><img src="../../client/assets/model/icons/icon-elem-paw.png"><span class="slotico">碎</span><span class="n">×40</span></div><div class="cell q-green"><span class="t">1阶</span><img src="../../client/assets/model/equip/equip-tail.png"><span class="slotico">尾</span><span class="n">Lv.3</span></div><div class="cell "><span class="t">礼包</span><img src="../../client/assets/model/ui2/items/gift-box.png"><span class="slotico">包</span><span class="n">×2</span></div><div class="cell q-purple"><span class="t">2阶</span><span class="star">★</span><img src="../../client/assets/model/equip/equip-claw.png"><span class="slotico">爪</span><span class="n">Lv.13</span></div><div class="cell q-red"><span class="t">2阶</span><span class="star">★</span><img src="../../client/assets/model/equip/equip-vest.png"><span class="slotico">甲</span><span class="n">Lv.14</span></div></div>
+ <div class="tabs big"><div class="tab on">全部<span class="cnt">12</span></div><div class="tab">道具<span class="cnt">1</span></div><div class="tab">礼包<span class="cnt">2</span></div><div class="tab">材料<span class="cnt">1</span></div><div class="tab">装备<span class="cnt">8</span></div></div>
+ </div>
+<div class="nav"><div>商城</div><div class="on">角色</div><div>战斗</div><div>无尽</div><div>背包</div></div>
+</div>
+
+<!-- B 装备升级模块：锻造/重铸单独页 -->
+<div class="phone">
+<img class="bg" src="../../client/assets/model/bg/bg2-hall.webp"><div class="shade"></div>
+<div class="top"><img class="avatar" src="../../client/assets/model/avatars/avatar-daju.png">
+<div><div style="font-size:26px;font-weight:900">admin</div><div style="color:#ffd76a;font-weight:900;font-size:24px">战力 402</div></div>
+<div class="res"><div class="pill">🪙 <b>7,136</b> +</div><div class="pill">💎 <b>73</b> +</div></div></div>
+<span class="back">‹ 返回</span><h1>装备升级</h1>
+<div class="upwrap">
+ <div class="bigicon"><img src="../../client/assets/model/equip/equip-claw.png"></div>
+ <div class="eqname"><span>1阶绿色优秀</span> 物理爪套 Lv.3</div>
+ <div class="pips"><div class="pip on"><i>+1</i></div><div class="pip"><i>+2</i></div><div class="pip"><i>+3</i></div><div class="pip"><i>+4</i></div><div class="pip"><i>+5</i></div></div>
+ <div class="compare"><span class="old">攻 +33 · 暴 +6%</span><span class="arrow">→</span><span class="new">攻 +35 · 暴 +6%</span></div>
+ <div class="delta">战力 ▲ +6</div>
+ <div class="desc">锻造：花金币强化这件装备，每 +1 级属性 +4%，最高 +5</div>
+ <div class="cost">消耗 🪙 400 金币</div>
+</div>
+<div class="bigbtn">锻造 +2</div>
+<div class="panel" style="text-align:center">
+ <div class="ptitle">重铸附加属性</div>
+ <div class="affix">当前附加：<span>暴击 +6%</span></div>
+ <div class="desc">花金币随机换一条附加属性<br>（攻击 / 暴击 / 生命 / 治疗，蓝品质以上才有）</div>
+ <div class="cost">消耗 🪙 300 金币</div>
+</div>
+<div class="two"><div class="bigbtn sub">重铸一次</div><div class="bigbtn">一键锻造全部</div></div>
+
+<div class="nav"><div>商城</div><div class="on">角色</div><div>战斗</div><div>无尽</div><div>背包</div></div>
+</div>
+</body></html>

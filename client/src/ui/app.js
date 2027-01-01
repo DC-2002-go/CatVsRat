@@ -771,8 +771,8 @@ function showBag(tab){bagTab=tab||bagTab;
   </div>
  </div>
  <div style="display:flex;gap:8px;justify-content:center;margin:16px 24px 0;position:relative;z-index:6">
-  ${BAG_TABS.map(([k,label])=>`<div class="taskTab ${bagTab===k?'on':''}" style="padding:8px 4px;font-size:25px" onclick="showBag('${k}')">${label}</div>`).join('')}
-  <div class="miniBtn" onclick="doSortBag()">🧹 整理</div>
+  ${BAG_TABS.map(([k,label])=>`<div class="taskTab ${bagTab===k?'on':''}" style="padding:12px 4px;font-size:26px" onclick="showBag('${k}')">${label}${k==='all'?all.length:all.filter(c=>c.cat===k).length}</div>`).join('')}
+  <div class="miniBtn gold" style="font-size:25px;padding:8px 20px" onclick="doSortBag()">一键整理</div>
  </div>
  <div class="creamPanel" style="margin:14px 30px 0;padding:16px;max-height:calc(560px + var(--extra,0px)*.5);overflow-y:auto">
   ${cells.length?`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px">
@@ -838,8 +838,7 @@ function showWear(catId,slot){if(catId)S.selCat=catId;if(slot)wearSlot=slot;
   <div style="font-weight:900;color:#fff3dc;font-size:25px;margin-bottom:10px">
    ${SLOTS.find(s=>s.id===wearSlot).name}${cur?' · '+equipName(cur)+' Lv.'+cur.lv+' · '+statTxt(cur):' · 未穿戴'}
    ${cur?`<span class="miniBtn" style="font-size:21px;padding:4px 14px;margin-left:10px" onclick="doUnequip('${id}','${wearSlot}')">卸下</span>
-   <span class="miniBtn gold" style="font-size:21px;padding:4px 14px" onclick="doForge(${cur.uid})">锻造 ${forgeCost(cur)}金</span>
-   <span class="miniBtn" style="font-size:21px;padding:4px 14px" onclick="doReforge(${cur.uid})">重铸 ${reforgeCost(cur)}金</span>`:''}</div>
+   <span class="miniBtn gold" style="font-size:23px;padding:6px 18px" onclick="showEquipUp('${id}','${wearSlot}')">装备升级</span>`:''}</div>
   ${cands.length?cands.map(it=>{const owner=equipOwner(it.uid),mine=owner===id;
    return `<div class="taskRow" style="padding:8px 4px">
     <div style="position:relative;width:76px;height:76px;flex:0 0 auto">
@@ -1304,7 +1303,7 @@ function showSkins(id,previewId){S.selCat=id;const c=catById(id),list=skinsOf(id
   ${list.map(sk=>{const has=owned.includes(sk.id),on=eq===sk.id;
    const act=on?'穿戴中':has?'穿戴':sk.source==='gem'?sk.price+' 钻石兑换':'无尽 '+sk.wave+' 波解锁';
    return `<div class="creamPanel" style="flex:1;padding:14px 12px;text-align:center;cursor:pointer;${prev.id===sk.id?'outline:5px solid #ffd23e;':''}" onclick="showSkins('${id}','${sk.id}')">
-    ${img(skinImgOf(id,sk),'','width:170px;height:170px;object-fit:contain;filter:drop-shadow(0 0 18px '+sk.fx.aura+')')}
+    ${img(skinImgOf(id,sk),'','width:104px;height:104px;object-fit:contain;filter:drop-shadow(0 0 18px '+sk.fx.aura+')')}
     <div style="font-weight:900;color:#fff3dc;font-size:29px">${sk.name}</div>
     <div style="font-weight:800;color:#ffd76a;font-size:22px;min-height:58px">${sk.desc}</div>
     <div class="miniBtn ${on?'':'gold'}" style="display:block;text-align:center" onclick="event.stopPropagation();skinAction('${id}','${sk.id}')">${act}</div></div>`}).join('')}
@@ -1527,15 +1526,15 @@ async function deleteReadMail(){
  if(CUR.uid!=='guest'&&CloudStore.token)CloudStore.mailDeleteRead().catch(()=>{});
  save();SFX.click();showMail();toast('已删除已读邮件（未领附件的保留）')}
 /* 角色装备背包页（对标角色页布局） */
-let charBagTab='all',charScheme=1;
+let charBagTab='all';
 function showChar(id){window.__scr='char';if(id)S.selCat=id;const cid=S.selCat||S.lineup[0],c=catById(cid),st=S.cats[cid];
  const eq=catEquipOf(cid),owned=CATS.filter(x=>S.cats[x.id].owned);
  const cells=SLOTS.map(s=>{const it=S.bag.find(b=>b.uid===eq[s.id]);
-  return `<div class="charEquipCell" style="${it?'border-color:'+Q_COLOR[it.q]:''}" onclick="backCtx='char';showWear('${cid}','${s.id}')">
+  return `<div class="charEquipCell" style="${it?'border-color:'+Q_COLOR[it.q]:''}" onclick="backCtx='char';${it?`showEquipUp('${cid}','${s.id}')`:`showWear('${cid}','${s.id}')`}">
    ${it?`<span class="tier">${equipTierLabel(it)}</span>`:''}
    ${img(A+'equip/equip-'+s.id+'.png','eq')}
-   <div class="slotName">${s.name}</div>
-   ${it?`<span class="lv">Lv.${it.lv}</span>`:''}</div>`}).join('');
+   <div class="slotName" style="${it?'display:none':''}">${s.name}</div>
+   ${it?`<span class="lv">Lv.${it.lv}</span><span class="forgeDia">${'◆'.repeat(it.forge||0)}<i>${'◆'.repeat(5-(it.forge||0))}</i></span>`:''}</div>`}).join('');
  const allBag=bagCells(),bag=(charBagTab==='all'?allBag:allBag.filter(x=>x.cat===charBagTab)).slice(0,8);
  screen(`${img(mapBg(viewChapter||1),'bgimg')}${resBar()}
  <div style="position:relative;display:flex;gap:16px;margin:calc(var(--sat,0px) + 108px) 26px 0;z-index:6">
@@ -1554,18 +1553,15 @@ function showChar(id){window.__scr='char';if(id)S.selCat=id;const cid=S.selCat||
    </div>
   </div>
   <div><div class="charEquipGrid">${cells}</div>
-   <div style="display:flex;gap:8px;margin-top:12px;justify-content:center">
-    ${[1,2,3].map(i=>`<span style="cursor:pointer;padding:4px 22px;border-radius:14px;font-weight:900;font-size:23px;border:2.5px solid rgba(245,185,63,.65);${i===charScheme?'background:linear-gradient(#ffd76a,#f5a623);color:#fff3dc':'background:rgba(16,52,74,.9);color:#ffd76a'}"
-     onclick="useScheme('${cid}',${i})">方案${i}</span>`).join('')}
-   </div>
-   <div class="miniBtn gold" style="text-align:center;margin-top:12px;font-size:27px;padding:12px 0" onclick="doAutoWearChar('${cid}')">一键穿戴</div>
+   <div class="bigGoldBtn" onclick="doAutoWearChar('${cid}')">一键穿戴</div>
+   <div class="bigGoldBtn sub" onclick="backCtx='char';showEquipUp('${cid}')">装备锻造</div>
   </div>
  </div>
  <div class="creamPanel" style="margin:18px 26px 0;padding:14px 18px">
   <div style="display:flex;align-items:center;gap:14px">
-   <span style="font-weight:900;color:#fff3dc;font-size:27px;flex:1">我的背包</span>
-   <span class="miniBtn" onclick="cycleCharBagTab()">筛选</span>
-   <span class="miniBtn gold" onclick="doSortBag(true);showChar('${cid}');toast('背包已整理')">整理</span>
+   <span style="font-weight:900;color:#ffd76a;font-size:28px;flex:1">◆ 我的背包</span>
+   <span class="miniBtn" onclick="cycleCharBagTab()">${arrowSvg('up',18,'#FFD76A')} ${BAG_TABS.find(t=>t[0]===charBagTab)[1]}</span>
+   <span class="miniBtn gold" style="font-size:25px;padding:8px 22px" onclick="doSortBag(true);showChar('${cid}');toast('背包已整理')">一键整理</span>
   </div>
   <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px">
    ${bag.map(x=>`<div class="bagItemCell">
@@ -1578,25 +1574,73 @@ function showChar(id){window.__scr='char';if(id)S.selCat=id;const cid=S.selCat||
     </div>`).join('')||'<div style="grid-column:span 4;text-align:center;font-weight:900;color:#ffd76a;font-size:25px;padding:30px 0">这一类暂时是空的，通关关卡掉装备和道具</div>'}
   </div>
   <div style="display:flex;gap:10px;margin-top:14px">
-   ${BAG_TABS.map(([k,label])=>`<div class="taskTab ${charBagTab===k?'on':''}" style="padding:7px 0;font-size:24px" onclick="charBagTab='${k}';showChar('${cid}')">${label}</div>`).join('')}
+   ${BAG_TABS.map(([k,label])=>`<div class="taskTab ${charBagTab===k?'on':''}" style="padding:12px 0;font-size:26px" onclick="charBagTab='${k}';showChar('${cid}')">${label}${k==='all'?allBag.length:allBag.filter(x=>x.cat===k).length}</div>`).join('')}
   </div>
  </div>
  <div id="giftBox"></div>
  ${bottomNav('char')}`)}
 function cycleCharBagTab(){const i=BAG_TABS.findIndex(t=>t[0]===charBagTab);
  charBagTab=BAG_TABS[(i+1)%BAG_TABS.length][0];SFX.click();showChar()}
-/* 装备方案：点未保存方案=保存当前穿戴；点已保存方案=应用该方案（装备被转移走的部位跳过） */
-function useScheme(cid,i){if(!S.equipSchemes)S.equipSchemes={};
- if(!S.equipSchemes[cid])S.equipSchemes[cid]={};
- const saved=S.equipSchemes[cid][i];
- if(i===charScheme||!saved){S.equipSchemes[cid][i]={...catEquipOf(cid)};charScheme=i;save();SFX.click();
-  showChar(cid);toast('方案'+i+' 已保存当前穿戴');return}
- let applied=0;for(const slot in saved){const uid=saved[slot];
-  if(S.bag.some(b=>b.uid===uid)){wearEquipTo(cid,uid);applied++}}
- charScheme=i;save();SFX.level();showChar(cid);
- toast(applied?'已切换方案'+i+'（应用 '+applied+' 件）':'方案'+i+' 的装备已不在背包')}
 function doAutoWearChar(cid){const r=autoEquipCat(cid);save();SFX.level();showChar(cid);
  toast(`${catById(cid).name} 一键穿戴完成，战力 ${r.before}，现 ${r.after}`)}
+
+/* 装备升级模块（2027-01-01 定版v8：锻造/重铸说人话，只看战力涨多少） */
+const AFFIX_NAME={atk:'攻击',crit:'暴击',hp:'生命',heal:'治疗'};
+function showEquipUp(catId,slot){if(catId)S.selCat=catId;if(slot)wearSlot=slot;
+ const id=S.selCat,c=catById(id),eq=catEquipOf(id);
+ if(!eq[wearSlot]){const first=SLOTS.find(x=>eq[x.id]);if(first)wearSlot=first.id}
+ const cur=S.bag.find(b=>b.uid===eq[wearSlot]);
+ const slotTabs=SLOTS.map(x=>{const it=S.bag.find(b=>b.uid===eq[x.id]);
+  return `<div class="upSlotTab ${wearSlot===x.id?'on':''}" style="${it?'border-color:'+Q_COLOR[it.q]:''}" onclick="showEquipUp('${id}','${x.id}')">
+   ${img(A+'equip/equip-'+x.id+'.png','','width:44px;height:44px;object-fit:contain')}
+   <div>${x.name}${it?' +'+(it.forge||0):''}</div></div>`}).join('');
+ let body='';
+ if(!cur){body=`<div class="creamPanel" style="margin:20px 26px;padding:44px 20px;text-align:center">
+   <div style="font-weight:900;color:#ffd76a;font-size:28px">这个部位还没穿装备</div>
+   <div class="bigGoldBtn" style="margin:22px auto 0;width:420px" onclick="backCtx='char';showWear('${id}','${wearSlot}')">去穿装备</div></div>`}
+ else{const f=cur.forge||0,mul=1+f*.04,nextMul=1+(f+1)*.04;
+  const statRow=(k,label,unit)=>cur[k]?`<div class="upStatRow"><span>${label}</span><b>${Math.round(cur[k]*mul)}${unit}</b>${f<5?`<span class="upArrow">${arrowSvg('right',22,'#3DDC5A')}</span><b class="upNext">${Math.round(cur[k]*nextMul)}${unit}</b>`:''}</div>`:'';
+  const delta=f<5?Math.max(1,Math.round(equipScore(id,cur)*.04)):0;
+  const aff=(cur.affixes||[]).map(a=>`<span class="affixTag">${AFFIX_NAME[a.k]} +${a.v}${a.k==='crit'?'%':''}</span>`).join('')||'<span style="color:#9fc3d8;font-weight:800;font-size:23px">无附加属性（蓝品质以上才有）</span>';
+  body=`<div class="creamPanel" style="margin:14px 26px 0;padding:16px 26px;text-align:center">
+   <div style="position:relative;width:104px;height:104px;margin:0 auto">
+    ${img(U+'ui-quality-'+cur.q+'.png','','position:absolute;inset:0;width:100%;height:100%;object-fit:fill')}
+    ${img(A+'equip/equip-'+cur.slot+'.png','','position:absolute;inset:10px;width:84px;height:84px;object-fit:contain')}
+    <span class="tier" style="position:absolute;top:2px;left:4px;background:#f5a623;color:#fff;font-weight:900;font-size:20px;border-radius:8px;padding:0 10px">${equipTierLabel(cur)}</span></div>
+   <div style="font-weight:900;color:${Q_COLOR[cur.q]};font-size:32px;margin-top:10px">${equipName(cur)} Lv.${cur.lv}</div>
+   <div class="forgeDia big">${'◆'.repeat(f)}<i>${'◆'.repeat(5-f)}</i><span> 锻造 +${f} / 5</span></div>
+   <div style="margin-top:14px">${statRow('atk','攻击','')}${statRow('crit','暴击','%')}${statRow('hp','生命','')}${statRow('heal','治疗','')}</div>
+   ${f<5?`<div style="font-weight:900;color:#3ddc5a;font-size:30px;margin-top:10px">战力 ▲ +${delta}</div>
+   <div style="font-weight:800;color:#b9cbd6;font-size:22px;margin-top:4px">花金币强化，每 +1 属性 +4%，最高 +5</div>
+   <div class="bigGoldBtn" style="margin-top:12px;padding:13px 0" onclick="doForgeUp(${cur.uid})">锻造 +${f+1} · ${forgeCost(cur)} 金币</div>`
+   :`<div style="font-weight:900;color:#ffd76a;font-size:28px;margin-top:12px">已锻造满级 +5</div>`}
+  </div>
+  <div class="creamPanel" style="margin:12px 26px 0;padding:14px 26px;text-align:center">
+   <div style="font-weight:900;color:#fff3dc;font-size:27px">附加属性</div>
+   <div style="margin:12px 0">${aff}</div>
+   <div style="font-weight:800;color:#b9cbd6;font-size:22px">花金币随机换一条附加属性</div>
+   <div class="bigGoldBtn sub" style="margin-top:10px;padding:13px 0" onclick="doReforgeUp(${cur.uid})">重铸 · ${reforgeCost(cur)} 金币</div>
+  </div>`}
+ screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}${resBar()}
+ <div class="backBtn" onclick="showChar('${id}')">${arrowSvg('left',26,'#FFD76A')}<span>返回</span></div>
+ <div style="position:relative;text-align:center;padding-top:76px">
+  <div class="title" style="font-size:48px">装备升级</div>
+  <div style="font-weight:900;color:#ff7a2a;font-size:30px;text-shadow:2px 2px 0 #5a2400">${c.name} 战力 ${catPower(id)}</div>
+ </div>
+ <div style="display:flex;gap:10px;justify-content:center;margin-top:14px;position:relative;z-index:6">${slotTabs}</div>
+ ${body}
+ <div style="margin:12px 26px 0;position:relative;z-index:6"><div class="bigGoldBtn" style="padding:14px 0" onclick="doForgeAll('${id}')">一键锻造全部</div>
+ <div style="text-align:center;font-weight:800;color:#b9cbd6;font-size:21px;margin-top:8px">已穿戴能锻的都锻一遍，金币不够的跳过</div></div>
+ <div id="giftBox"></div>${bottomNav('char')}`)}
+function doForgeUp(uid){const before=catPower(S.selCat),r=forgeEquip(uid);if(r.err){toast(r.err);return}
+ SFX.level();showEquipUp(S.selCat,wearSlot);toast(`锻造 +${r.forge} 成功，战力 ${before} ▲ ${catPower(S.selCat)}，金币-${r.cost}`)}
+function doReforgeUp(uid){const r=reforgeEquip(uid);if(r.err){toast(r.err);return}
+ SFX.gacha();showEquipUp(S.selCat,wearSlot);toast('重铸完成：'+AFFIX_NAME[r.k]+' +'+r.v+'，金币-'+r.cost)}
+function doForgeAll(cid){const before=catPower(cid),eq=catEquipOf(cid);let n=0,spent=0;
+ for(const slot in eq){const it=S.bag.find(b=>b.uid===eq[slot]);if(!it||(it.forge||0)>=5)continue;
+  const r=forgeEquip(it.uid);if(r.ok){n++;spent+=r.cost}}
+ if(!n){toast('没有能锻造的装备（已满级或金币不足）');return}
+ SFX.level();showEquipUp(cid,wearSlot);toast(`一键锻造 ${n} 件，战力 ${before} ▲ ${catPower(cid)}，金币-${spent}`)}
 /* 加载进度条：真实预加载资源计数 + 最短展示，头像随进度移动 */
 async function showLoading(label){
  screen(`<div class="loadingWrap">
