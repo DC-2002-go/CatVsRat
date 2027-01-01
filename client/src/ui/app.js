@@ -748,6 +748,13 @@ function bagCells(){
    desc:'<span style="color:'+Q_COLOR[it.q]+'">'+equipQualityLabel(it)+'</span> Lv.'+it.lv+'<br>未穿戴',
    act:`showWear('${S.selCat}','${it.slot}')`,actLabel:'去装备'})});
  return cells}
+function bagCellHtml(c,ctx){const qc=c.q?Q_COLOR[c.q]:'rgba(245,185,63,.45)';
+ return `<div class="bagCellS" style="border-color:${qc}" title="${c.name}" onclick="backCtx='${ctx}';${c.act}">
+  ${c.cat==='equip'?`<span class="tier">${c.num}</span>`:''}
+  ${img(c.icon,'ic')}
+  ${c.cat!=='equip'?`<span class="num">×${c.num}</span>`:''}
+  <div class="nm">${c.name}</div></div>`}
+function bagBigTabsHtml(cur,fn,all){return `<div class="bagBigTabs">${BAG_TABS.map(([k,label])=>`<div class="bt ${cur===k?'on':''}" onclick="${fn(k)}">${label}${k==='all'?all.length:all.filter(c=>c.cat===k).length}</div>`).join('')}</div>`}
 function showBag(tab){bagTab=tab||bagTab;
  const all=bagCells(),cells=bagTab==='all'?all:all.filter(c=>c.cat===bagTab);
  const owned=CATS.filter(c=>S.cats[c.id].owned);
@@ -770,25 +777,16 @@ function showBag(tab){bagTab=tab||bagTab;
      <div style="font-weight:800;color:${CLS[c.cls].color};font-size:20px">${CLS[c.cls].name} · 装备${n}/6</div></div>`}).join('')}
   </div>
  </div>
- <div style="display:flex;gap:8px;justify-content:center;margin:16px 24px 0;position:relative;z-index:6">
-  ${BAG_TABS.map(([k,label])=>`<div class="taskTab ${bagTab===k?'on':''}" style="padding:12px 4px;font-size:26px" onclick="showBag('${k}')">${label}${k==='all'?all.length:all.filter(c=>c.cat===k).length}</div>`).join('')}
-  <div class="miniBtn gold" style="font-size:25px;padding:8px 20px" onclick="doSortBag()">一键整理</div>
+ <div style="display:flex;align-items:center;gap:14px;margin:16px 30px 0;position:relative;z-index:6">
+  <span style="font-weight:900;color:#ffd76a;font-size:28px;flex:1">◆ 我的背包</span>
+  <span class="miniBtn gold" style="font-size:25px;padding:8px 22px" onclick="doSortBag()">一键整理</span>
  </div>
  <div class="creamPanel" style="margin:14px 30px 0;padding:16px;max-height:calc(560px + var(--extra,0px)*.5);overflow-y:auto">
-  ${cells.length?`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px">
-   ${cells.map(c=>`<div class="bagItemCell">
-     <div style="position:relative;width:104px;height:104px;margin:0 auto">
-      ${c.q?img(U+'ui-quality-'+c.q+'.png','','position:absolute;inset:0;width:100%;height:100%;object-fit:fill'):''}
-      ${img(c.icon,'','position:absolute;inset:10px;width:84px;height:84px;object-fit:contain')}
-      <span class="bagNum">${c.cat==='equip'?c.num:'×'+c.num}</span></div>
-     <div style="font-weight:900;color:#fff3dc;font-size:23px;line-height:1.25">${c.name}</div>
-     <div style="font-weight:700;color:#ffd76a;font-size:21px;line-height:1.25;min-height:48px">${c.desc}</div>
-     <div class="miniBtn" style="font-size:22px;padding:6px 14px" onclick="backCtx='bag';${c.act}">${c.actLabel}</div>
-    </div>`).join('')}
-  </div>`:`<div style="text-align:center;padding:50px 0;font-weight:900;color:#ffd76a;font-size:26px">这一类暂时是空的<br>
-   <span style="font-size:24px">通关完美评价掉礼包，签到/任务也有道具</span></div>`}
+  ${cells.length?`<div class="bagGrid6">${cells.map(c=>bagCellHtml(c,'bag')).join('')}</div>`
+  :`<div style="text-align:center;padding:50px 0;font-weight:900;color:#ffd76a;font-size:26px">这一类暂时是空的<br><span style="font-size:24px">通关完美评价掉礼包，签到/任务也有道具</span></div>`}
  </div>
- <div style="display:flex;justify-content:center;margin-top:16px">${btn('回主界面','btn-secondary','showHome()')}</div>
+ ${bagBigTabsHtml(bagTab,k=>`showBag('${k}')`,all)}
+ <div style="display:flex;justify-content:center;margin-top:14px">${btn('回主界面','btn-secondary','showHome()')}</div>
  <div id="giftBox"></div>${bottomNav('bag')}`)}
 function doSortBag(stay){sortBag();SFX.click();if(!stay){showBag();toast('背包已整理')}}
 function openGift(id){const r=useItem(id);
@@ -1528,7 +1526,7 @@ function showChar(id){window.__scr='char';if(id)S.selCat=id;const cid=S.selCat||
    ${img(A+'equip/equip-'+s.id+'.png','eq')}
    <div class="slotName" style="${it?'display:none':''}">${s.name}</div>
    ${it?`<span class="lv">Lv.${it.lv}</span><span class="forgeDia">${'◆'.repeat(it.forge||0)}<i>${'◆'.repeat(5-(it.forge||0))}</i></span>`:''}</div>`}).join('');
- const allBag=bagCells(),bag=(charBagTab==='all'?allBag:allBag.filter(x=>x.cat===charBagTab)).slice(0,8);
+ const allBag=bagCells(),bag=(charBagTab==='all'?allBag:allBag.filter(x=>x.cat===charBagTab )).slice(0,12);
  screen(`${img(mapBg(viewChapter||1),'bgimg')}${resBar()}
  <div style="position:relative;display:flex;gap:16px;margin:calc(var(--sat,0px) + 108px) 26px 0;z-index:6">
   <div style="flex:1;text-align:center">
@@ -1556,19 +1554,10 @@ function showChar(id){window.__scr='char';if(id)S.selCat=id;const cid=S.selCat||
    <span class="miniBtn" onclick="cycleCharBagTab()">${arrowSvg('up',18,'#FFD76A')} ${BAG_TABS.find(t=>t[0]===charBagTab)[1]}</span>
    <span class="miniBtn gold" style="font-size:25px;padding:8px 22px" onclick="doSortBag(true);showChar('${cid}');toast('背包已整理')">一键整理</span>
   </div>
-  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px">
-   ${bag.map(x=>`<div class="bagItemCell">
-     <div style="position:relative;width:96px;height:96px;margin:0 auto">
-      ${x.q?img(U+'ui-quality-'+x.q+'.png','','position:absolute;inset:0;width:100%;height:100%;object-fit:fill'):''}
-      ${img(x.icon,'','position:absolute;inset:10px;width:76px;height:76px;object-fit:contain')}
-      <span class="bagNum">${x.cat==='equip'?x.num:'×'+x.num}</span></div>
-     <div style="font-weight:900;color:#fff3dc;font-size:21px;line-height:1.25">${x.name}</div>
-     <div class="miniBtn" style="font-size:20px;padding:4px 12px" onclick="backCtx='char';${x.act}">${x.actLabel}</div>
-    </div>`).join('')||'<div style="grid-column:span 4;text-align:center;font-weight:900;color:#ffd76a;font-size:25px;padding:30px 0">这一类暂时是空的，通关关卡掉装备和道具</div>'}
+  <div class="bagGrid6" style="margin-top:12px">
+   ${bag.map(x=>bagCellHtml(x,'char')).join('')||'<div style="grid-column:span 6;text-align:center;font-weight:900;color:#ffd76a;font-size:25px;padding:30px 0">这一类暂时是空的，通关关卡掉装备和道具</div>'}
   </div>
-  <div style="display:flex;gap:10px;margin-top:14px">
-   ${BAG_TABS.map(([k,label])=>`<div class="taskTab ${charBagTab===k?'on':''}" style="padding:12px 0;font-size:26px" onclick="charBagTab='${k}';showChar('${cid}')">${label}${k==='all'?allBag.length:allBag.filter(x=>x.cat===k).length}</div>`).join('')}
-  </div>
+  ${bagBigTabsHtml(charBagTab,k=>`charBagTab='${k}';showChar('${cid}')`,allBag).replace('margin:14px 26px 0','margin:14px 0 0')}
  </div>
  <div id="giftBox"></div>
  ${bottomNav('char')}`)}
