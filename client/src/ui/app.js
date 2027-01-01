@@ -848,8 +848,7 @@ function showWear(catId,slot){if(catId)S.selCat=catId;if(slot)wearSlot=slot;
     <span style="position:absolute;right:4px;bottom:24px;font-size:18px;font-weight:800;color:#fff;text-shadow:1px 1px 0 #000">Lv.${it.lv}</span></div>`}).join('')}</div>`
   :`<div style="text-align:center;padding:26px 0;font-weight:900;color:#ffd76a;font-size:26px">暂无该部位未穿戴装备</div>`}
  </div>
- <div style="position:absolute;bottom:calc(16px + var(--sab,0px));left:0;right:0;text-align:center">
-  ${btn('一键最适配 '+arrowSvg('right',24),'btn-primary',`doAutoWear('${id}')`)}</div>`)}
+ `)}
 function doWear(catId,uid){const before=catPower(catId),r=wearEquipTo(catId,uid);
  if(r.err){toast(r.err);return}
  SFX.level();showWear(catId);
