@@ -40,7 +40,7 @@ const ARR_PATH={left:'M15.5 4.5 L8 12 L15.5 19.5',right:'M8.5 4.5 L16 12 L8.5 19
 const arrowSvg=(dir,size=24,color='currentColor')=>`<svg class="arr" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path d="${ARR_PATH[dir]}" fill="none" stroke="${color}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function btn(label,cls,onclick,extra=''){return `<button class="btn ${cls}" onclick="${onclick}" ${extra}>${img(U+(cls.includes('primary')?'ui-btn-primary.png':'ui-btn-secondary.png'),'bg')}<span>${label}</span></button>`}
 /* 返回按钮统一组件（2027-01-02用户全页面审计）：D胶囊小字体§44，全游戏只此一处实现；
-   子页必须有返回（根页首页/登录、结算三出口除外），禁止各页面内联复制 backBtn div */
+   底部导航页（商城/角色/战斗/无尽/背包）与根页不放返回，只有二级页面需要返回（结算三出口除外），禁止各页面内联复制 backBtn div */
 const backBtn=onclick=>`<div class="backBtn" onclick="${onclick}">${arrowSvg('left',26,'#FFD76A')}<span>返回</span></div>`;
 function toast(msg){const t=el('div','toast',msg);stage.appendChild(t);setTimeout(()=>t.remove(),1900)}
 /* 战力提示统一（2027-01-02用户）：无描述行，只 🔥现战力 + 绿色实心上箭头/红色实心下箭头+差值；不变只显示战力 */
@@ -828,7 +828,6 @@ function showBag(tab){bagTab=tab||bagTab;
  const all=bagCells(),cells=bagTab==='all'?all:all.filter(c=>c.cat===bagTab);
  const owned=CATS.filter(c=>S.cats[c.id].owned);
  screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}${resBar()}
- ${backBtn('showHome()')}
  <div style="position:relative;text-align:center;padding-top:76px">
   ${img(A+'decor/decor-wheat.png','','position:absolute;left:170px;top:86px;width:76px;transform:scaleX(-1)')}
   ${img(A+'decor/decor-wheat.png','','position:absolute;right:170px;top:86px;width:76px')}
@@ -1112,7 +1111,7 @@ function showEndless(){AudioSys.setScene('endless');
    <div style="font-size:27px">${'ⅠⅡⅢⅣⅤⅥ'[t.tier-1]}${locked?' 🔒':''}</div>
    <div style="font-size:20px;white-space:nowrap">${t.name.split(' ')[1]}</div>
    <div style="font-size:20px;color:#ffd76a">第${t.startWave}波起</div></div>`}).join('');
- screen(`${img(A+'bg/bg-battle-2x.webp','bgimg',`filter:hue-rotate(${ch.hue}deg) saturate(1.1)`)}${resBar()}${backBtnHtml()}
+ screen(`${img(A+'bg/bg-battle-2x.webp','bgimg',`filter:hue-rotate(${ch.hue}deg) saturate(1.1)`)}${resBar()}
  <div style="position:relative;text-align:center;padding-top:86px">
   ${img(A+'decor/decor-wheat.png','','position:absolute;left:110px;top:96px;width:80px;transform:scaleX(-1)')}
   ${img(A+'decor/decor-wheat.png','','position:absolute;right:110px;top:96px;width:80px')}
@@ -1395,7 +1394,7 @@ function showShop(tab){if(!sysUnlocked('shop')){lockedToast('shop');return}if(ta
   <div class="shopNote">无尽：阿灰10 · 夜影15 · 雪球20 · 船长25</div>`;
  else body=`<div class="shopSec">宝石</div><div class="shopGrid">${shopGemCards()}</div><div class="shopSec">道具</div><div class="shopGrid">${SHOP_ITEMS.filter(i=>i.tab==='item').map(itemCard).join('')}</div>
   `;
- screen(`${img(A+'bg/bg-map-spring.webp','bgimg')}${resBar()}${backBtn('showHome()')}
+ screen(`${img(A+'bg/bg-map-spring.webp','bgimg')}${resBar()}
   <div style="position:relative;text-align:center;padding-top:96px;z-index:5"><div class="title" style="font-size:56px">商城</div></div>
   <div class="shopTabs">${[['rec','推荐'],['gift','礼包'],['skin','皮肤'],['item','道具']].map(([k,l])=>
    `<span class="${shopTab===k?'on':''}" onclick="showShop('${k}')">${l}</span>`).join('')}</div>
@@ -1582,7 +1581,7 @@ function showChar(id){window.__scr='char';if(id){S.selCat=id;charEquipPage=0;cha
     </div>
    </div>`}
  }
- screen(`${img(mapBg(viewChapter||1),'bgimg')}${resBar()}${backBtn('showHome()')}
+ screen(`${img(mapBg(viewChapter||1),'bgimg')}${resBar()}
  <div style="position:relative;display:flex;gap:16px;margin:calc(var(--sat,0px) + 108px) 26px 0;z-index:6">
   <div style="flex:1;text-align:center">
    <div style="display:flex;gap:10px;justify-content:center;margin-bottom:6px">
