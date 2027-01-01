@@ -561,3 +561,16 @@ body{background:#0B2233}
 .bagCell b{background:rgba(11,34,51,.88);color:#FFF3DC}
 .rewardCell{background:rgba(16,52,74,.92);border:2.5px solid rgba(245,185,63,.55);border-radius:16px}
 .slotBox{background:rgba(16,52,74,.92);border:2.5px solid rgba(245,185,63,.55);border-radius:16px}
+
+/* ===== 点击流畅度优化（2027-01-01 多角色测试） ===== */
+*{touch-action:manipulation}
+button,.btn,.sideBtn,.backBtn,.node,.catcard,.bagCell,.slotBox,.navItem,.miniEntry,.respill,.taskTab,.shopTab,.loginTab,.mapArrow,.startBattleBtn,.mapStartBtn,.mapEnterBtn,.shopBuy,.taskBtn,.miniBtn,.iconRound,.homeSubLinks span{transition:transform .08s ease-out}
+button:active,.btn:active,.sideBtn:active,.backBtn:active,.catcard:active,.bagCell:active,.slotBox:active,.navItem:active,.miniEntry:active,.respill:active,.taskTab:active,.loginTab:active,.startBattleBtn:active,.mapStartBtn:active,.mapEnterBtn:active,.shopBuy:active,.taskBtn:active,.miniBtn:active,.iconRound:active{transform:scale(.94)}
+.node:active{transform:translate(-50%,-50%) scale(.92)}
+/* 无限 filter 动画每帧重绘整元素，改 transform/opacity 合成层动画 */
+.btn-primary,.pulseBtn{animation:btnPulse .9s ease-in-out infinite alternate}
+@keyframes btnPulse{from{transform:scale(1)}to{transform:scale(1.025)}}
+.ultBtn.ready,.ultBtn.ultMini.ready{animation:ultPulse2 .5s ease-in-out infinite alternate}
+@keyframes ultPulse2{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.12)}}
+img{pointer-events:none}
+button img,.btn img{pointer-events:none}

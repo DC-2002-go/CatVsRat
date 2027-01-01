@@ -19,7 +19,11 @@ function fit(){const w=innerWidth,h=innerHeight;let s;
  stage.style.setProperty('--extraw',Math.max(0,VIEW_W-750)+'px')}
 addEventListener('resize',()=>{fit();if(window.__scr==='map')showMapLevels(viewMap||1);else if(window.__scr==='world')showHome()});
 addEventListener('orientationchange',()=>setTimeout(()=>{fit();if(window.__scr==='map')showMapLevels(viewMap||1);else if(window.__scr==='world')showHome()},80));fit();
-const img=(src,cls,style)=>`<img ${cls?`class="${cls}"`:''} src="${src}" ${style?`style="${style}"`:''} draggable="false">`;
+/* 空闲预加载常用素材并预解码，避免首次切屏图片解码卡顿（实测172-242ms） */
+(function(){const pre=['bg/bg-world.webp','bg/bg-map-spring.webp','avatars/avatar-daju.png','icons2/icon-sign.webp','icons2/icon-tasks.webp','icons2/icon-gacha.webp','icons2/icon-bag.webp','icons2/icon-shop.webp','icons2/icon-rank.webp','icons2/icon-mail.webp','icons2/icon-settings.webp'];
+ const run=()=>pre.forEach(u=>{const i=new Image();i.decoding='async';i.src='assets/model/'+u;i.decode&&i.decode().catch(()=>{})});
+ if(window.requestIdleCallback)requestIdleCallback(run,{timeout:2500});else setTimeout(run,1200)})();
+const img=(src,cls,style)=>`<img ${cls?`class="${cls}"`:''} src="${src}" ${style?`style="${style}"`:''} draggable="false" decoding="async">`;
 const fmtRes=n=>n>=100000?Math.floor(n/10000)+'万':n>=10000?(n/10000).toFixed(1).replace('.0','')+'万':''+n;
 const MAP_SEASONS=['spring','autumn','winter','night'];
 const mapBg=chapter=>A+'bg/bg-map-'+MAP_SEASONS[(chapter-1)%4]+'.webp';

@@ -72,9 +72,12 @@ let CUR={uid:DB.session&&DB.accounts[DB.session]?DB.session:'guest',
 let S=migrateSave(DB.saves[CUR.uid]||defaultSave(true));
 if(!S.cats)S=defaultSave(true);
 DB.saves[CUR.uid]=S;
+let _pushTimer=0;
 function save(){DB.saves[CUR.uid]=S;LocalStore.write(DB);
- if(CloudStore.baseUrl&&CUR.uid!=='guest'&&CloudStore.token)CloudStore.pushSave(S).catch(e=>{
-  if(e.status===401)cloudSessionExpired();else cloudOfflineHint()})}
+ /* 云端推送防抖800ms：连点操作不再每次发请求堵主线程/网络 */
+ if(CloudStore.baseUrl&&CUR.uid!=='guest'&&CloudStore.token){clearTimeout(_pushTimer);
+  _pushTimer=setTimeout(()=>CloudStore.pushSave(S).catch(e=>{
+   if(e.status===401)cloudSessionExpired();else cloudOfflineHint()}),800)}}
 let _offlineHinted=false;
 function cloudOfflineHint(){ // 本地后端未启动：降级本地存档（游戏照常玩），提示启动方式，只提示一次
  if(_offlineHinted)return;_offlineHinted=true;
