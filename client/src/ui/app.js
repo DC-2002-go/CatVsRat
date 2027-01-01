@@ -955,18 +955,17 @@ function showStarUp(id,justUp){S.selCat=id;const c=catById(id),st=S.cats[id];
   <div class="statRow">${img(A+'icons/icon-ui-star.png')}等级上限<span class="v">${cur.starCap} ${arrowSvg('right',20)} ${next.starCap}</span><span class="up">${next.cap>cur.cap?'解锁'+arrowSvg('up',20,'#35D65A'):'章节封顶'+next.cap}</span></div>
   <div class="statRow" style="border:none">${img(A+'icons/icon-elem-bolt.png')}战力<span class="v">${cur.power} ${arrowSvg('right',20)} ${next.power}</span><span class="up">+${next.power-cur.power}${arrowSvg('up',20,'#35D65A')}</span></div>`
   :`<div style="text-align:center;font-weight:900;color:#d48800;font-size:30px;padding:14px 0">⭐ 已满星，属性拉满！</div>`}
-  <div style="text-align:center;font-weight:800;color:#ffd76a;font-size:25px;margin-top:10px">
-   重复本体 ×${st.dupe||0}（抽到重复角色获得）· 角色碎片 ${S.frag||0}（分解重复角色获得）</div>
  </div>
  ${cost?`<div style="display:flex;gap:20px;justify-content:center;margin-top:calc(24px + var(--extra,0px)*.08)">
-   ${btn(`本体升星·耗${cost.dupe}`,'btn-primary',`doStarUp('${id}','dupe')`,'style="width:330px;font-size:36px;letter-spacing:2px"')}
-   ${btn(`碎片升星·耗${cost.frag}`,'btn-secondary',`doStarUp('${id}','frag')`,'style="width:330px;font-size:36px"')}
+   ${btn(`本体升星 ${img(A+'avatars/avatar-'+id+'.png','','width:44px;height:44px;border-radius:50%;object-fit:cover;vertical-align:-10px')} <span style="${(st.dupe||0)<cost.dupe?'color:#ff4d4d':''}">${st.dupe||0}/${cost.dupe}</span>`,'btn-primary',`doStarUp('${id}','dupe')`,'style="width:330px;font-size:34px;letter-spacing:1px;white-space:nowrap"')}
+   ${btn(`碎片升星 ${img(A+'icons/icon-elem-paw.png','','width:44px;height:44px;object-fit:contain;vertical-align:-10px')} <span style="${(S.frag||0)<cost.frag?'color:#ff4d4d':''}">${S.frag||0}/${cost.frag}</span>`,'btn-secondary',`doStarUp('${id}','frag')`,'style="width:330px;font-size:34px;white-space:nowrap"')}
   </div>
-  <div style="position:relative;z-index:6;text-align:center;margin-top:14px;font-weight:800;color:#ffd76a;font-size:24px">
-   <span style="background:rgba(16,52,74,.94);border:2.5px solid rgba(245,185,63,.65);border-radius:16px;padding:2px 24px">本体不够？<span style="text-decoration:underline;cursor:pointer" onclick="showDecompose()">分解其他重复角色换碎片</span> · <span style="text-decoration:underline;cursor:pointer" onclick="showGacha()">去招募</span></span></div>`
- :`<div style="display:flex;justify-content:center;margin-top:24px">${btn('回阵容','btn-primary','showLineup()')}</div>`}
- <div style="position:relative;z-index:6;text-align:center;margin-top:12px;font-weight:800;color:#ffd76a;font-size:24px">
-  <span style="background:rgba(16,52,74,.94);border:2.5px solid rgba(245,185,63,.65);border-radius:16px;padding:2px 24px"><span style="text-decoration:underline;cursor:pointer" onclick="showDetail('${id}')">去升级角色（经验书）</span></span></div>`)}
+  <div style="position:relative;z-index:6;display:flex;gap:16px;justify-content:center;margin-top:16px">
+   <span class="miniBtn" style="display:inline-flex;align-items:center;gap:8px" onclick="showDecompose()">${img(A+'icons/icon-elem-paw.png','','width:34px;height:34px;object-fit:contain')}分解</span>
+   <span class="miniBtn" style="display:inline-flex;align-items:center;gap:8px" onclick="showGacha()">${img(A+'icons/icon-res-ticket.png','','width:34px;height:34px;object-fit:contain')}招募</span>
+   <span class="miniBtn" style="display:inline-flex;align-items:center;gap:8px" onclick="showDetail('${id}')">${img(A+'icons/icon-ui-star.png','','width:34px;height:34px;object-fit:contain')}升级</span>
+  </div>`
+ :`<div style="display:flex;justify-content:center;margin-top:24px">${btn('回阵容','btn-primary','showLineup()')}</div>`}`)}
 function doStarUp(id,pay){const r=starUpCat(id,pay);
  if(r.err){toast(r.err);return}
  SFX.gacha();showStarUp(id,true);toast(`🎉 ${catById(id).name} 升到 ${r.star} 星！属性与等级上限提升`)}
