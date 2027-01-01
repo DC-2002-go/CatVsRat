@@ -1490,17 +1490,17 @@ async function deleteReadMail(){
  if(CUR.uid!=='guest'&&CloudStore.token)CloudStore.mailDeleteRead().catch(()=>{});
  save();SFX.click();showMail();toast('已删除已读邮件（未领附件的保留）')}
 /* 角色页只放穿戴（2027-01-02）：空位只显示位置、底框占满、小格分页、粗绿箭头、点已穿进强化/宝石二级页 */
-let charEquipPage=0;
+let charEquipPage=0,charDrop=null; // 装备小下拉：{uid}候选/{slot}已穿
 const greenUpArrow='<span class="greenUp"><svg width="30" height="34" viewBox="0 0 30 34"><path d="M15 1 L29 16 L20 16 L20 33 L10 33 L10 16 L1 16 Z" fill="#3ddc5a" stroke="#0d5a1e" stroke-width="2"/></svg></span>';
 const gemIcon=(t,lv)=>A+'gems/gem-'+t+'-'+lv+'.webp';
 function betterEquipExists(cid,slot,cur){return S.bag.some(b=>b.slot===slot&&!equipOwner(b.uid)&&equipScore(cid,b)>(cur?equipScore(cid,cur):0))}
-function showChar(id){window.__scr='char';if(id){S.selCat=id;charEquipPage=0}const cid=S.selCat||S.lineup[0],c=catById(cid),st=S.cats[cid];
+function showChar(id){window.__scr='char';if(id){S.selCat=id;charEquipPage=0;charDrop=null}const cid=S.selCat||S.lineup[0],c=catById(cid),st=S.cats[cid];
  const eq=catEquipOf(cid),owned=CATS.filter(x=>S.cats[x.id].owned);
  const cells=SLOTS.map(s=>{const it=S.bag.find(b=>b.uid===eq[s.id]),g=gemSockOf(cid)[s.id],en=enhanceLv(cid,s.id);
   if(!it)return `<div class="charEquipCell empty" onclick="toast('点下方装备直接穿戴')">
    ${betterEquipExists(cid,s.id,null)?greenUpArrow:''}<div class="slotNameOnly">${s.name}</div>
    ${en?`<span class="enhTag">+${en}</span>`:''}${g?img(gemIcon(g.type,g.lv),'gemMini'):''}</div>`;
-  return `<div class="charEquipCell" style="border-color:${Q_COLOR[it.q]}" onclick="backCtx='char';showEnhance('${cid}','${s.id}','enhance')">
+  return `<div class="charEquipCell" style="border-color:${Q_COLOR[it.q]}" onclick="charDrop={slot:'${s.id}'};showChar()">
    <span class="tier">${equipTierLabel(it)}</span>${betterEquipExists(cid,s.id,it)?greenUpArrow:''}
    ${img(A+'equip/equip-'+s.id+'.png','eq')}
    <div class="slotName">${s.name}</div>
@@ -1511,9 +1511,29 @@ function showChar(id){window.__scr='char';if(id){S.selCat=id;charEquipPage=0}con
  const pageItems=cands.slice(charEquipPage*24,charEquipPage*24+24);
  const grid=pageItems.map(it=>{const cur=S.bag.find(b=>b.uid===eq[it.slot]);
   const better=equipScore(cid,it)>(cur?equipScore(cid,cur):0);
-  return `<div class="bagCellS" style="border-color:${Q_COLOR[it.q]}" title="${equipName(it)}" onclick="doWearChar('${cid}',${it.uid})">
+  return `<div class="bagCellS" style="border-color:${Q_COLOR[it.q]}" title="${equipName(it)}" onclick="charDrop={uid:${it.uid}};showChar()">
    <span class="tier">${equipTierLabel(it)}</span>${better?greenUpArrow:''}
    ${img(A+'equip/equip-'+it.slot+'.png','ic')}<div class="nm">${SLOTS.find(x=>x.id===it.slot).name}</div></div>`}).join('');
+ let dropHtml='';
+ if(charDrop){
+  const dit=charDrop.uid?S.bag.find(b=>b.uid===charDrop.uid):S.bag.find(b=>b.uid===eq[charDrop.slot]);
+  if(dit){const cur=S.bag.find(b=>b.uid===eq[dit.slot]),isWorn=cur&&cur.uid===dit.uid;
+   const diff=Math.round(equipScore(cid,dit)-(cur&&!isWorn?equipScore(cid,cur):0));
+   dropHtml=`<div class="equipDropMask" onclick="charDrop=null;showChar()"></div>
+   <div class="equipDrop">
+    <div style="display:flex;align-items:center;gap:14px">
+     <div class="bagCellS" style="width:92px;height:92px;flex:0 0 auto;border-color:${Q_COLOR[dit.q]}"><span class="tier">${equipTierLabel(dit)}</span>${img(A+'equip/equip-'+dit.slot+'.png','ic')}<div class="nm">${SLOTS.find(x=>x.id===dit.slot).name}</div></div>
+     <div style="flex:1;text-align:left"><div style="font-weight:900;color:${Q_COLOR[dit.q]};font-size:28px">${equipName(dit)}</div>
+     <div style="font-weight:800;color:#fff3dc;font-size:23px;margin-top:4px">${[['atk','攻击'],['crit','暴击'],['hp','生命'],['heal','治疗']].filter(([k])=>dit[k]).map(([k,l])=>l+' '+dit[k]+(k==='crit'?'%':'')).join(' · ')}</div>
+     ${!isWorn?`<div style="font-weight:900;font-size:23px;color:${diff>0?'#3ddc5a':diff<0?'#ff6b6b':'#9fc3d8'}">战力 ${diff>0?'▲+'+diff:diff<0?'▼'+diff:'不变'}</div>`:''}</div>
+    </div>
+    <div style="display:flex;gap:12px;margin-top:16px">
+     ${isWorn?`<div class="bigGoldBtn sub" style="flex:1;margin:0;padding:14px 0" onclick="doUnequipChar('${cid}','${dit.slot}')">卸下</div>`
+       :`<div class="bigGoldBtn" style="flex:1;margin:0;padding:14px 0" onclick="doWearChar('${cid}',${dit.uid})">${cur?'替换':'装备'}</div>`}
+     <div class="bigGoldBtn sub" style="flex:1;margin:0;padding:14px 0" onclick="charDrop=null;showChar()">取消</div>
+    </div>
+   </div>`}
+ }
  screen(`${img(mapBg(viewChapter||1),'bgimg')}${resBar()}
  <div style="position:relative;display:flex;gap:16px;margin:calc(var(--sat,0px) + 108px) 26px 0;z-index:6">
   <div style="flex:1;text-align:center">
@@ -1532,6 +1552,10 @@ function showChar(id){window.__scr='char';if(id){S.selCat=id;charEquipPage=0}con
   </div>
   <div><div class="charEquipGrid">${cells}</div>
    <div class="bigGoldBtn" onclick="doAutoWearChar('${cid}')">一键穿戴</div>
+   <div style="display:flex;gap:12px">
+    <div class="bigGoldBtn sub" style="flex:1;padding:13px 0;font-size:30px" onclick="backCtx='char';showEnhance('${cid}',wearSlot,'enhance')">强化</div>
+    <div class="bigGoldBtn sub" style="flex:1;padding:13px 0;font-size:30px" onclick="backCtx='char';showEnhance('${cid}',wearSlot,'gem')">宝石</div>
+   </div>
   </div>
  </div>
  <div class="creamPanel charEquipPanel">
@@ -1547,11 +1571,13 @@ function showChar(id){window.__scr='char';if(id){S.selCat=id;charEquipPage=0}con
    ${Array.from({length:pages},(_,i)=>`<span class="pageDot ${i===charEquipPage?'on':''}"></span>`).join('')}
    <span class="pageArrow ${charEquipPage>=pages-1?'off':''}" onclick="charEquipPage++;showChar()">${arrowSvg('right',24,'#fff')}</span></div>`:''}
  </div>
- <div id="giftBox"></div>
+ <div id="giftBox"></div>${dropHtml}
  ${bottomNav('char')}`)}
-function doWearChar(cid,uid){const before=catPower(cid),r=wearEquipTo(cid,uid);
+function doWearChar(cid,uid){charDrop=null;const before=catPower(cid),r=wearEquipTo(cid,uid);
  if(r.err){toast(r.err);return}SFX.level();showChar(cid);
  toast(`${catById(cid).name} 战力 ${before}，现 ${catPower(cid)}`)}
+function doUnequipChar(cid,slot){charDrop=null;const before=catPower(cid);unequipFrom(cid,slot);SFX.click();showChar(cid);
+ toast(`已卸下，战力 ${before}，现 ${catPower(cid)}`)}
 function doAutoWearChar(cid){const r=autoEquipCat(cid);save();SFX.level();showChar(cid);
  toast(`${catById(cid).name} 一键穿戴完成，战力 ${r.before}，现 ${r.after}`)}
 
