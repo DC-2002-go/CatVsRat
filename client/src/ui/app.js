@@ -677,7 +677,7 @@ function doGacha(n){const cost=n;if(S.ticket<cost){toast('招募券不足，通�
   ${btn(joined.length?'回主界面打下一关':'完成','btn-primary',joined.length?"document.querySelector('#gachaBox').innerHTML='';showHome()":"document.querySelector('#gachaBox').innerHTML='';showGacha()")}
  </div></div>`})}
 /* ---------- 角色详情 ---------- */
-function showDetail(id){S.selCat=id;const c=catById(id),st=S.cats[id],cost=120+st.lv*22;
+function showDetail(id){S.selCat=id;const c=catById(id),st=S.cats[id],cost=120+st.lv*22,plan=upgradePlan(id);
  const atk=Math.round(c.atk*(1+(st.lv-1)*.055)),hp=Math.round(c.hp*(1+(st.lv-1)*.05));
  screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}${resBar()}
  ${backBtnTo('home')}
@@ -706,14 +706,35 @@ function showDetail(id){S.selCat=id;const c=catById(id),st=S.cats[id],cost=120+s
  <div class="woodPanel" style="bottom:14px;padding:18px 26px;text-align:center">
   <div class="powerBadge" style="font-size:40px;margin-bottom:10px">🔥 战力 ${teamPower()}</div>
   <div style="display:flex;gap:18px;justify-content:center;margin-bottom:12px">
-   ${btn('属性','btn-secondary',"toast('属性面板')",'style="width:150px"')}${btn('技能','btn-secondary',`toast('大招：${c.ult}')`,'style="width:150px"')}${btn('装备','btn-secondary',`backCtx='detail';showWear('${id}')`,'style="width:150px"')}${btn('✨ 皮肤','btn-primary',`backCtx='detail';showSkins('${id}')`,'style="width:170px"')}</div>
-  <div style="color:#fff3dc;font-weight:800;font-size:25px;margin-bottom:10px">经验书 ${S.expBooks||0} 本（+50/本）· 升级费 ${upgradeCoinCost(st.lv)} 金币/级 · 金币 ${S.coin}</div>
-  <div style="margin-bottom:10px"><span class="miniBtn gold" onclick="doFishBook()">400鱼干换经验书（今日剩 ${5-((S.fishDaily&&S.fishDaily.date===new Date().toDateString())?S.fishDaily.books:0)}）</span></div>
-  <div style="display:flex;gap:18px;justify-content:center">
-   ${btn('用1本经验书','btn-secondary','useExpBook(1)')}
-   ${btn('用10本','btn-primary','useExpBook(10)')}
+   ${btn('属性','btn-secondary',"toast('属性面板')",'style="width:150px"')}${btn('技能','btn-secondary',`toast('大招：${c.ult}')`,'style="width:150px"')}${btn('装备','btn-secondary',`backCtx='detail';showWear('${id}')`,'style="width:150px"')}${btn('✨ 皮肤','btn-primary',`backCtx='detail';showSkins('${id}')`,'style="width:170px;height:76px;font-size:28px;letter-spacing:0;white-space:nowrap"')}</div>
+  <div style="display:flex;align-items:center;justify-content:center;gap:26px;color:#fff3dc;font-weight:900;font-size:27px;margin-bottom:12px">
+   <span style="display:inline-flex;align-items:center;gap:8px">${img(A+'icons/icon-ui-star.png','','width:40px;height:40px;object-fit:contain')}<span style="${plan.books?'':'color:#ff7a6b'}">×${plan.books}</span><span style="font-size:22px;opacity:.75">/${S.expBooks||0}</span></span>
+   <span style="display:inline-flex;align-items:center;gap:8px">${img(A+'icons/icon-res-coin.png','','width:40px;height:40px;object-fit:contain')}<span>×${plan.fee}</span><span style="font-size:22px;opacity:.75">/${S.coin}</span></span>
+   ${plan.noBook?`<span class="miniBtn gold" style="white-space:nowrap" onclick="backCtx='detail';showShop('item')">去商城购买</span>`:''}
+  </div>
+  <div style="display:flex;justify-content:center">
+   ${btn('一键升级','btn-primary','oneClickUpgrade()')}
   </div>
  </div>`)}
+/* 一键升级计划：用完所需资源——经验书用到等级上限/书用完为止，
+   金币不够支付下一级升级费时停在该级之前，不浪费经验书 */
+function upgradePlan(id){const st=S.cats[id],cap=catLvCap(id),avail=S.expBooks||0;
+ if(!st||!st.owned||st.lv>=cap)return{books:0,fee:0,lv:st?st.lv:1,cap:true,noBook:false};
+ let lv=st.lv,exp=st.exp||0,fee=0,books=0;
+ while(books<avail&&lv<cap){
+  let lv2=lv,exp2=exp+50,fee2=fee;
+  while(lv2<cap&&exp2>=expNeedLv(lv2)){fee2+=upgradeCoinCost(lv2);exp2-=expNeedLv(lv2);lv2++}
+  if(fee2>S.coin)break;
+  books++;lv=lv2;exp=exp2;fee=fee2}
+ return{books,fee,lv,cap:false,noBook:avail<=0}}
+function oneClickUpgrade(){const id=S.selCat,st=S.cats[id];
+ if(!st.owned){toast('尚未招募该角色');return}
+ if(st.lv>=catLvCap(id)){toast('已达等级上限，升星/推进关卡解锁更高上限');return}
+ if(!(S.expBooks>0)){toast('经验书不足，可去商城购买');backCtx='detail';showShop('item');return}
+ const plan=upgradePlan(id);
+ if(plan.books<=0){toast('金币不足，通关/任务可获得金币');return}
+ S.coin-=plan.fee;S.expBooks-=plan.books;const ups=gainCatExp(id,plan.books*50);save();SFX.level();showDetail(id);
+ toast(ups?`🎉 ${catById(id).name} 升级到 Lv.${st.lv}！`:`经验 +${plan.books*50}（${st.exp}/${expNeedLv(st.lv)}）`)}
 function doFishBook(){const r=fishExchangeBook();if(r.err){toast(r.err);return}
  SFX.gacha();showDetail(S.selCat);toast('经验书 +1，今日还可换 '+r.left+' 本')}
 function useExpBook(n){const st=S.cats[S.selCat];
