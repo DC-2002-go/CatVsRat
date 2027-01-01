@@ -814,7 +814,7 @@ function showWear(catId,slot){if(catId)S.selCat=catId;if(slot)wearSlot=slot;
    <label>${s.name}${it?' Lv.'+it.lv:''}</label>
    ${it?`<span class="fitTag" style="background:${fitMul(id,it)>1?'#2e8b1f':fitMul(id,it)<1?'#d43a2a':'#a86a24'}">${fitMul(id,it)>1?'适配':fitMul(id,it)<1?'不适配':''}</span>`:''}</div>`}).join('');
  const cur=S.bag.find(b=>b.uid===eq[wearSlot]);
- const cands=[...S.bag].filter(b=>b.slot===wearSlot)
+ const cands=[...S.bag].filter(b=>b.slot===wearSlot&&!equipOwner(b.uid))
   .sort((a,b)=>equipScore(id,b)-equipScore(id,a));
  const statTxt=it=>[it.atk?'攻+'+it.atk:'',it.crit?'暴+'+it.crit+'%':'',it.hp?'生命+'+it.hp:'',it.heal?'治疗+'+it.heal:''].filter(Boolean).join(' ');
  screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}${resBar()}
@@ -839,20 +839,14 @@ function showWear(catId,slot){if(catId)S.selCat=catId;if(slot)wearSlot=slot;
    ${SLOTS.find(s=>s.id===wearSlot).name}${cur?' · '+equipName(cur)+' Lv.'+cur.lv+' · '+statTxt(cur):' · 未穿戴'}
    ${cur?`<span class="miniBtn" style="font-size:21px;padding:4px 14px;margin-left:10px" onclick="doUnequip('${id}','${wearSlot}')">卸下</span>
    <span class="miniBtn gold" style="font-size:23px;padding:6px 18px" onclick="showEquipUp('${id}','${wearSlot}')">装备升级</span>`:''}</div>
-  ${cands.length?cands.map(it=>{const owner=equipOwner(it.uid),mine=owner===id;
-   return `<div class="taskRow" style="padding:8px 4px">
-    <div style="position:relative;width:76px;height:76px;flex:0 0 auto">
-     ${img(U+'ui-quality-'+it.q+'.png','','position:absolute;inset:0;width:100%;height:100%;object-fit:fill')}
-     ${img(A+'equip/equip-'+it.slot+'.png','','position:absolute;inset:8px;width:60px;height:60px;object-fit:contain')}</div>
-    <div style="flex:1">
-     <div style="font-weight:900;color:#fff3dc;font-size:25px"><span style="color:${Q_COLOR[it.q]}">${equipTierLabel(it)}</span> ${equipName(it)} Lv.${it.lv}${it.forge?' +'+it.forge:''}${owner&&!mine?' <span style="font-size:20px;color:#9fc3d8">'+catById(owner).name+'穿戴中</span>':''}</div>
-     <div style="font-weight:800;color:#ffd76a;font-size:22px;margin-top:4px">${statTxt(it)}${mine?'':' <span style="color:'+(wearDelta(id,it,cur)>=0?'#3ddc5a':'#ff5a4a')+';font-size:24px">'+(wearDelta(id,it,cur)>=0?'▲ +':'▼ ')+wearDelta(id,it,cur)+' 战力</span>'}</div>
-    </div>
-    ${mine?'<div class="taskBtn done">已穿戴</div>'
-      :`<div class="miniBtn gold" onclick="doWear('${id}',${it.uid})">穿戴</div>`}
-   </div>`}).join('')
-  :`<div style="text-align:center;padding:26px 0;font-weight:900;color:#ffd76a;font-size:26px">
-     暂无该部位装备</div>`}
+  ${cands.length?`<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px">${cands.map(it=>{const d=wearDelta(id,it,cur);
+   return `<div onclick="doWear('${id}',${it.uid})" style="position:relative;aspect-ratio:1;border:3px solid ${Q_COLOR[it.q]};border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(0,0,0,.35));cursor:pointer;overflow:hidden">
+    <span style="position:absolute;left:4px;top:2px;font-size:19px;font-weight:900;color:#fff;text-shadow:1px 1px 0 #000;z-index:2">${equipTierLabel(it)}</span>
+    ${it.forge?`<span style="position:absolute;right:4px;top:2px;font-size:19px;font-weight:900;color:#ffd76a;text-shadow:1px 1px 0 #000;z-index:2">+${it.forge}</span>`:''}
+    ${img(A+'equip/equip-'+it.slot+'.png','','position:absolute;inset:16% 12% 26%;width:76%;height:58%;object-fit:contain')}
+    <span style="position:absolute;left:0;right:0;bottom:2px;text-align:center;font-size:20px;font-weight:900;color:${d>=0?'#3ddc5a':'#ff5a4a'};text-shadow:1px 1px 0 #000">${d>=0?'▲+':'▼'}${d}</span>
+    <span style="position:absolute;right:4px;bottom:24px;font-size:18px;font-weight:800;color:#fff;text-shadow:1px 1px 0 #000">Lv.${it.lv}</span></div>`}).join('')}</div>`
+  :`<div style="text-align:center;padding:26px 0;font-weight:900;color:#ffd76a;font-size:26px">暂无该部位未穿戴装备</div>`}
  </div>
  <div style="position:absolute;bottom:calc(16px + var(--sab,0px));left:0;right:0;text-align:center">
   ${btn('一键最适配 '+arrowSvg('right',24),'btn-primary',`doAutoWear('${id}')`)}</div>`)}
