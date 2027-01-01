@@ -613,9 +613,26 @@ function showGacha(){if(!sysUnlocked('gacha')){lockedToast('gacha');return}scree
    ${btn('招募1次','btn-secondary','doGacha(1)','style="width:250px"')}
    ${btn('🐾 招募10次','btn-primary','doGacha(10)','style="width:430px"')}
   </div>
-  <div style="margin-top:12px">${btn('回主界面','btn-secondary','showHome()')}</div>
+  <div style="display:flex;gap:24px;justify-content:center;margin-top:12px">${btn('📖 角色图鉴','btn-secondary','showAtlas()','style="width:250px"')}${btn('回主界面','btn-secondary','showHome()','style="width:250px"')}</div>
  </div><div id="gachaBox"></div>`)}
 
+/* 角色图鉴（招募页入口）：全部角色，未拥有剪影；阵容页只显示已拥有 */
+function showAtlas(sel){const owned=CATS.filter(c=>S.cats[c.id].owned).length;const id=sel||CATS[0].id,c=catById(id),st=S.cats[id];
+ screen(`${img(A+'bg/bg2-gacha.webp','bgimg')}${resBar()}
+ <div class="backBtn" onclick="showGacha()">${img(U+'ui-btn-icon.png')}<b><svg viewBox="0 0 24 24" width="44" height="44"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#7a3a00" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></b></div>
+ <div style="position:relative;text-align:center;padding-top:82px"><div class="title" style="font-size:56px">角色图鉴</div>
+ <div style="font-weight:900;color:#ffd76a;font-size:26px">已收集 ${owned}/${CATS.length}</div></div>
+ <div class="creamPanel" style="margin:16px 30px 0;padding:16px 22px;display:flex;gap:18px;align-items:center">
+  ${img(A+'portraits/portrait-'+id+'.png','','width:170px;height:220px;object-fit:contain;'+(st.owned?'':'filter:brightness(0) opacity(.55)'))}
+  <div style="flex:1;font-weight:900;color:#fff3dc;font-size:27px;line-height:1.55">
+   ${st.owned?c.name:'???'} <span style="color:#ffb400">${c.rarity} · ${c.role}</span><br>
+   <span style="font-size:24px;color:#ffd76a">${c.desc}</span><br>
+   <span style="font-size:24px">大招：${c.ult}</span><br>
+   <span style="font-size:24px;color:${st.owned?'#7ee787':'#ff9a8a'}">${st.owned?('已拥有 · Lv.'+st.lv+' · '+'★'.repeat(st.star)):'尚未拥有 · 招募获得'}</span>
+  </div></div>
+ <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 30px 0;justify-items:center">
+  ${CATS.map(x=>catCard(x.id,158,150,{role:1,sel:x.id===id,onclick:`showAtlas('${x.id}')`})).join('')}</div>
+ <div style="position:absolute;bottom:calc(14px + var(--sab,0px));left:0;right:0;text-align:center">${btn('回招募','btn-primary','showGacha()')}</div>`)}
 /* 招募抽卡特效（定版分镜）：传送门蓄能→光柱(颜色=最高品质)→卡牌翻转揭晓→结果；点击跳过。纯表现，概率/保底/结果计算不变 */
 function gachaFx(n,got,done){
  const rank={R:1,SR:2,SSR:3},best=got.reduce((a,g)=>rank[g.c.rarity]>rank[a]?g.c.rarity:a,'R');
@@ -854,7 +871,7 @@ function doAutoWear(catId){const r=autoEquipCat(catId);SFX.level();showWear(catI
  toast(`${catById(catId).name} 一键装备完成，战力 ${r.before} → ${r.after}`)}
 function showEquip(){showBag()} // 兼容旧入口：背包与穿戴已拆分
 /* ---------- 阵容 ---------- */
-function showLineup(){const bonds=activeBonds(),lv=LEVELS.find(l=>l.n===S.selLevel),power=teamPower();
+function showLineup(){if(!S.cats[S.selCat]||!S.cats[S.selCat].owned)S.selCat=S.lineup[0];const bonds=activeBonds(),lv=LEVELS.find(l=>l.n===S.selLevel),power=teamPower(),ownedCats=CATS.filter(c=>S.cats[c.id].owned);
  screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}${resBar()}
  ${backBtnTo('home')}
  <div style="position:relative;text-align:center;padding-top:82px"><div class="title" style="font-size:56px">阵容搭配</div></div>
@@ -866,18 +883,29 @@ function showLineup(){const bonds=activeBonds(),lv=LEVELS.find(l=>l.n===S.selLev
   </div></div>
  <div class="creamPanel" style="margin:12px 30px 0;padding:12px 22px;font-weight:900;color:#fff3dc;font-size:26px;line-height:1.55">
   ${img(A+'decor/decor-ribbon-red.png','','width:64px;vertical-align:middle')} 已激活羁绊：${bonds.length?bonds.map(b=>b.name+'（'+b.desc+'）').join('、'):'暂无，试试大橘+雪球'}
-  <div style="color:#ffd76a;font-size:24px">最多上阵 3 名角色（开局 1 名，招募逐步解锁），点击下方角色卡更换</div></div>
+  <div style="color:#ffd76a;font-size:24px">上阵 ${S.lineup.length}/3 · 点角色卡选中，再点「上阵/下阵」按钮调整</div></div>
  <div style="position:relative;z-index:6;margin:12px 30px 0;display:flex;align-items:center;gap:16px;font-weight:900;font-size:28px;color:#fff3dc">
   <span class="powerBadge">🔥 战力 ${power}</span>
   <span style="font-size:25px;color:${power>=lv.rec?'#2e8b1f':'#d43a2a'}">推荐 ${lv.rec} ${power>=lv.rec?'✓已达标':'差 '+(lv.rec-power)}</span></div>
  ${lineupActionBar()}
  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:calc(12px + var(--extra,0px)*.12) 30px 0;justify-items:center">
-  ${CATS.map(c=>catCard(c.id,158,150,{role:1,check:S.lineup.includes(c.id),sel:S.selCat===c.id,onclick:`toggleLineup('${c.id}')`})).join('')}</div>
+  ${ownedCats.map(c=>catCard(c.id,158,150,{role:1,check:S.lineup.includes(c.id),sel:S.selCat===c.id,onclick:`selectLineupCat('${c.id}')`})).join('')}</div>
+ ${ownedCats.length<3?`<div style="position:relative;text-align:center;font-weight:900;color:#ffd76a;font-size:25px;margin-top:14px">已拥有 ${ownedCats.length} 名角色 · <span style="text-decoration:underline;cursor:pointer" onclick="showGacha()">去招募更多</span></div>`:''}
  <div style="position:absolute;bottom:calc(14px + var(--sab,0px));left:0;right:0;text-align:center">${btn('🐾 确认阵容 »','btn-primary',"SFX.click();showHome()")}</div>`)}
-function toggleLineup(id){if(!S.cats[id].owned){toast('尚未招募该角色，请前往招募');return}
- if(S.lineup.includes(id)){if(S.lineup.length<=1){toast('至少上阵 1 名角色');return}S.lineup=S.lineup.filter(x=>x!==id)}
- else{if(S.lineup.length>=3)S.lineup.shift();S.lineup.push(id)}
- S.selCat=id;save();SFX.click();showLineup()}
+function selectLineupCat(id){S.selCat=id;SFX.click();showLineup()} // 点卡只选中，不误触上/下阵
+function joinLineup(id){if(S.lineup.includes(id))return;
+ if(S.lineup.length>=3){askReplaceLineup(id);return}
+ S.lineup.push(id);save();SFX.level();showLineup();toast(catById(id).name+' 已上阵')}
+function leaveLineup(id){if(S.lineup.length<=1){toast('至少上阵 1 名角色');return}
+ S.lineup=S.lineup.filter(x=>x!==id);save();SFX.click();showLineup();toast(catById(id).name+' 已下阵')}
+function askReplaceLineup(id){const box=document.createElement('div');box.className='modal';box.id='replaceBox';
+ box.innerHTML=`<div class="creamPanel" style="padding:36px 40px;width:640px;text-align:center">
+  <div class="title" style="font-size:42px">阵容已满</div>
+  <div style="font-weight:900;color:#fff3dc;font-size:27px;margin:16px 0">让 ${catById(id).name} 替换哪名角色？</div>
+  <div style="display:flex;gap:14px;justify-content:center">${S.lineup.map(x=>`<div style="text-align:center;cursor:pointer" onclick="doReplaceLineup('${id}','${x}')">${catCard(x,150,142,{role:1})}<div class="miniBtn gold" style="margin-top:8px">替换${catById(x).name}</div></div>`).join('')}</div>
+  <div style="margin-top:22px">${btn('取消','btn-secondary',"document.querySelector('#replaceBox').remove()")}</div></div>`;
+ stage.appendChild(box)}
+function doReplaceLineup(id,out){S.lineup=S.lineup.map(x=>x===out?id:x);save();SFX.level();showLineup();toast(catById(id).name+' 已上阵，'+catById(out).name+' 已下阵')}
 
 /* ---------- 阵容操作条 / 升星 / 分解（用户反馈7） ---------- */
 function lineupActionBar(){const id=S.selCat,c=catById(id),st=S.cats[id];
@@ -885,12 +913,13 @@ function lineupActionBar(){const id=S.selCat,c=catById(id),st=S.cats[id];
   ${c.name} 尚未招募 · 去招募获得（新角色 Lv.1）</div>`;
  const cost=st.star<5?STAR_COST[st.star]:null;
  const canStar=cost&&((st.dupe||0)>=cost.dupe||(S.frag||0)>=cost.frag);
- return `<div class="creamPanel" style="margin:12px 30px 0;padding:10px 16px;display:flex;align-items:center;gap:10px">
+ return `<div class="creamPanel" style="margin:12px 30px 0;padding:10px 16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
   ${img(A+'avatars/avatar-'+id+'.png','','width:64px;height:64px;border-radius:50%;border:4px solid #f5a623;object-fit:cover')}
-  <div style="flex:1;min-width:0;font-weight:900;color:#fff3dc;font-size:26px;line-height:1.35;white-space:nowrap">
+  <div style="flex:1 1 220px;min-width:200px;font-weight:900;color:#fff3dc;font-size:26px;line-height:1.35;white-space:nowrap">
    ${c.name} <span style="color:#ffb400">${'★'.repeat(st.star)}</span> Lv.${st.lv}/${catLvCap(id)}<br>
    <span style="font-size:21px;color:#ffd76a">本体×${st.dupe||0} · 碎片${S.frag||0}</span></div>
-  <div class="miniBtn" onclick="showDetail('${id}')">⬆ 升级</div>
+  ${S.lineup.includes(id)?`<div class="miniBtn" style="background:linear-gradient(#ff9a7a,#e85a3a);color:#fff" onclick="leaveLineup('${id}')">⬇ 下阵</div>`:`<div class="miniBtn gold pulseBtn" onclick="joinLineup('${id}')">⬆ 上阵</div>`}
+  <div class="miniBtn" onclick="showDetail('${id}')">升级</div>
   <div class="miniBtn gold ${canStar?'pulseBtn':''}" onclick="showStarUp('${id}')">⭐ 升星</div>
   <div class="miniBtn" onclick="showDecompose()">♻ 分解</div>
   <div class="miniBtn gold" onclick="showSkins('${id}')">✨ 皮肤</div>
