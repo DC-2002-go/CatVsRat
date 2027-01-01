@@ -574,3 +574,8 @@ button:active,.btn:active,.sideBtn:active,.backBtn:active,.catcard:active,.bagCe
 @keyframes ultPulse2{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.12)}}
 img{pointer-events:none}
 button img,.btn img{pointer-events:none}
+
+/* ===== 返回按钮 D胶囊小字体（2027-01-01 用户选定） ===== */
+.backBtn{width:auto;height:52px;min-width:118px;padding:0 20px 0 12px;display:flex;align-items:center;justify-content:center;gap:2px;background:rgba(16,52,74,.94);border:2.5px solid rgba(255,215,106,.75);border-radius:999px;box-shadow:0 5px 0 rgba(0,0,0,.45),0 10px 20px rgba(0,0,0,.4),inset 0 2px 6px rgba(255,255,255,.18);color:#FFF3DC;cursor:pointer;filter:none}
+.backBtn span{font-size:22px;font-weight:800;letter-spacing:2px;line-height:1}
+.backBtn svg{flex:0 0 auto}

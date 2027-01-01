@@ -96,7 +96,7 @@ function goBack(def){const c=backCtx;backCtx=null;
  if(def==='bag')return showBag();
  if(def==='detail')return showDetail(S.selCat);
  return showHome()}
-const backBtnTo=def=>`<div class="backBtn" onclick="goBack('${def}')">${img(U+'ui-btn-icon.png')}<b><svg viewBox="0 0 24 24" width="44" height="44"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#7a3a00" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></b></div>`;
+const backBtnTo=def=>`<div class="backBtn" onclick="goBack('${def}')"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#FFD76A" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>返回</span></div>`;
 /* ---------- 主界面 ---------- */
 
 let viewMap=null; // 世界地图当前滑动到的地图（默认选中关所在图）
@@ -185,7 +185,7 @@ function showMapLevels(idx){AudioSys.setScene('home');window.__scr='map';viewMap
    ${st?starRow(st):''}${img(U+'ui-node-'+state+'.png')}<b>${state==='locked'?'':n}</b>
    ${gl?`<span class="tag">${gl}</span>`:n===sel?'<span class="tag" style="background:#58b62e">当前</span>':''}</div>`}
  screen(`${img(A+'bg/bg-map-'+m.season+'.webp','bgimg')}${resBar()}
-  <div class="backBtn" onclick="showHome()">${img(U+'ui-btn-icon.png')}<b><svg viewBox="0 0 24 24" width="44" height="44"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#7a3a00" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></b></div>
+  <div class="backBtn" onclick="showHome()"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#FFD76A" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>返回</span></div>
   <div style="position:absolute;top:104px;left:0;right:0;text-align:center;z-index:15;pointer-events:none">
    <div class="title" style="font-size:54px">${m.name}</div>
    <div class="worldSub">${m.from}-${m.to} 关 · ★ ${mapStars(idx)}/75 · 星级宝箱 25/50/75 星</div>
@@ -339,7 +339,7 @@ function showTasks(tab){taskTab=tab||taskTab;const t=taskDefs();
  const list=[...t[taskTab]].sort((a,b)=>rank(a)-rank(b));
  const tabs=[['daily','每日任务'],['main','主线任务'],['achieve','成就任务']];
  screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}${resBar()}
- <div class="backBtn" onclick="showHome()">${img(U+'ui-btn-icon.png')}<b><svg viewBox="0 0 24 24" width="44" height="44"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#7a3a00" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></b></div>
+ <div class="backBtn" onclick="showHome()"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#FFD76A" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>返回</span></div>
  <div style="position:relative;text-align:center;padding-top:86px">
   ${img(A+'decor/decor-wheat.png','','position:absolute;left:20%;top:96px;width:80px;transform:scaleX(-1)')}
   ${img(A+'decor/decor-wheat.png','','position:absolute;right:20%;top:96px;width:80px')}
@@ -415,7 +415,7 @@ function showSign(justSigned){
    <div style="font-weight:900;font-size:23px;color:${done?'#2e8b1f':missed?'#d48800':'#b98d55'}">
     ${done?'✓ 已签':today?'今日可签':missed?'补签 5钻石':'未到'}</div></div>`}).join('');
  screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}${resBar()}
- <div class="backBtn" onclick="showHome()">${img(U+'ui-btn-icon.png')}<b><svg viewBox="0 0 24 24" width="44" height="44"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#7a3a00" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></b></div>
+ <div class="backBtn" onclick="showHome()"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#FFD76A" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>返回</span></div>
  <div style="position:relative;text-align:center;padding-top:86px">
   ${img(A+'decor/decor-wheat.png','','position:absolute;left:130px;top:96px;width:80px;transform:scaleX(-1)')}
   ${img(A+'decor/decor-wheat.png','','position:absolute;right:130px;top:96px;width:80px')}
@@ -583,7 +583,7 @@ function showResult(r){const chests=['item-chest-blue','item-chest-purple','item
     ${(r.gift&&r.drops&&r.drops[1])?`<div style="font-weight:900;font-size:24px;color:#ffd76a;margin-top:6px">完美通关礼包：${ITEMS[r.gift].name}</div>`:''}
    </div>
    <div style="display:flex;gap:16px;justify-content:center;align-items:center;margin-top:calc(18px + var(--extra,0px)*.06)">
-    ${btn('‹ 返回','btn-secondary','showHome()','style="width:196px;font-size:28px"')}
+    ${btn('‹ 返回','btn-secondary','showHome()','style="width:170px;font-size:22px"')}
     ${btn('再来一局','btn-secondary',`replayLevel(${r.level.n})`,'style="width:220px;font-size:28px"')}
     ${r.win&&r.level.n<MAX_LEVEL?btn('下一关 »','btn-primary',`nextLevel(${r.level.n})`,'style="width:252px;font-size:32px"')
       :r.win?btn('已通关全部','btn-primary','showHome()','style="width:252px;font-size:32px"')
@@ -619,7 +619,7 @@ function showGacha(){if(!sysUnlocked('gacha')){lockedToast('gacha');return}scree
 /* 角色图鉴（招募页入口）：全部角色，未拥有剪影；阵容页只显示已拥有 */
 function showAtlas(sel){const owned=CATS.filter(c=>S.cats[c.id].owned).length;const id=sel||CATS[0].id,c=catById(id),st=S.cats[id];
  screen(`${img(A+'bg/bg2-gacha.webp','bgimg')}${resBar()}
- <div class="backBtn" onclick="showGacha()">${img(U+'ui-btn-icon.png')}<b><svg viewBox="0 0 24 24" width="44" height="44"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#7a3a00" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></b></div>
+ <div class="backBtn" onclick="showGacha()"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#FFD76A" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>返回</span></div>
  <div style="position:relative;text-align:center;padding-top:82px"><div class="title" style="font-size:56px">角色图鉴</div>
  <div style="font-weight:900;color:#ffd76a;font-size:26px">已收集 ${owned}/${CATS.length}</div></div>
  <div class="creamPanel" style="margin:16px 30px 0;padding:16px 22px;display:flex;gap:18px;align-items:center">
@@ -749,7 +749,7 @@ function showBag(tab){bagTab=tab||bagTab;
  const all=bagCells(),cells=bagTab==='all'?all:all.filter(c=>c.cat===bagTab);
  const owned=CATS.filter(c=>S.cats[c.id].owned);
  screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}${resBar()}
- <div class="backBtn" onclick="showHome()">${img(U+'ui-btn-icon.png')}<b><svg viewBox="0 0 24 24" width="44" height="44"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#7a3a00" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></b></div>
+ <div class="backBtn" onclick="showHome()"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#FFD76A" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>返回</span></div>
  <div style="position:relative;text-align:center;padding-top:76px">
   ${img(A+'decor/decor-wheat.png','','position:absolute;left:170px;top:86px;width:76px;transform:scaleX(-1)')}
   ${img(A+'decor/decor-wheat.png','','position:absolute;right:170px;top:86px;width:76px')}
@@ -927,7 +927,7 @@ function lineupActionBar(){const id=S.selCat,c=catById(id),st=S.cats[id];
 function showStarUp(id,justUp){S.selCat=id;const c=catById(id),st=S.cats[id];
  const cur=catStatsAt(id),next=st.star<5?catStatsAt(id,st.star+1):null,cost=st.star<5?STAR_COST[st.star]:null;
  screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}${resBar()}
- <div class="backBtn" onclick="showLineup()">${img(U+'ui-btn-icon.png')}<b><svg viewBox="0 0 24 24" width="44" height="44"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#7a3a00" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></b></div>
+ <div class="backBtn" onclick="showLineup()"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#FFD76A" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>返回</span></div>
  <div style="position:relative;text-align:center;padding-top:70px">
   ${img(A+'decor/decor-wheat.png','','position:absolute;left:150px;top:80px;width:80px;transform:scaleX(-1)')}
   ${img(A+'decor/decor-wheat.png','','position:absolute;right:150px;top:80px;width:80px')}
@@ -963,7 +963,7 @@ function doStarUp(id,pay){const r=starUpCat(id,pay);
 function showDecompose(confirmId){const dupes=CATS.filter(c=>(S.cats[c.id].dupe||0)>0);
  const totalFrag=dupes.reduce((a,c)=>a+S.cats[c.id].dupe*DECOMPOSE_FRAG[c.rarity],0);
  screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}${resBar()}
- <div class="backBtn" onclick="showLineup()">${img(U+'ui-btn-icon.png')}<b><svg viewBox="0 0 24 24" width="44" height="44"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#7a3a00" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></b></div>
+ <div class="backBtn" onclick="showLineup()"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#FFD76A" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>返回</span></div>
  <div style="position:relative;text-align:center;padding-top:82px">
   ${img(A+'decor/decor-wheat.png','','position:absolute;left:130px;top:92px;width:80px;transform:scaleX(-1)')}
   ${img(A+'decor/decor-wheat.png','','position:absolute;right:130px;top:92px;width:80px')}
@@ -1066,7 +1066,7 @@ async function submitLogin(){const name=$('#accName').value,pw=$('#accPw').value
 function guestEnter(){if(CUR.uid!=='guest')logoutAccount();SFX.click();showHome()}
 function showAccount(){const names=Object.keys(DB.accounts);
  screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}${resBar()}
- <div class="backBtn" onclick="showHome()">${img(U+'ui-btn-icon.png')}<b><svg viewBox="0 0 24 24" width="44" height="44"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#7a3a00" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></b></div>
+ <div class="backBtn" onclick="showHome()"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#FFD76A" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>返回</span></div>
  <div style="position:relative;text-align:center;padding-top:96px">
   <div class="title" style="font-size:56px">我的账号</div>
  </div>
@@ -1103,7 +1103,7 @@ const endlessScoredLeft=()=>Math.max(0,ENDLESS_DAILY_SCORED-endlessDaily().score
 const endlessMaxTier=()=>{const clearedChapter=chapterOf(Math.min(Math.max(1,S.progress-1),MAX_LEVEL));
  let t=1;ENDLESS_TIERS.forEach(x=>{if(clearedChapter>=x.unlockChapter)t=x.tier});return t};
 let endlessTierSel=null,boardTab='division';
-function backBtnHtml(){return `<div class="backBtn" onclick="showHome()">${img(U+'ui-btn-icon.png')}<b><svg viewBox="0 0 24 24" width="44" height="44"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#7a3a00" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></b></div>`}
+function backBtnHtml(){return `<div class="backBtn" onclick="showHome()"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#FFD76A" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>返回</span></div>`}
 function showEndless(){AudioSys.setScene('endless');
  if(!endlessTierSel||endlessTierSel>endlessMaxTier())endlessTierSel=endlessMaxTier();
  const week=endlessWeek(),en=S.endless||{bestScore:0,bestWave:0,milestones:[]};
@@ -1467,7 +1467,7 @@ async function refreshServerMail(){if(CUR.uid==='guest'||!CloudStore.token)retur
 async function showMail(){SFX.click();await refreshServerMail();
  const list=allMail();
  screen(`${img(mapBg(viewChapter||1),'bgimg')}${resBar()}
- <div class="backBtn" onclick="showHome()">${img(U+'ui-btn-icon.png')}<b><svg viewBox="0 0 24 24" width="44" height="44"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#7a3a00" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></b></div>
+ <div class="backBtn" onclick="showHome()"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M15.5 4.5 L8 12 L15.5 19.5" fill="none" stroke="#FFD76A" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>返回</span></div>
  <div style="position:relative;text-align:center;padding-top:86px">
   <div class="title" style="font-size:54px">邮件</div>
   <div style="display:inline-block;background:rgba(16,52,74,.94);border:2.5px solid rgba(245,185,63,.65);border-radius:16px;padding:2px 26px;font-weight:900;color:#ffd76a;font-size:24px">
