@@ -594,40 +594,107 @@ function reviveBattle(){if(S.gem<10){toast('钻石不足，复活继续需要 10
  S.gem-=10;save();B.revived=true;B.def=Math.round(B.defMax*.5);B.paused=false;B.last=performance.now();
  $('#pauseBox').innerHTML='';SFX.level();B.ui.banner('复活继续！粮仓耐久恢复50%');toast('钻石 -10，继续守仓！')}
 function giveUpBattle(){$('#pauseBox').innerHTML='';B.paused=false;endBattle(false)}
+/* ---------- 结算共享组件（C极简条内爆发，2027-01-02用户选定） ----------
+   经验灌注0.9s→升级条变金/绿环脉冲/徽章翻牌/Lv印章+角色绿箭头徽章依次弹→物资逐格弹出；
+   人物/物品图标紧凑，物资7列小格固定高度滑动只显示实际获得，点面板跳过，按钮全程可点。
+   关卡与无尽共用（§58同类统一），数值/掉落不变 */
+let __resAnim=null;
+const resEffGain=(d,needFn)=>{let g=-d.beforeExp;for(let lv=d.beforeLv;lv<d.lv;lv++)g+=needFn(lv);return Math.max(0,g+d.exp)};
+function resExpData(d,needFn,maxLv){d=d||{gain:0,ups:0,beforeLv:1,beforeExp:0,lv:1,exp:0};
+ const o={gain:d.gain||0,ups:d.ups||0,beforeLv:d.beforeLv??d.lv,beforeExp:d.beforeExp??d.exp,lv:d.lv,exp:d.exp,needFn,maxLv:!!maxLv};
+ o.eff=resEffGain(o,needFn);return o}
+function resExpAt(d,frac){let lv=d.beforeLv,e=d.beforeExp+d.eff*Math.min(1,Math.max(0,frac));
+ while(lv<d.lv&&e>=d.needFn(lv)){e-=d.needFn(lv);lv++}
+ if(lv>=d.lv){lv=d.lv;e=Math.min(e,d.exp);if(d.maxLv&&d.exp===0)e=0}
+ const need=(d.maxLv&&lv>=PLAYER_MAX_LV)?0:d.needFn(lv);
+ return{lv,exp:e,need,pct:need?Math.min(100,e/need*100):100}}
+const resItemIcon={fish:'icons/icon-res-fish.png',coin:'icons/icon-res-coin.png',ticket:'icons/icon-res-ticket.png',gem:'icons/icon-res-gem.png',expBooks:'ui2/items/exp-book.png',frag:'icons/icon-elem-paw.png'};
+function resRewardItems(obj){return Object.entries(obj||{}).filter(([,v])=>v>0).map(([k,v])=>({icon:A+(resItemIcon[k]||'icons/icon-ui-star.png'),num:v,title:(RES_META[k]||[k])[0]}))}
+function resDropItems(drops,gemDrops){const items=[];
+ (drops||[]).forEach(d=>items.push({icon:A+'equip/equip-'+d.slot+'.png',tier:equipTierLabel(d),color:Q_COLOR[d.q],title:equipTierLabel(d)+equipQualityLabel(d)+'·'+equipName(d)}));
+ (gemDrops||[]).forEach(g=>items.push({icon:gemIcon(g.type,g.lv),num:g.lv,color:GEM_DEFS[g.type].color,title:GEM_DEFS[g.type].stat+g.lv+'级'}));
+ return items}
+function resBandHtml(label,obj){const its=resRewardItems(obj);if(!its.length)return'';
+ return `<div class="resBand"><span>${label}</span>${its.map(i=>`<span class="bi" title="${i.title}">${img(i.icon)}${i.num}</span>`).join('')}</div>`}
+function resultPanelHtml(o){
+ const p=resExpData(o.playerExp,playerNeed,true);
+ const cats=(o.ups||[]).map(u=>({id:u.id,...resExpData(u,expNeedLv,false)}));
+ __resAnim={player:p,cats,done:false,sfxDone:false};
+ const p0=resExpAt(p,0);
+ const catCells=cats.map((c,i)=>{const s0=resExpAt(c,0);return `<div class="resCatCell" data-rescat="${i}">
+   ${c.ups?`<span class="resUpBadge">${powerArrowSvg(true,26)}</span>`:''}
+   <div class="ava">${img(A+'avatars/avatar-'+c.id+'.png')}<span class="lv" data-lv>Lv.${s0.lv}</span></div>
+   <div class="resBar" data-bar><i data-fill style="width:${s0.pct}%"></i></div>
+   <div class="g">+${c.gain}</div></div>`}).join('');
+ const cells=(o.items||[]).map((it,i)=>`<div class="resCell" style="--d:${900+i*80}ms;${it.color?'border-color:'+it.color:''}" title="${it.title||''}">
+   ${it.tier?`<span class="tier">${it.tier}</span>`:''}${img(it.icon,'it')}${it.num!=null?`<b>${it.num}</b>`:''}</div>`).join('');
+ return `<div class="resPanel" id="resPanel">
+  <div class="resMeta">${o.metaHtml||''}</div>
+  <div class="resPexp" data-resplayer style="${p.ups?'margin-top:52px':''}">
+   ${p.ups?`<span class="resStamp" data-stamp>Lv.${p.beforeLv} ${powerArrowSvg(true,24)} Lv.${p.lv}</span>`:''}
+   <div class="resPava"><span class="resPulseRing2"></span><span class="resPulseRing"></span>${img(A+'avatars/avatar-daju.png')}<div class="resLvBadge" data-badge>${p0.lv}</div></div>
+   <div class="resBarBox"><div class="resBarLabel"><span data-lv>Lv.${p0.lv}</span><span class="gain">+${p.gain}</span><span data-expnum>${p0.need?Math.floor(p0.exp)+'/'+p0.need:'MAX'}</span></div>
+   <div class="resBar" data-bar><i data-fill style="width:${p0.pct}%"></i></div></div></div>
+  <div class="resCatExp">${catCells}</div>
+  <div class="resDivider"></div>
+  <div class="resScrollWrap" id="resScrollWrap"><div class="resScroll" id="resScroll"><div class="resGrid">${cells}</div></div>
+   <div class="resFadeBot"></div><div class="resScrollHint" id="resScrollHint">${(o.items||[]).length}件 · 上滑</div></div>
+  <div class="resFoot">${o.footerHtml||''}</div></div>`}
+function animateResultPanel(){const panel=document.querySelector('#resPanel');if(!panel||!__resAnim)return;
+ const A2=__resAnim,sc=document.querySelector('#resScroll'),wrap=document.querySelector('#resScrollWrap');
+ const checkMore=()=>{if(sc&&wrap)wrap.classList.toggle('more',sc.scrollHeight>sc.clientHeight+4&&sc.scrollTop+sc.clientHeight<sc.scrollHeight-4)};
+ if(sc)sc.addEventListener('scroll',checkMore);requestAnimationFrame(checkMore);
+ const apply=(root,d,frac)=>{if(!root)return;const s=resExpAt(d,frac);
+  const fill=root.querySelector('[data-fill]');if(fill)fill.style.width=s.pct+'%';
+  const badge=root.querySelector('[data-badge]');if(badge)badge.textContent=s.lv;
+  const lv=root.querySelector('[data-lv]');if(lv)lv.textContent='Lv.'+s.lv;
+  const num=root.querySelector('[data-expnum]');if(num)num.textContent=s.need?Math.floor(s.exp)+'/'+s.need:'MAX';
+  if(d.ups&&frac>=1){root.classList.add('upped');const bar=root.querySelector('[data-bar]');if(bar)bar.classList.add('gold')}};
+ const proot=panel.querySelector('[data-resplayer]');
+ const croots=[...panel.querySelectorAll('[data-rescat]')];
+ const finish=()=>{if(A2.done)return;A2.done=true;panel.classList.add('done');
+  apply(proot,A2.player,1);croots.forEach((r,i)=>apply(r,A2.cats[i],1));
+  const st=panel.querySelector('[data-stamp]');if(st)st.classList.add('show');
+  panel.querySelectorAll('.resUpBadge').forEach(b=>b.classList.add('show'))};
+ panel.addEventListener('pointerdown',e=>{if(!e.target.closest('.resScroll'))finish()});
+ const t0=performance.now(),DUR=900;
+ const step=now=>{if(A2.done||!document.body.contains(panel))return;
+  const t=Math.min(1,(now-t0)/DUR),ease=1-Math.pow(1-t,3);
+  apply(proot,A2.player,ease);croots.forEach((r,i)=>apply(r,A2.cats[i],ease));
+  if(t<1)requestAnimationFrame(step);
+  else{ // C极简：印章先弹，角色绿箭头徽章依次弹，物资CSS逐格弹出
+   const st=panel.querySelector('[data-stamp]');if(st)st.classList.add('show');
+   if((A2.player.ups||A2.cats.some(c=>c.ups))&&!A2.sfxDone){A2.sfxDone=true;try{SFX.level()}catch(e){}}
+   panel.querySelectorAll('.resUpBadge').forEach((b,i)=>setTimeout(()=>{if(document.body.contains(b))b.classList.add('show')},150+i*160));
+   const n=panel.querySelectorAll('.resCell').length;
+   setTimeout(()=>{if(document.body.contains(panel))panel.classList.add('done')},120+n*80+450)}};
+ requestAnimationFrame(step)}
 /* ---------- 结算 ---------- */
 function showResult(r){const chests=['item-chest-blue','item-chest-purple','item-chest-red'];
  const labels=['成功通关','半血通关','完美通关'];
- const rewards=[[A+'icons/icon-res-fish.png',''+r.rewards.fish,'blue'],[A+'icons/icon-res-coin.png',''+r.rewards.coin,'gold'],
-  r.drop?[A+'equip/equip-'+r.drop.slot+'.png',equipTierLabel(r.drop),r.drop.q]:[A+'items/item-gift-box.png','1','purple'],
-  [A+'icons/icon-res-ticket.png',''+r.rewards.ticket,'purple'],[A+'icons/icon-res-gem.png',''+r.rewards.gem,'blue'],
-  [A+'icons/icon-res-heart.png',''+Math.round(r.defRatio*200),'red'],[A+'icons/icon-ui-star.png',''+r.tier,'gold'],(r.drops&&r.drops[1])?[A+'equip/equip-'+r.drops[1].slot+'.png',equipTierLabel(r.drops[1]),r.drops[1].q]:r.gift?[A+ITEMS[r.gift].icon,ITEMS[r.gift].name,'gold']:[A+'items/item-gift-box.png','2','green']];
+ const items=[...resRewardItems(r.rewards),
+  ...(r.books?[{icon:A+'ui2/items/exp-book.png',num:r.books,title:'经验书'}]:[]),
+  ...resDropItems(r.drops,r.gemDrops),
+  ...(r.gift?[{icon:A+ITEMS[r.gift].icon,num:1,color:'#e8a00c',title:ITEMS[r.gift].name}]:[])];
+ let foot=resBandHtml('首通',r.firstClear);
+ if(r.dropNotes&&r.dropNotes.length)foot+=`<div class="resBand" style="color:#ff9a8a">${r.dropNotes.join(' ')}</div>`;
+ if(r.win&&r.level.n===1&&r.firstClear)foot+=`<div class="resBand">新解锁 签到 · 背包</div>`;
+ if(r.win&&r.level.n===2&&r.firstClear)foot+=`<div class="resBand">新解锁 任务</div>`;
+ if(!r.win)foot+=stuckGuideHtml(r.level);
+ else if(r.level.n<MAX_LEVEL){const nx=LEVELS.find(l=>l.n===r.level.n+1);
+  if(nx)foot+=(levelPlayerLocked(nx.n)||teamPower()<nx.rec)?stuckGuideHtml(nx)
+   :`<div class="resPower ok">${lvLabel(nx.n)} 🔥 ${teamPower()}/${nx.rec} ✓</div>`}
  screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}
-  <div style="position:absolute;inset:0;background:linear-gradient(rgba(255,240,200,.12),rgba(90,45,5,.34))"></div>
-  <div style="position:relative;text-align:center;padding-top:calc(var(--sat,0px) + 40px + var(--extra,0px)*.1)">
-   ${img(A+'decor/decor-wheat.png','','position:absolute;left:92px;top:66px;width:96px;transform:scaleX(-1)')}
-   ${img(A+'decor/decor-wheat.png','','position:absolute;right:92px;top:66px;width:96px')}
-   ${img(A+'decor/decor-wheat-wreath.png','','position:absolute;left:50%;top:6px;transform:translateX(-50%);width:252px;opacity:.5;z-index:0')}<div class="title" style="font-size:72px;position:relative">${r.timeoutWin?'超时险胜':r.win?labels[r.tier-1]:'防线失守'}</div>
-      <div style="display:flex;justify-content:center;align-items:flex-end;margin-top:8px">
-    ${S.lineup.map(id=>img(A+'cats/cat-'+id+'.png','','width:206px;height:206px;filter:drop-shadow(0 6px 6px rgba(60,35,0,.4)) drop-shadow(0 0 18px rgba(255,220,130,.55));object-fit:contain')).join('')}</div>
-   ${r.win?`<div style="display:flex;justify-content:center;gap:44px;margin-top:-10px">${chests.map((c,i)=>`
-     <div style="text-align:center;opacity:${i<r.tier?1:.45}">${img(A+'items/'+c+'.png','','width:142px;height:142px;object-fit:contain;filter:drop-shadow(0 6px 6px rgba(60,35,0,.45)) '+(i<r.tier?'drop-shadow(0 0 24px rgba(255,210,62,.9))':'grayscale(.4)'))}
-     <div style="font-weight:900;color:#fff;font-size:24px;text-shadow:2px 2px 0 #8a4b12">${labels[i]}${i<r.tier?' ✓':''}</div></div>`).join('')}</div>`
-   :`<div class="creamPanel" style="margin:14px 70px;padding:20px 30px;font-size:26px;font-weight:800;color:#8a3a10;line-height:1.55">
-     击退 ${r.kills}/${r.total}${stuckGuideHtml(r.level)}</div>`}
-   ${r.win?`<div style="margin-top:6px;font-weight:900;font-size:27px;color:#fff;text-shadow:2px 2px 0 #8a4b12">本局 <span style="color:#ffd23e;font-size:34px;letter-spacing:4px">${'★'.repeat(r.tier)}</span><span style="color:#d8c49a;font-size:34px;letter-spacing:4px">${'★'.repeat(3-r.tier)}</span> · 最佳 <span style="color:#ffd23e;font-size:34px;letter-spacing:4px">${'★'.repeat(r.bestStar||r.tier)}</span><span style="color:#d8c49a;font-size:34px;letter-spacing:4px">${'★'.repeat(3-(r.bestStar||r.tier))}</span>${r.isNewBest?' <span style="background:#e83a2a;border:2px solid #fff;border-radius:14px;padding:2px 16px;font-size:24px">新纪录！</span>':''}</div>`:''}
-   <div class="creamPanel" style="margin:14px 30px 0;padding:16px 22px">
-    <div style="font-weight:900;color:#fff3dc;font-size:24px;margin-bottom:10px;line-height:1.35">${r.win?'通关奖励':'素材'} · 击退 ${r.kills} · ${Math.floor(r.time/60)}:${String(Math.floor(r.time%60)).padStart(2,'0')}${r.timeoutWin?' · 70%':''}</div>
-    <div style="font-weight:800;color:#ffd76a;font-size:25px;margin-bottom:10px">人物经验 +${r.playerExp?r.playerExp.gain:0} · Lv.${playerLv()}${r.playerExp&&r.playerExp.ups?' 🎉升级':''} · 上阵角色经验 +${r.catExp||0}${(r.ups||[]).filter(u=>u.ups).map(u=>' · '+catById(u.id).name+'升级Lv.'+S.cats[u.id].lv+'🎉').join('')} · 经验书 +${r.books||0}</div>
-    <div class="rewardGrid">${rewards.map(([src,txt,q])=>`<div class="rewardCell">${img(U+'ui-quality-'+q+'.png','frame')}${img(src,'it')}<b>${txt}</b></div>`).join('')}</div>
-    ${(r.drops&&r.drops.length)?`<div style="font-weight:900;font-size:24px;color:#ffd76a;margin-top:10px">装备掉落：${r.drops.map(d=>`<span style="color:${Q_COLOR[d.q]}">${equipTierLabel(d)}${equipQualityLabel(d)}·${equipName(d)}</span>`).join('　')}${(r.dropNotes&&r.dropNotes.length)?' <span style="color:#e83a2a">'+r.dropNotes.join(' ')+'</span>':''}</div>`:''}
-    ${(r.gemDrops&&r.gemDrops.length)?`<div style="font-weight:900;font-size:24px;color:#ffd76a;margin-top:6px">宝石掉落：${r.gemDrops.map(g=>img(gemIcon(g.type,g.lv),'','width:38px;height:38px;object-fit:contain;vertical-align:-10px;border-radius:8px')+'<span style="color:'+GEM_DEFS[g.type].color+'">'+GEM_DEFS[g.type].stat+g.lv+'级</span>').join(' ')}</div>`:''}
-    ${r.firstClear?`<div style="font-weight:900;font-size:24px;color:#2e8b1f;margin-top:6px">首通奖励：${rewardText(r.firstClear)}</div>`:''}
-    ${r.win&&r.level.n===1&&r.firstClear?`<div style="font-weight:900;font-size:24px;color:#ffd76a;margin-top:6px">🎉 新解锁：签到 · 背包</div>`:''}
-    ${r.win&&r.level.n===2&&r.firstClear?`<div style="font-weight:900;font-size:24px;color:#ffd76a;margin-top:6px">🎉 新解锁：任务</div>`:''}
-    ${r.win&&r.level.n<MAX_LEVEL?(()=>{const nx=LEVELS.find(l=>l.n===r.level.n+1);return nx&&(levelPlayerLocked(nx.n)||teamPower()<nx.rec)?stuckGuideHtml(nx):`<div style="font-weight:900;font-size:24px;color:#2e8b1f;margin-top:6px">下一关 ${lvLabel(nx.n)} 🔥 ${teamPower()}/${nx.rec} ✓</div>`})():''}
-    ${(r.gift&&r.drops&&r.drops[1])?`<div style="font-weight:900;font-size:24px;color:#ffd76a;margin-top:6px">${ITEMS[r.gift].name}</div>`:''}
-   </div>
-   <div style="display:flex;gap:16px;justify-content:center;align-items:center;margin-top:calc(18px + var(--extra,0px)*.06)">
+  <div style="position:absolute;inset:0;background:linear-gradient(rgba(10,30,48,.28),rgba(6,22,36,.58))"></div>
+  <div class="resWrap">
+   <div class="title" style="font-size:56px;position:relative">${r.timeoutWin?'超时险胜':r.win?labels[r.tier-1]:'防线失守'}</div>
+   <div class="resCats">${S.lineup.map(id=>img(A+'cats/cat-'+id+'.png')).join('')}</div>
+   ${r.win?`<div class="resChests">${chests.map((c,i)=>`
+     <div style="opacity:${i<r.tier?1:.45}">${img(A+'items/'+c+'.png')}${labels[i]}${i<r.tier?' ✓':''}</div>`).join('')}</div>
+   <div class="resStars">本局 <b>${'★'.repeat(r.tier)}</b><span class="dim">${'★'.repeat(3-r.tier)}</span> · 最佳 <b>${'★'.repeat(r.bestStar||r.tier)}</b><span class="dim">${'★'.repeat(3-(r.bestStar||r.tier))}</span>${r.isNewBest?' <span style="background:#e83a2a;border:2px solid #fff;border-radius:12px;padding:1px 14px;font-size:21px">新纪录！</span>':''}</div>`:''}
+   ${resultPanelHtml({playerExp:r.playerExp,ups:r.ups,items,footerHtml:foot,
+    metaHtml:`<span>${img(A+'icons/icon-elem-paw.png')}${r.kills}${r.win?'':'/'+r.total}</span><span>⏱ ${Math.floor(r.time/60)}:${String(Math.floor(r.time%60)).padStart(2,'0')}</span>${r.timeoutWin?'<span>70%</span>':''}`})}
+   <div class="resBtns">
     ${btn(arrowSvg('left',22)+' 返回','btn-secondary','showHome()','style="width:170px;font-size:22px"')}
     ${btn('再来一局','btn-secondary',`replayLevel(${r.level.n})`,'style="width:220px;font-size:28px"')}
     ${r.win&&r.level.n<MAX_LEVEL?btn('下一关 '+arrowSvg('right',26),'btn-primary',`nextLevel(${r.level.n})`,'style="width:252px;font-size:32px"')
@@ -635,6 +702,7 @@ function showResult(r){const chests=['item-chest-blue','item-chest-purple','item
       :btn('去穿装备','btn-primary',"showChar(S.lineup[0])",'style="width:252px;font-size:32px"')}
    </div>
   </div>`);
+ animateResultPanel();
 }
 function replayLevel(n){S.selLevel=n;save();enterBattle()}
 function nextLevel(n){S.selLevel=Math.min(MAX_LEVEL,n+1);viewChapter=chapterOf(S.selLevel);viewMap=mapOf(S.selLevel);save();
@@ -778,7 +846,7 @@ function oneClickUpgrade(){const id=S.selCat,st=S.cats[id];
  if(!(S.expBooks>0)){toast('经验书不足，可去商城购买');backCtx='detail';showShop('item');return}
  const plan=upgradePlan(id);
  if(plan.books<=0){toast('金币不足，通关/任务可获得金币');return}
- const before=catPower(id);S.coin-=plan.fee;S.expBooks-=plan.books;const ups=gainCatExp(id,plan.books*50);save();SFX.level();showDetail(id);
+ const before=catPower(id);S.coin-=plan.fee;S.expBooks-=plan.books;gainCatExp(id,plan.books*50);save();SFX.level();showDetail(id);
  if(ups)powerToast(before,catPower(id));else toast(`经验 +${plan.books*50}（${st.exp}/${expNeedLv(st.lv)}）`)}
 function doFishBook(){const r=fishExchangeBook();if(r.err){toast(r.err);return}
  SFX.gacha();showDetail(S.selCat);toast('经验书 +1，今日还可换 '+r.left+' 本')}
@@ -791,7 +859,7 @@ function useExpBook(n){const st=S.cats[S.selCat];
  let simLv=st.lv,simExp=(st.exp||0)+use*50,fee=0;const cap=catLvCap(S.selCat);
  while(simLv<cap&&simExp>=expNeedLv(simLv)){fee+=upgradeCoinCost(simLv);simExp-=expNeedLv(simLv);simLv++}
  if(S.coin<fee){toast(`金币不足：本次升级需 ${fee} 金币，当前 ${S.coin}（通关/任务获得）`);return}
- const before=catPower(S.selCat);S.coin-=fee;S.expBooks-=use;const ups=gainCatExp(S.selCat,use*50);save();SFX.level();showDetail(S.selCat);
+ const before=catPower(S.selCat);S.coin-=fee;S.expBooks-=use;gainCatExp(S.selCat,use*50);save();SFX.level();showDetail(S.selCat);
  if(ups)powerToast(before,catPower(S.selCat));else toast(`经验 +${use*50}（${st.exp}/${expNeedLv(st.lv)}）`)}
 function upgradeCat(){useExpBook(1)}
 /* ---------- 背包（道具/礼包/整理） + 穿戴装备单独页（用户反馈8） ---------- */
@@ -1230,40 +1298,28 @@ async function showEndlessBoard(tab){
 }
 function showEndlessResult(r){
  const sc=r.score;
+ const items=[...resRewardItems(r.rewards),...resDropItems(r.drops,r.gemDrops)];
+ let foot=`<div id="endlessRankLine" class="resBand" style="color:#ffd76a">${r.scored?(r.runId?'正在提交成绩到本地排行榜…':'本地计分（后端未启动，不上榜）'):'练习模式不上榜'}</div>`;
+ if(r.skinsGot&&r.skinsGot.length)foot+=`<div class="resBand">皮肤解锁 ${r.skinsGot.join('、')}</div>`;
+ (r.milestones||[]).forEach(m=>{foot+=resBandHtml('里程碑 '+m.wave+'波',m.reward);
+  if(m.title)foot+=`<div class="resBand">称号「${m.title}」</div>`});
  screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}
-  <div style="position:absolute;inset:0;background:linear-gradient(rgba(255,240,200,.12),rgba(90,45,5,.34))"></div>
-  <div style="position:relative;text-align:center;padding-top:calc(var(--sat,0px) + 36px + var(--extra,0px)*.08)">
-   ${img(A+'decor/decor-wheat.png','','position:absolute;left:92px;top:60px;width:96px;transform:scaleX(-1)')}
-   ${img(A+'decor/decor-wheat.png','','position:absolute;right:92px;top:60px;width:96px')}
-   <div class="title" style="font-size:64px">${r.retreat?'撤退结算':'鼠潮结算'}</div>
-   <div style="display:inline-block;background:rgba(16,52,74,.94);border:2.5px solid rgba(245,185,63,.65);border-radius:16px;padding:2px 28px;font-weight:900;color:#ffd76a;font-size:25px">
+  <div style="position:absolute;inset:0;background:linear-gradient(rgba(10,30,48,.28),rgba(6,22,36,.58))"></div>
+  <div class="resWrap">
+   <div class="title" style="font-size:56px">${r.retreat?'撤退结算':'鼠潮结算'}</div>
+   <div style="display:inline-block;margin:6px auto 0;background:rgba(16,52,74,.94);border:2.5px solid rgba(245,185,63,.65);border-radius:16px;padding:2px 28px;font-weight:900;color:#ffd76a;font-size:24px">
     鼠潮无尽 · 层级${'ⅠⅡⅢⅣⅤⅥ'[r.tier-1]} · ${r.scored?'计分挑战':'练习模式'} · 词缀 ${r.affix.name}</div>
-   <div style="font-weight:900;color:#fff;font-size:30px;text-shadow:2px 2px 0 #8a4b12;margin-top:14px">总积分</div>
-   <div style="font-weight:900;color:#ffd23e;font-size:84px;line-height:1.05;text-shadow:3px 3px 0 #8a4b12,0 0 30px rgba(255,210,62,.8)">${sc.total.toLocaleString()}</div>
-   ${r.isNewBest?'<span style="background:#e83a2a;border:2px solid #fff;border-radius:14px;padding:2px 18px;font-weight:900;color:#fff;font-size:25px">新纪录！</span>':''}
-   <div class="creamPanel" style="margin:16px 30px 0;padding:18px 26px;text-align:left">
-    <div style="font-weight:900;color:#fff3dc;font-size:26px;line-height:1.65">
-     到达第 ${r.reached} 波 · 击退 ${r.kills} 只 · ${Math.floor(r.time/60)}分${Math.floor(r.time%60)}秒 · 三选一 ${r.choices} 次<br>
-     波次分 ${sc.waveScore.toLocaleString()} · 进度分 ${sc.progressScore.toLocaleString()} · 击退分 ${sc.killScore.toLocaleString()}<br>
-     速度分 ${sc.speedScore.toLocaleString()} · 防线分 ${sc.defScore.toLocaleString()} · 词缀系数 ×${sc.coef.toFixed(2)}
-    </div>
-    <div id="endlessRankLine" style="font-weight:900;color:#d43a2a;font-size:25px;margin-top:8px">
-     ${r.scored?(r.runId?'正在提交成绩到本地排行榜…':'本地计分（后端未启动，不上榜）'):'练习模式不上榜'}</div>
-    <div style="font-weight:800;color:#ffd76a;font-size:24px;margin-top:8px;line-height:1.6">
-     单局奖励：${rewardText(r.rewards)}（每日封顶，超限10%）<br>
-     人物经验 +${r.playerExp?r.playerExp.gain:0} · Lv.${playerLv()}${r.playerExp&&r.playerExp.ups?' 🎉升级':''} · 上阵角色经验 +${r.catExp}${(r.ups||[]).filter(u=>u.ups).map(u=>' · '+catById(u.id).name+'升级Lv.'+S.cats[u.id].lv+'🎉').join('')}
-     ${r.drops.length?'<br>装备掉落：'+r.drops.map(d=>`<span style="color:${Q_COLOR[d.q]}">${equipTierLabel(d)}${equipQualityLabel(d)}·${equipName(d)}</span>`).join('　'):''}
-     ${(r.gemDrops&&r.gemDrops.length)?'<br>宝石掉落：'+r.gemDrops.map(g=>'<span style="color:'+GEM_DEFS[g.type].color+'">'+GEM_DEFS[g.type].stat+g.lv+'级</span>').join(' '):''}
-     ${(r.skinsGot&&r.skinsGot.length)?'<br><span style="color:#d43a8a">✨ 皮肤解锁：'+r.skinsGot.join('、')+'</span>':''}
-     ${r.milestones.length?'<br><span style="color:#2e8b1f">里程碑达成：'+r.milestones.map(m=>'第'+m.wave+'波 '+rewardText(m.reward)+(m.title?' + 称号「'+m.title+'」':'')).join('；')+'</span>':''}
-    </div>
-   </div>
-   <div style="display:flex;gap:16px;justify-content:center;align-items:center;margin-top:calc(20px + var(--extra,0px)*.06)">
+   <div style="font-weight:900;color:#ffd23e;font-size:76px;line-height:1.08;text-shadow:3px 3px 0 #8a4b12,0 0 30px rgba(255,210,62,.8)">${sc.total.toLocaleString()}${r.isNewBest?' <span style="background:#e83a2a;border:2px solid #fff;border-radius:14px;padding:2px 18px;font-weight:900;color:#fff;font-size:25px;vertical-align:18px">新纪录！</span>':''}</div>
+   <div style="font-weight:800;color:#cfe6f2;font-size:21px">波次 ${sc.waveScore.toLocaleString()} · 进度 ${sc.progressScore.toLocaleString()} · 击退 ${sc.killScore.toLocaleString()} · 速度 ${sc.speedScore.toLocaleString()} · 防线 ${sc.defScore.toLocaleString()} · ×${sc.coef.toFixed(2)}</div>
+   ${resultPanelHtml({playerExp:r.playerExp,ups:r.ups,items,footerHtml:foot,
+    metaHtml:`<span>${img(A+'icons/icon-elem-paw.png')}${r.kills}</span><span>第 ${r.reached} 波</span><span>⏱ ${Math.floor(r.time/60)}:${String(Math.floor(r.time%60)).padStart(2,'0')}</span><span>三选一 ${r.choices}</span>`})}
+   <div class="resBtns">
     ${btn(arrowSvg('left',22)+' 返回','btn-secondary','showEndless()','style="width:196px;font-size:28px"')}
     ${btn('再来一局','btn-secondary',`enterEndless(${r.scored&&endlessScoredLeft()>0})`,'style="width:220px;font-size:28px"')}
     ${btn('本地排行榜 '+arrowSvg('right',24),'btn-primary',"showEndlessBoard('division')",'style="width:280px;font-size:30px"')}
    </div>
   </div>`);
+ animateResultPanel();
  // 排名挑战提交服务端算分上榜（服务端重算，改分无效）
  if(r.scored&&r.runId){
   CloudStore.endlessSubmit(r.runId,r.detail).then(res=>{
@@ -1274,7 +1330,6 @@ function showEndlessResult(r){
    if(line)line.textContent='成绩提交失败：'+e.message+'（本地最佳已保存）'});
  }
 }
-
 
 
 /* ---------- 皮肤页：预览演示（弹道+大招）先看后买 ---------- */

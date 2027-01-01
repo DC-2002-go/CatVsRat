@@ -219,22 +219,22 @@ const playerLv=()=>playerState().lv;
 const playerExpPct=()=>{const p=playerState();return p.lv>=PLAYER_MAX_LV?100:Math.min(100,p.exp/playerNeed(p.lv)*100)};
 const levelPlayerLocked=n=>n>=S.progress&&playerLv()<n; // 前沿关闸门；n<progress回刷不受限
 function gainPlayerExp(amount){const p=playerState();amount=Math.max(0,Math.round(amount||0));
- const before=p.lv;p.exp+=amount;
+ const before=p.lv,beforeExp=p.exp;p.exp+=amount;
  while(p.lv<PLAYER_MAX_LV&&p.exp>=playerNeed(p.lv)){p.exp-=playerNeed(p.lv);p.lv++}
  if(p.lv>=PLAYER_MAX_LV)p.exp=0;
- return{gain:amount,ups:p.lv-before,lv:p.lv,exp:p.exp,need:p.lv>=PLAYER_MAX_LV?0:playerNeed(p.lv)}}
+ return{gain:amount,ups:p.lv-before,beforeLv:before,beforeExp,lv:p.lv,exp:p.exp,need:p.lv>=PLAYER_MAX_LV?0:playerNeed(p.lv)}}
 const playerExpForLevel=(n,win,first,kills,total)=>win?Math.round(playerNeed(n)*(first?.9:.35))
  :(total>0&&kills>=total*.3?Math.round(playerNeed(n)*.1):0);
 const catLvCap=id=>{const st=S.cats[id];            // 星级上限与人物等级取小（替换原章节上限）
  return Math.min(10+st.star*10,playerLv())};
-function gainCatExp(id,amount){const st=S.cats[id];if(!st||!st.owned)return 0;
- if(st.exp==null)st.exp=0;let ups=0;const cap=catLvCap(id);
- if(st.lv>=cap){st.exp=Math.min(st.exp,expNeedLv(st.lv)-1);return 0}
- st.exp+=amount;
- while(st.lv<cap&&st.exp>=expNeedLv(st.lv)){st.exp-=expNeedLv(st.lv);st.lv++;ups++}
+function gainCatExp(id,amount){const st=S.cats[id];amount=Math.max(0,Math.round(amount||0));
+ if(!st||!st.owned)return{gain:0,ups:0,beforeLv:1,beforeExp:0,lv:1,exp:0,need:expNeedLv(1)};
+ if(st.exp==null)st.exp=0;let ups=0;const cap=catLvCap(id),beforeLv=st.lv,beforeExp=st.exp;
+ if(st.lv<cap){st.exp+=amount;
+  while(st.lv<cap&&st.exp>=expNeedLv(st.lv)){st.exp-=expNeedLv(st.lv);st.lv++;ups++}}
  if(st.lv>=cap)st.exp=Math.min(st.exp,expNeedLv(st.lv)-1);
  if(ups)trackStat('upgrades',ups);
- return ups}
+ return{gain:amount,ups,beforeLv,beforeExp,lv:st.lv,exp:st.exp,need:expNeedLv(st.lv),cap}}
 
 /* ============ 升星 / 分解（用户反馈7） ============
    重复角色不再自动转碎片自动升星：抽到重复 = 本体 dupe+1，玩家二选一：

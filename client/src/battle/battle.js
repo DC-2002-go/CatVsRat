@@ -513,7 +513,7 @@ function endBattle(win){if(B.over)return;
  trackStat('battles');trackStat('kills',B.kills);
  const catExp=catExpReward(lv,win);
  const playerExp=gainPlayerExp(playerExpForLevel(lv,win,!prevBest,B.kills,B.total)); // 人物经验：首通90%/回刷35%/失败10%(击退>=30%)
- const ups=S.lineup.map(id=>({id,ups:gainCatExp(id,catExp)}));
+ const ups=S.lineup.map(id=>({id,...gainCatExp(id,catExp)}));
  const books=expBookReward(lv,win);S.expBooks=(S.expBooks||0)+books;
  let gift=null;if(win&&tier===3){gift=B.level.chapter>=3?'gift_mix':B.level.chapter>=2||lv>=4?'gift_ticket':'gift_fish';
   if(!S.items)S.items={};S.items[gift]=(S.items[gift]||0)+1}
@@ -546,7 +546,7 @@ function endEndless(win){ // win=true 仅表示主动撤退；防线攻破 win=f
  const expFactor=en.daily.expRuns<2?1:0.3;
  const catExp=Math.round((40+reached*25)*expFactor);en.daily.expRuns++;
  const playerExp=gainPlayerExp(Math.round(e.clearedWaves.reduce((a,w)=>a+Math.round((6+w)*(1+playerLv()/50)),0)*expFactor)); // 每清一波人物经验，每日前2局全额后30%
- const ups=S.lineup.map(id=>({id,ups:gainCatExp(id,catExp)}));
+ const ups=S.lineup.map(id=>({id,...gainCatExp(id,catExp)}));
  // 装备掉落：精英波25%/BOSS波60%，等阶=min(层级阶,已通关章节)，红色半概率+每周上限1
  const drops=[];const week=endlessWeek();
  if(en.weeklyRed.week!==week.key)en.weeklyRed={week:week.key,used:0};
