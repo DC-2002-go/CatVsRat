@@ -803,6 +803,7 @@ function openGift(id){const r=useItem(id);
  </div></div>`}
 /* ---------- 穿戴装备单独页：每猫独立 + 职业适配 ---------- */
 let wearSlot='claw';
+const wearDelta=(id,it,cur)=>Math.round(equipScore(id,it)*(1+(it.forge||0)*.04)-(cur?equipScore(id,cur)*(1+(cur.forge||0)*.04):0));
 function showWear(catId,slot){if(catId)S.selCat=catId;if(slot)wearSlot=slot;
  const id=S.selCat,c=catById(id),st=S.cats[id],eq=catEquipOf(id),es=equipStatsFor(id);
  const owned=CATS.filter(x=>S.cats[x.id].owned);
@@ -810,8 +811,8 @@ function showWear(catId,slot){if(catId)S.selCat=catId;if(slot)wearSlot=slot;
  const slots=SLOTS.map(s=>{const it=S.bag.find(b=>b.uid===eq[s.id]);
   return `<div class="slotBox ${wearSlot===s.id?'slotSel':''}" style="left:${pos[s.id][0]}px;top:${pos[s.id][1]}px" onclick="showWear('${id}','${s.id}')">
    ${img(U+'ui-quality-'+(it?it.q:'grey')+'.png','frame')}${img(A+'equip/equip-'+s.id+'.png','it')}
-   <label>${s.name}${it?' '+equipTierLabel(it)+' Lv.'+it.lv:''}</label>
-   ${it?`<span class="fitTag" style="background:${fitMul(id,it)>1?'#2e8b1f':fitMul(id,it)<1?'#d43a2a':'#a86a24'}">${fitLabel(id,it)}</span>`:''}</div>`}).join('');
+   <label>${s.name}${it?' Lv.'+it.lv:''}</label>
+   ${it?`<span class="fitTag" style="background:${fitMul(id,it)>1?'#2e8b1f':fitMul(id,it)<1?'#d43a2a':'#a86a24'}">${fitMul(id,it)>1?'适配':fitMul(id,it)<1?'不适配':''}</span>`:''}</div>`}).join('');
  const cur=S.bag.find(b=>b.uid===eq[wearSlot]);
  const cands=[...S.bag].filter(b=>b.slot===wearSlot)
   .sort((a,b)=>equipScore(id,b)-equipScore(id,a));
@@ -819,9 +820,8 @@ function showWear(catId,slot){if(catId)S.selCat=catId;if(slot)wearSlot=slot;
  screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}${resBar()}
  ${backBtnTo('bag')}
  <div style="position:relative;text-align:center;padding-top:76px">
-  <div class="title" style="font-size:54px">穿戴装备</div>
-  <div style="display:inline-block;background:rgba(16,52,74,.94);border:3px solid ${CLS[c.cls].color};border-radius:16px;padding:2px 26px;font-weight:900;color:${CLS[c.cls].color};font-size:26px">
-   ${c.name} · ${CLS[c.cls].name} · 适配装备属性+25%，不适配只有60%</div>
+  <div class="title" style="font-size:48px">穿戴装备</div>
+  <div style="font-weight:900;color:${CLS[c.cls].color};font-size:24px">${c.name} · ${CLS[c.cls].name}</div>
  </div>
  <div style="display:flex;gap:12px;justify-content:center;margin-top:12px;position:relative;z-index:6">
   ${owned.map(x=>`<div style="text-align:center;cursor:pointer;opacity:${x.id===id?1:.65}" onclick="showWear('${x.id}')">
@@ -831,36 +831,32 @@ function showWear(catId,slot){if(catId)S.selCat=catId;if(slot)wearSlot=slot;
  ${slots}
  <div style="position:absolute;left:50%;top:calc(414px + var(--extra,0px)*.15);transform:translateX(-50%);text-align:center">
   ${img(A+'portraits/portrait-'+id+'.png','','width:262px;height:349px;filter:drop-shadow(0 6px 6px rgba(60,35,0,.4)) drop-shadow(0 0 20px rgba(255,220,130,.5));object-fit:contain')}
-  <div style="font-weight:900;color:#fff;font-size:26px;text-shadow:2px 2px 0 #8a4b12;margin-top:-8px">
-   ${c.name} 战力 ${catPower(id)}（装备+${es.power}）</div>
-  <div style="font-weight:800;color:#fff3dc;font-size:22px;text-shadow:1px 1px 0 #8a4b12">
-   装备总加成 攻+${Math.round(es.atk)} 暴+${Math.round(es.crit)}% 生命+${Math.round(es.hp)} 治疗+${Math.round(es.heal)}</div>
+  <div style="font-weight:900;color:#ff7a2a;font-size:40px;text-shadow:2px 2px 0 #5a2400,0 0 18px rgba(255,122,42,.55);margin-top:-6px">战力 ${catPower(id)}</div>
+  <div style="font-weight:800;color:#fff3dc;font-size:21px;text-shadow:1px 1px 0 #8a4b12">装备 +${es.power}</div>
  </div>
- <div class="creamPanel" style="position:absolute;left:24px;right:24px;bottom:calc(104px + var(--sab,0px));padding:12px 18px;max-height:calc(252px + var(--extra,0px)*.3);overflow-y:auto">
+ <div class="creamPanel" style="position:absolute;left:24px;right:24px;bottom:calc(104px + var(--sab,0px));padding:16px 20px;max-height:calc(252px + var(--extra,0px)*.3);overflow-y:auto">
   <div style="font-weight:900;color:#fff3dc;font-size:25px;margin-bottom:10px">
-   ${SLOTS.find(s=>s.id===wearSlot).name}部位 · 当前${cur?equipTierLabel(cur)+equipQualityLabel(cur)+' '+equipName(cur)+' Lv.'+cur.lv+'（'+statTxt(cur)+'）':'未穿戴'}
+   ${SLOTS.find(s=>s.id===wearSlot).name}${cur?' · '+equipName(cur)+' Lv.'+cur.lv+' · '+statTxt(cur):' · 未穿戴'}
    ${cur?`<span class="miniBtn" style="font-size:21px;padding:4px 14px;margin-left:10px" onclick="doUnequip('${id}','${wearSlot}')">卸下</span>
-   <span class="miniBtn gold" style="font-size:21px;padding:4px 14px" onclick="doForge(${cur.uid})">锻造+${cur.forge||0}/5 · ${forgeCost(cur)}金币</span>
-   <span class="miniBtn" style="font-size:21px;padding:4px 14px" onclick="doReforge(${cur.uid})">重铸副词条 · ${reforgeCost(cur)}金币</span>`:''}</div>
+   <span class="miniBtn gold" style="font-size:21px;padding:4px 14px" onclick="doForge(${cur.uid})">锻造 ${forgeCost(cur)}金</span>
+   <span class="miniBtn" style="font-size:21px;padding:4px 14px" onclick="doReforge(${cur.uid})">重铸 ${reforgeCost(cur)}金</span>`:''}</div>
   ${cands.length?cands.map(it=>{const owner=equipOwner(it.uid),mine=owner===id;
    return `<div class="taskRow" style="padding:8px 4px">
     <div style="position:relative;width:76px;height:76px;flex:0 0 auto">
      ${img(U+'ui-quality-'+it.q+'.png','','position:absolute;inset:0;width:100%;height:100%;object-fit:fill')}
      ${img(A+'equip/equip-'+it.slot+'.png','','position:absolute;inset:8px;width:60px;height:60px;object-fit:contain')}</div>
     <div style="flex:1">
-     <div style="font-weight:900;color:#fff3dc;font-size:26px"><span style="color:${Q_COLOR[it.q]}">${equipTierLabel(it)}${equipQualityLabel(it)}</span> ${equipName(it)} Lv.${it.lv}${it.forge?' +'+it.forge:''}
-      <span style="color:${CLS[it.cls||'any'].color}">${CLS[it.cls||'any'].name}</span>
-      <span style="color:${fitMul(id,it)>1?'#2e8b1f':fitMul(id,it)<1?'#d43a2a':'#a86a24'}">${fitLabel(id,it)}</span></div>
-     <div style="font-weight:800;color:#ffd76a;font-size:22px">${statTxt(it)}${owner&&!mine?' · '+catById(owner).name+'穿戴中（穿戴将转移）':''}</div>
+     <div style="font-weight:900;color:#fff3dc;font-size:25px"><span style="color:${Q_COLOR[it.q]}">${equipTierLabel(it)}</span> ${equipName(it)} Lv.${it.lv}${it.forge?' +'+it.forge:''}${owner&&!mine?' <span style="font-size:20px;color:#9fc3d8">'+catById(owner).name+'穿戴中</span>':''}</div>
+     <div style="font-weight:800;color:#ffd76a;font-size:22px;margin-top:4px">${statTxt(it)}${mine?'':' <span style="color:'+(wearDelta(id,it,cur)>=0?'#3ddc5a':'#ff5a4a')+';font-size:24px">'+(wearDelta(id,it,cur)>=0?'▲ +':'▼ ')+wearDelta(id,it,cur)+' 战力</span>'}</div>
     </div>
     ${mine?'<div class="taskBtn done">已穿戴</div>'
       :`<div class="miniBtn gold" onclick="doWear('${id}',${it.uid})">穿戴</div>`}
    </div>`}).join('')
   :`<div style="text-align:center;padding:26px 0;font-weight:900;color:#ffd76a;font-size:26px">
-     背包里还没有这个部位的装备，通关关卡掉落</div>`}
+     暂无该部位装备</div>`}
  </div>
  <div style="position:absolute;bottom:calc(16px + var(--sab,0px));left:0;right:0;text-align:center">
-  ${btn('🐾 一键装备最适配 '+arrowSvg('right',24),'btn-primary',`doAutoWear('${id}')`)}</div>`)}
+  ${btn('一键最适配 '+arrowSvg('right',24),'btn-primary',`doAutoWear('${id}')`)}</div>`)}
 function doWear(catId,uid){const before=catPower(catId),r=wearEquipTo(catId,uid);
  if(r.err){toast(r.err);return}
  SFX.level();showWear(catId);
