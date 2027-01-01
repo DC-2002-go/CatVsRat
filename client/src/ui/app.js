@@ -44,33 +44,35 @@ function toast(msg){const t=el('div','toast',msg);stage.appendChild(t);setTimeou
 const RES_META={fish:['鱼干','icon-res-fish'],coin:['金币','icon-res-coin'],ticket:['招募券','icon-res-ticket'],gem:['钻石','icon-res-gem'],expBooks:['经验书','icon-ui-star'],frag:['角色碎片','icon-elem-paw']};
 function rewardText(r,sign='+'){return Object.entries(r||{}).filter(([,v])=>v).map(([k,v])=>((RES_META[k]||[k])[0])+sign+v).join(' ')}
 function rewardIcons(r){return Object.entries(r||{}).filter(([,v])=>v).map(([k,v])=>{const m=RES_META[k]||[k,'icon-ui-star'];
- return `<span class="rewItem">${img(A+'icons/'+m[1]+'.png')}${m[0]}x${v}</span>`}).join('')}
+ return `<span class="rewItem" title="${m[0]}">${img(A+'icons/'+m[1]+'.png')}${v}</span>`}).join('')}
+/* 资源消耗统一：图标 + 持有/所需，禁止 × 与文字描述；持有不足数字红色（2027-01-02用户反馈） */
+const costIcon=(icon,have,need,size=40)=>`<span style="display:inline-flex;align-items:center;gap:8px">${img(A+'icons/'+icon+'.png','','width:'+size+'px;height:'+size+'px;object-fit:contain')}<span style="${have<need?'color:#ff4d4d':''}">${have}</span>${need>0?`<span style="font-size:22px;opacity:.75">/${need}</span>`:''}</span>`;
 
 /* ---------- 钻石用途（用户反馈：钻石干啥的要看得见） ----------
    钻石是高级货币，只在顶部货币栏显示、不进背包。用途：补签5 / 三选一刷新3（免费次数用完后）/
    防线失守复活继续10（每局1次）/ 兑换招募券·经验书·鱼干。获取：签到/任务/完美通关/礼包 */
 const GEM_USES=[
- {icon:'icon-res-ticket',name:'兑换招募券 ×3',cost:10,desc:'招募新角色/升星本体',act:"gemExchange('ticket',3,10)"},
- {icon:'icon-ui-star',name:'兑换经验书 ×5',cost:5,desc:'给角色升级 +50经验/本',act:"gemExchange('expBooks',5,5)"},
- {icon:'icon-res-fish',name:'兑换鱼干 ×1000',cost:5,desc:'通用货币',act:"gemExchange('fish',1000,5)"},
- {icon:'icon-res-gem',name:'漏签补签',cost:5,desc:'在签到页点漏签日补签',act:"closeGemShop();showSign()"},
- {icon:'icon-elem-paw',name:'三选一刷新',cost:3,desc:'战斗中免费刷新用完后可用',act:"toast('战斗中选择强化时，免费刷新用完会出现钻石刷新')"},
+ {icon:'icon-res-ticket',name:'招募券 3',cost:10,desc:'',act:"gemExchange('ticket',3,10)"},
+ {icon:'icon-ui-star',name:'经验书 5',cost:5,desc:'+50/本',act:"gemExchange('expBooks',5,5)"},
+ {icon:'icon-res-fish',name:'鱼干 1000',cost:5,desc:'',act:"gemExchange('fish',1000,5)"},
+ {icon:'icon-res-gem',name:'漏签补签',cost:5,desc:'',act:"closeGemShop();showSign()"},
+ {icon:'icon-elem-paw',name:'三选一刷新',cost:3,desc:'',act:"toast('战斗中选择强化时，免费刷新用完会出现钻石刷新')"},
  {icon:'icon-elem-fire',name:'角色皮肤',cost:90,desc:'熔火灶神 / 森罗花灵 / 雷霆信使 / 百花天女',act:"closeGemShop();showSkins(S.selCat||S.lineup[0])"},
- {icon:'icon-res-heart',name:'复活继续',cost:10,desc:'防线失守时恢复50%耐久继续打，每局1次',act:"toast('防线失守时会自动弹出复活继续')"},
+ {icon:'icon-res-heart',name:'复活继续',cost:10,desc:'恢复50%耐久',act:"toast('防线失守时会自动弹出复活继续')"},
 ];
 function showGemShop(){
  let box=document.querySelector('#gemBox');
  if(!box){box=el('div','');box.id='gemBox';stage.appendChild(box)}
  box.innerHTML=`<div class="modal" style="z-index:80"><div class="creamPanel" style="padding:30px 34px;width:640px;max-height:calc(1080px + var(--extra,0px)*.4);overflow-y:auto">
   <div style="text-align:center">${img(A+'icons/icon-res-gem.png','','width:110px;height:110px;object-fit:contain;filter:drop-shadow(0 0 22px rgba(90,200,255,.9))')}
-   <div class="title" style="font-size:44px;color:#ffd76a;text-shadow:none">钻石 · 当前 ${S.gem}</div>
+   <div class="title" style="font-size:44px;color:#ffd76a;text-shadow:none">${costIcon('icon-res-gem',S.gem,0,52)}</div>
 </div>
   <div style="display:grid;gap:12px;margin-top:20px">
   ${GEM_USES.map(u=>`<div class="taskRow" style="padding:10px 6px">
     ${img(A+'icons/'+u.icon+'.png','','width:72px;height:72px;object-fit:contain;flex:0 0 auto')}
     <div style="flex:1"><div style="font-weight:900;color:#fff3dc;font-size:27px">${u.name}</div>
-     <div style="font-weight:800;color:#ffd76a;font-size:22px">${u.desc}</div></div>
-    <div class="miniBtn gold" style="white-space:nowrap" onclick="${u.act}">${u.cost} 钻石</div></div>`).join('')}
+     ${u.desc?`<div style="font-weight:800;color:#ffd76a;font-size:22px">${u.desc}</div>`:''}</div>
+    <div class="miniBtn gold" style="white-space:nowrap;display:inline-flex;align-items:center;gap:6px" onclick="${u.act}">${img(A+'icons/icon-res-gem.png','','width:30px;height:30px;object-fit:contain')}<span style="${S.gem<u.cost?'color:#ff4d4d':''}">${u.cost}</span></div></div>`).join('')}
   </div>
   <div style="display:flex;justify-content:center;margin-top:22px">${btn('知道了','btn-primary','closeGemShop()')}</div>
  </div></div>`}
@@ -81,7 +83,7 @@ function gemExchange(key,amount,cost){
  toast(`兑换成功：${(RES_META[key]||[key])[0]} +${amount}`)}
 function catCard(id,w,h,opts={}){const c=catById(id),st=S.cats[id];
  return `<div class="catcard q-${c.q} ${st.owned?'':'locked'} ${opts.sel?'selCard':''}" style="width:${w}px;height:${h}px" ${opts.onclick?`onclick="${opts.onclick}"`:''}>
-  ${(st.dupe||0)>0&&opts.dupe!==false?`<span class="dupeBadge">本体×${st.dupe}</span>`:''}
+  ${(st.dupe||0)>0&&opts.dupe!==false?`<span class="dupeBadge">本体 ${st.dupe}</span>`:''}
   ${img(A+(isPremiumSkin(equippedSkin(id))?equippedSkin(id).img:'cats/cat-'+id+'.png'),'cat')}${img(U+'ui-quality-'+c.q+'.png','frame')}
   ${opts.role?`<span class="role">${c.role}</span>`:''}${opts.check?'<span class="check">✓</span>':''}
   <span class="cardStars">${'★'.repeat(st.star||1)}</span><span class="rarityTag">${c.rarity}</span>
@@ -364,7 +366,7 @@ function showTasks(tab){taskTab=tab||taskTab;const t=taskDefs();
      <div class="barWrap" style="height:30px;margin-top:6px">${img(U+'ui-bar-exp.png','frame')}
       <div class="fill" style="background:linear-gradient(#9dff6a,#3d9b1f);width:${pct}%"></div>
       <div class="txt" style="font-size:20px">${Math.min(x.cur,x.goal)}/${x.goal}</div></div>
-     <div class="taskReward">奖励 ${rewardIcons(x.reward)}</div>
+     <div class="taskReward">${rewardIcons(x.reward)}</div>
     </div>
     ${claimed?'<div class="taskBtn done">已领取</div>'
       :done?`<div class="taskBtn claim" onclick="claimTask('${x.id}')">领取</div>`
@@ -511,7 +513,7 @@ const BattleUI={
     desc:'全队攻击 +'+Math.max(2,6-(b.endless.limitCount||0)*0.5)+'%',apply:m=>{}};
   $('#choiceBox').innerHTML=`<div class="modal" style="background:rgba(6,22,34,.62)"><div style="text-align:center;width:724px;margin:0 auto">
    <div class="title" style="font-size:48px">选择强化</div>
-   <div class="creamPanel" style="display:inline-block;padding:8px 30px;font-weight:900;color:#fff3dc;font-size:24px;margin:8px 0 18px">当前流派 ${Object.entries(b.stacks).map(([k,v])=>SKILLS.find(s=>s.id===k).tag+'×'+v).join(' · ')||'尚未成型'}</div>
+   <div class="creamPanel" style="display:inline-block;padding:8px 30px;font-weight:900;color:#fff3dc;font-size:24px;margin:8px 0 18px">当前流派 ${Object.entries(b.stacks).map(([k,v])=>SKILLS.find(s=>s.id===k).tag+' '+v).join(' · ')||'尚未成型'}</div>
    <div style="display:flex;gap:14px;justify-content:center">${picks.map((s,i)=>`
     <div class="skillCard"  onclick="pickSkill('${s.id}')">
      ${img(U+'ui-card-frame.png','frame')}<span class="tag">${s.tag}</span>
@@ -673,7 +675,7 @@ function doGacha(n){const cost=n;if(S.ticket<cost){toast('招募券不足，通�
   <div style="display:grid;grid-template-columns:repeat(${n===1?1:5},1fr);gap:12px;margin:24px 0;justify-items:center">
   ${got.map(({c,dup,join})=>`<div style="text-align:center;width:${n===1?210:104}px">${catCard(c.id,n===1?210:104,n===1?232:118,{role:1,dupe:false})}
    <div style="font-weight:900;font-size:${n===1?22:19}px;white-space:nowrap;color:${dup?'#d48800':'#2e8b1f'}">${dup?(n===1?'重复 · 本体+1':'重复<br>本体+1'):join?(n===1?'✨ 新角色 Lv.1 · 已上阵':'✨ 新角色<br>已上阵'):(n===1?'✨ 新角色 Lv.1':'✨ 新角色<br>Lv.1')}</div></div>`).join('')}</div>
-  <div style="font-weight:800;color:#ffd76a;font-size:24px;margin-bottom:16px">${joined.length?'':'重复本体可用于升星，或分解为角色碎片（阵容/详情页操作）'}</div>
+  
   ${btn(joined.length?'回主界面打下一关':'完成','btn-primary',joined.length?"document.querySelector('#gachaBox').innerHTML='';showHome()":"document.querySelector('#gachaBox').innerHTML='';showGacha()")}
  </div></div>`})}
 /* ---------- 角色详情 ---------- */
@@ -697,7 +699,7 @@ function showDetail(id){S.selCat=id;const c=catById(id),st=S.cats[id],cost=120+s
   <div class="statRow">${img(A+'icons/icon-res-heart.png')}生命<span class="v">${hp}</span><span class="up">+${Math.round(hp*.05)}${arrowSvg('up',20,'#35D65A')}</span></div>
   <div class="statRow">${img(A+'icons/icon-elem-bolt.png')}攻速<span class="v">${c.spd.toFixed(1)}</span><span class="up">+0.1${arrowSvg('up',20,'#35D65A')}</span></div>
   <div class="statRow" style="border:none">${img(A+'icons/icon-elem-poison.png')}暴击<span class="v">${c.crit}%</span><span class="up">+2%${arrowSvg('up',20,'#35D65A')}</span></div>
-  <div style="font-weight:800;color:#ffd76a;font-size:24px;line-height:1.5">大招【${c.ult}】${c.desc}<br>重复本体 ×${st.dupe||0} · 角色碎片 ${S.frag||0}</div>
+  <div style="font-weight:800;color:#ffd76a;font-size:24px;line-height:1.5">大招【${c.ult}】${c.desc}<br><span style="display:inline-flex;align-items:center;gap:18px">${img(A+'avatars/avatar-'+id+'.png','','width:38px;height:38px;border-radius:50%;object-fit:cover')} ${st.dupe||0} ${img(A+'icons/icon-elem-paw.png','','width:38px;height:38px;object-fit:contain')} ${S.frag||0}</span></div>
   <div style="display:flex;gap:12px;margin-top:12px">
    <div class="miniBtn gold" style="flex:1;text-align:center;box-sizing:border-box" onclick="showStarUp('${id}')">⭐ 升星</div>
    <div class="miniBtn" style="flex:1;text-align:center;box-sizing:border-box" onclick="showDecompose()">♻ 分解</div>
@@ -708,8 +710,8 @@ function showDetail(id){S.selCat=id;const c=catById(id),st=S.cats[id],cost=120+s
   <div style="display:flex;gap:18px;justify-content:center;margin-bottom:12px">
    ${btn('属性','btn-secondary',"toast('属性面板')",'style="width:150px"')}${btn('技能','btn-secondary',`toast('大招：${c.ult}')`,'style="width:150px"')}${btn('装备','btn-secondary',`backCtx='detail';showWear('${id}')`,'style="width:150px"')}${btn('✨ 皮肤','btn-primary',`backCtx='detail';showSkins('${id}')`,'style="width:170px;height:76px;font-size:28px;letter-spacing:0;white-space:nowrap"')}</div>
   <div style="display:flex;align-items:center;justify-content:center;gap:26px;color:#fff3dc;font-weight:900;font-size:27px;margin-bottom:12px">
-   <span style="display:inline-flex;align-items:center;gap:8px">${img(A+'icons/icon-ui-star.png','','width:40px;height:40px;object-fit:contain')}<span style="${plan.books?'':'color:#ff7a6b'}">×${plan.books}</span><span style="font-size:22px;opacity:.75">/${S.expBooks||0}</span></span>
-   <span style="display:inline-flex;align-items:center;gap:8px">${img(A+'icons/icon-res-coin.png','','width:40px;height:40px;object-fit:contain')}<span>×${plan.fee}</span><span style="font-size:22px;opacity:.75">/${S.coin}</span></span>
+   ${costIcon('icon-ui-star',S.expBooks||0,plan.needBooks)}
+   ${costIcon('icon-res-coin',S.coin,plan.needFee)}
    ${plan.noBook?`<span class="miniBtn gold" style="white-space:nowrap" onclick="backCtx='detail';showShop('item')">去商城购买</span>`:''}
   </div>
   <div style="display:flex;justify-content:center">
@@ -719,14 +721,17 @@ function showDetail(id){S.selCat=id;const c=catById(id),st=S.cats[id],cost=120+s
 /* 一键升级计划：用完所需资源——经验书用到等级上限/书用完为止，
    金币不够支付下一级升级费时停在该级之前，不浪费经验书 */
 function upgradePlan(id){const st=S.cats[id],cap=catLvCap(id),avail=S.expBooks||0;
- if(!st||!st.owned||st.lv>=cap)return{books:0,fee:0,lv:st?st.lv:1,cap:true,noBook:false};
+ if(!st||!st.owned||st.lv>=cap)return{books:0,fee:0,needBooks:0,needFee:0,lv:st?st.lv:1,cap:true,noBook:false};
+ let needBooks=0,needFee=0;{let lv=st.lv,exp=st.exp||0;
+  while(lv<cap){needBooks++;exp+=50;
+   while(lv<cap&&exp>=expNeedLv(lv)){needFee+=upgradeCoinCost(lv);exp-=expNeedLv(lv);lv++}}}
  let lv=st.lv,exp=st.exp||0,fee=0,books=0;
  while(books<avail&&lv<cap){
   let lv2=lv,exp2=exp+50,fee2=fee;
   while(lv2<cap&&exp2>=expNeedLv(lv2)){fee2+=upgradeCoinCost(lv2);exp2-=expNeedLv(lv2);lv2++}
   if(fee2>S.coin)break;
   books++;lv=lv2;exp=exp2;fee=fee2}
- return{books,fee,lv,cap:false,noBook:avail<=0}}
+ return{books,fee,needBooks,needFee,lv,cap:false,noBook:avail<=0}}
 function oneClickUpgrade(){const id=S.selCat,st=S.cats[id];
  if(!st.owned){toast('尚未招募该角色');return}
  if(st.lv>=catLvCap(id)){toast('已达等级上限，升星/推进关卡解锁更高上限');return}
@@ -756,9 +761,9 @@ function bagCells(){
  const cells=[];
  // 道具/材料（货币只在顶部货币栏显示，不进背包：鱼干/金币/招募券/钻石）
  cells.push({cat:'item',icon:A+'icons/icon-ui-star.png',name:'经验书',num:S.expBooks||0,
-  desc:'给角色+50经验',act:`showDetail(S.selCat)`,actLabel:'去使用'});
+  desc:'+50经验',act:`showDetail(S.selCat)`,actLabel:'去使用'});
  cells.push({cat:'mat',icon:A+'icons/icon-elem-paw.png',name:'角色碎片',num:S.frag||0,
-  desc:'升星/兑换',act:`showDecompose()`,actLabel:'去使用'});
+  desc:'',act:`showDecompose()`,actLabel:'去使用'});
  for(const id in ITEMS){const n=(S.items||{})[id]||0;if(n>0)
   cells.push({cat:'gift',icon:A+ITEMS[id].icon,name:ITEMS[id].name,num:n,desc:ITEMS[id].desc,
    act:`openGift('${id}')`,actLabel:'开启'})}
@@ -773,7 +778,7 @@ function bagCellHtml(c,ctx){const qc=c.q?Q_COLOR[c.q]:'rgba(245,185,63,.45)';
  return `<div class="bagCellS" style="border-color:${qc}" title="${c.name}" onclick="backCtx='${ctx}';${c.act}">
   ${c.cat==='equip'?`<span class="tier">${c.num}</span>`:''}
   ${img(c.icon,'ic')}
-  ${c.cat!=='equip'?`<span class="num">×${c.num}</span>`:''}
+  ${c.cat!=='equip'?`<span class="num">${c.num}</span>`:''}
   <div class="nm">${c.name}</div></div>`}
 function bagBigTabsHtml(cur,fn,all){return `<div class="bagBigTabs">${BAG_TABS.map(([k,label])=>`<div class="bt ${cur===k?'on':''}" onclick="${fn(k)}">${label}${k==='all'?all.length:all.filter(c=>c.cat===k).length}</div>`).join('')}</div>`}
 function showBag(tab){bagTab=tab||bagTab;
@@ -786,10 +791,10 @@ function showBag(tab){bagTab=tab||bagTab;
   ${img(A+'decor/decor-wheat.png','','position:absolute;right:170px;top:86px;width:76px')}
   <div class="title" style="font-size:56px">背包</div>
   <div style="display:inline-block;background:rgba(16,52,74,.94);border:2.5px solid rgba(245,185,63,.65);border-radius:16px;padding:2px 26px;font-weight:900;color:#ffd76a;font-size:25px">
-   道具 ${all.filter(c=>c.cat!=='equip').length} 类 · 装备 ${all.filter(c=>c.cat==='equip').length} 件（已穿戴不显示）</div>
+   道具 ${all.filter(c=>c.cat!=='equip').length} · 装备 ${all.filter(c=>c.cat==='equip').length}</div>
  </div>
  <div class="creamPanel" style="margin:16px 30px 0;padding:12px 18px">
-  <div style="font-weight:900;color:#fff3dc;font-size:26px;margin-bottom:8px">🐾 每名角色独立装备栏（点猫去装备）</div>
+  <div style="font-weight:900;color:#fff3dc;font-size:26px;margin-bottom:8px">🐾 装备栏</div>
   <div style="display:flex;gap:12px;overflow-x:auto;padding-bottom:4px">
    ${owned.map(c=>{const eq=catEquipOf(c.id),n=Object.keys(eq).length;
     return `<div style="text-align:center;flex:0 0 auto;cursor:pointer" onclick="backCtx='bag';showWear('${c.id}')">
@@ -804,7 +809,7 @@ function showBag(tab){bagTab=tab||bagTab;
  </div>
  <div class="creamPanel" style="margin:14px 30px 0;padding:16px;max-height:calc(560px + var(--extra,0px)*.5);overflow-y:auto">
   ${cells.length?`<div class="bagGrid6">${cells.map(c=>bagCellHtml(c,'bag')).join('')}</div>`
-  :`<div style="text-align:center;padding:50px 0;font-weight:900;color:#ffd76a;font-size:26px">这一类暂时是空的<br><span style="font-size:24px">通关完美评价掉礼包，签到/任务也有道具</span></div>`}
+  :`<div style="text-align:center;padding:50px 0;font-weight:900;color:#ffd76a;font-size:26px">暂无</div>`}
  </div>
  ${bagBigTabsHtml(bagTab,k=>`showBag('${k}')`,all)}
  <div style="display:flex;justify-content:center;margin-top:14px">${btn('回主界面','btn-secondary','showHome()')}</div>
@@ -893,7 +898,7 @@ function showLineup(){if(!S.cats[S.selCat]||!S.cats[S.selCat].owned)S.selCat=S.l
   </div></div>
  <div class="creamPanel" style="margin:12px 30px 0;padding:12px 22px;font-weight:900;color:#fff3dc;font-size:26px;line-height:1.55">
   ${img(A+'decor/decor-ribbon-red.png','','width:64px;vertical-align:middle')} 已激活羁绊：${bonds.length?bonds.map(b=>b.name+'（'+b.desc+'）').join('、'):'暂无，试试大橘+雪球'}
-  <div style="color:#ffd76a;font-size:24px">上阵 ${S.lineup.length}/3 · 点角色卡选中，再点「上阵/下阵」按钮调整</div></div>
+  <div style="color:#ffd76a;font-size:24px">上阵 ${S.lineup.length}/3</div></div>
  <div style="position:relative;z-index:6;margin:12px 30px 0;display:flex;align-items:center;gap:16px;font-weight:900;font-size:28px;color:#fff3dc">
   <span class="powerBadge">🔥 战力 ${power}</span>
   <span style="font-size:25px;color:${power>=lv.rec?'#2e8b1f':'#d43a2a'}">推荐 ${lv.rec} ${power>=lv.rec?'✓已达标':'差 '+(lv.rec-power)}</span></div>
@@ -927,7 +932,7 @@ function lineupActionBar(){const id=S.selCat,c=catById(id),st=S.cats[id];
   ${img(A+'avatars/avatar-'+id+'.png','','width:64px;height:64px;border-radius:50%;border:4px solid #f5a623;object-fit:cover')}
   <div style="flex:1 1 220px;min-width:200px;font-weight:900;color:#fff3dc;font-size:26px;line-height:1.35;white-space:nowrap">
    ${c.name} <span style="color:#ffb400">${'★'.repeat(st.star)}</span> Lv.${st.lv}/${catLvCap(id)}<br>
-   <span style="font-size:21px;color:#ffd76a">本体×${st.dupe||0} · 碎片${S.frag||0}</span></div>
+   <span style="font-size:21px;color:#ffd76a;display:inline-flex;align-items:center;gap:6px">${img(A+'avatars/avatar-'+id+'.png','','width:30px;height:30px;border-radius:50%;object-fit:cover')} ${st.dupe||0} ${img(A+'icons/icon-elem-paw.png','','width:30px;height:30px;object-fit:contain')} ${S.frag||0}</span></div>
   ${S.lineup.includes(id)?`<div class="miniBtn" style="background:linear-gradient(#ff9a7a,#e85a3a);color:#fff" onclick="leaveLineup('${id}')">${arrowSvg('down',22)} 下阵</div>`:`<div class="miniBtn gold pulseBtn" onclick="joinLineup('${id}')">${arrowSvg('up',22)} 上阵</div>`}
   <div class="miniBtn" onclick="showDetail('${id}')">升级</div>
   <div class="miniBtn gold ${canStar?'pulseBtn':''}" onclick="showStarUp('${id}')">⭐ 升星</div>
@@ -952,7 +957,7 @@ function showStarUp(id,justUp){S.selCat=id;const c=catById(id),st=S.cats[id];
  <div class="creamPanel" style="margin:calc(10px + var(--extra,0px)*.08) 44px 0;padding:12px 32px">
   ${next?`<div class="statRow">${img(A+'icons/icon-elem-fire.png')}攻击<span class="v">${cur.atk} ${arrowSvg('right',20)} ${next.atk}</span><span class="up">+${next.atk-cur.atk}${arrowSvg('up',20,'#35D65A')}</span></div>
   <div class="statRow">${img(A+'icons/icon-res-heart.png')}生命<span class="v">${cur.hp} ${arrowSvg('right',20)} ${next.hp}</span><span class="up">+${next.hp-cur.hp}${arrowSvg('up',20,'#35D65A')}</span></div>
-  <div class="statRow">${img(A+'icons/icon-ui-star.png')}等级上限<span class="v">${cur.starCap} ${arrowSvg('right',20)} ${next.starCap}</span><span class="up">${next.cap>cur.cap?'解锁'+arrowSvg('up',20,'#35D65A'):'章节封顶'+next.cap}</span></div>
+  <div class="statRow">${img(A+'icons/icon-ui-star.png')}上限<span class="v">${st.lv}/${cur.cap}</span>${next.cap>cur.cap?`<span class="up">${arrowSvg('up',20,'#35D65A')}${st.lv}/${next.cap}</span>`:''}</div>
   <div class="statRow" style="border:none">${img(A+'icons/icon-elem-bolt.png')}战力<span class="v">${cur.power} ${arrowSvg('right',20)} ${next.power}</span><span class="up">+${next.power-cur.power}${arrowSvg('up',20,'#35D65A')}</span></div>`
   :`<div style="text-align:center;font-weight:900;color:#d48800;font-size:30px;padding:14px 0">⭐ 已满星，属性拉满！</div>`}
  </div>
@@ -978,7 +983,7 @@ function showDecompose(confirmId){const dupes=CATS.filter(c=>(S.cats[c.id].dupe|
   ${img(A+'decor/decor-wheat.png','','position:absolute;right:130px;top:92px;width:80px')}
   <div class="title" style="font-size:56px">分解重复角色</div>
   <div style="display:inline-block;background:rgba(16,52,74,.94);border:2.5px solid rgba(245,185,63,.65);border-radius:16px;padding:2px 28px;font-weight:900;color:#ffd76a;font-size:25px">
-   角色碎片 ${S.frag||0} · 碎片可给任意猫升星</div>
+   ${costIcon('icon-elem-paw',S.frag||0,0,36)}</div>
  </div>
  <div class="creamPanel" style="margin:22px 34px 0;padding:18px 22px;max-height:calc(620px + var(--extra,0px)*.45);overflow-y:auto">
   ${dupes.length?dupes.map(c=>{const st=S.cats[c.id],inLine=S.lineup.includes(c.id);
@@ -987,23 +992,20 @@ function showDecompose(confirmId){const dupes=CATS.filter(c=>(S.cats[c.id].dupe|
     <div style="flex:1">
      <div style="font-weight:900;color:#fff3dc;font-size:26px">${c.name} <span style="color:#ffb400">${'★'.repeat(st.star)}</span> Lv.${st.lv}
       ${inLine?'<span style="background:#58b62e;color:#fff;border-radius:10px;padding:1px 12px;font-size:21px;white-space:nowrap">上阵中</span>':''}</div>
-     <div style="font-weight:800;color:#ffd76a;font-size:24px">重复本体 ×${st.dupe} · 每个分解得碎片 ${DECOMPOSE_FRAG[c.rarity]}（${c.rarity}）</div>
+     <div style="font-weight:800;color:#ffd76a;font-size:24px;display:flex;align-items:center;gap:8px">${img(A+'avatars/avatar-'+c.id+'.png','','width:36px;height:36px;border-radius:50%;object-fit:cover')} ${st.dupe} ${arrowSvg('right',20)} ${img(A+'icons/icon-elem-paw.png','','width:36px;height:36px;object-fit:contain')} ${DECOMPOSE_FRAG[c.rarity]}</div>
     </div>
     <div class="miniBtn" onclick="askDecompose('${c.id}',1)">分解1个</div>
     ${st.dupe>1?`<div class="miniBtn gold" onclick="askDecompose('${c.id}',${st.dupe})">全部(${st.dupe})</div>`:''}
    </div>`}).join('')
   :`<div style="text-align:center;padding:44px 0;font-weight:900;color:#ffd76a;font-size:27px;line-height:1.7">
-     还没有重复角色<br><span style="font-size:25px">抽到已拥有的猫会获得重复本体，可升星或分解</span></div>`}
-  <div style="font-weight:800;color:#b98d55;font-size:22px;text-align:center;margin-top:12px">
-   只分解重复本体，本体猫不会消失；上阵/高星猫的本体分解前会二次确认</div>
+     暂无重复角色</div>`}
  </div>
  ${dupes.length?`<div style="display:flex;justify-content:center;margin-top:20px">
-   ${btn(`批量分解 · 得碎片${totalFrag}`,'btn-primary','askDecomposeAll()','style="width:520px"')}</div>`:''}
+   ${btn(`批量分解 ${img(A+'icons/icon-elem-paw.png','','width:38px;height:38px;object-fit:contain;vertical-align:-8px')} ${totalFrag}`,'btn-primary','askDecomposeAll()','style="width:520px"')}</div>`:''}
  <div class="creamPanel" style="margin:18px 34px 0;padding:16px 24px;display:flex;align-items:center;gap:16px">
-  <div style="flex:1;font-weight:900;color:#fff3dc;font-size:25px">碎片兑换<br>
-   <span style="font-size:22px;color:#ffd76a">经验书库存 ${S.expBooks||0} · 招募券 ${S.ticket}</span></div>
-  <div class="miniBtn" onclick="doExchange('expBooks')">10碎片 ${arrowSvg('right',20)} 经验书</div>
-  <div class="miniBtn gold" onclick="doExchange('ticket')">50碎片 ${arrowSvg('right',20)} 招募券</div>
+  <div style="flex:1;font-weight:900;color:#fff3dc;font-size:25px;display:flex;align-items:center;gap:14px">${costIcon('icon-ui-star',S.expBooks||0,0,36)}${costIcon('icon-res-ticket',S.ticket,0,36)}</div>
+  <div class="miniBtn" style="display:inline-flex;align-items:center;gap:6px" onclick="doExchange('expBooks')">${img(A+'icons/icon-elem-paw.png','','width:32px;height:32px;object-fit:contain')}<span style="${(S.frag||0)<10?'color:#ff4d4d':''}">10</span>${arrowSvg('right',20)}${img(A+'icons/icon-ui-star.png','','width:32px;height:32px;object-fit:contain')}</div>
+  <div class="miniBtn gold" style="display:inline-flex;align-items:center;gap:6px" onclick="doExchange('ticket')">${img(A+'icons/icon-elem-paw.png','','width:32px;height:32px;object-fit:contain')}<span style="${(S.frag||0)<50?'color:#ff4d4d':''}">50</span>${arrowSvg('right',20)}${img(A+'icons/icon-res-ticket.png','','width:32px;height:32px;object-fit:contain')}</div>
  </div>
  <div style="display:flex;justify-content:center;margin-top:16px">${btn('回阵容','btn-secondary','showLineup()')}</div>
  <div id="confirmBox"></div>`)}
@@ -1013,8 +1015,8 @@ function askDecompose(id,n){const c=catById(id),st=S.cats[id],gain=n*DECOMPOSE_F
  $('#confirmBox').innerHTML=`<div class="modal"><div class="creamPanel" style="padding:40px 48px;width:600px;text-align:center">
   <div style="font-size:34px;font-weight:900;color:#ffd76a">确认分解？</div>
   <div style="font-size:26px;font-weight:800;color:#fff3dc;line-height:1.6;margin:18px 0">
-   ${c.name} ${'★'.repeat(st.star)}${S.lineup.includes(id)?'（上阵中）':''} 的重复本体 ×${n}<br>
-   分解得角色碎片 ${gain}，本体猫不受影响</div>
+   ${c.name} ${'★'.repeat(st.star)}${S.lineup.includes(id)?'（上阵中）':''}<br>
+   ${img(A+'avatars/avatar-'+id+'.png','','width:40px;height:40px;border-radius:50%;object-fit:cover;vertical-align:-10px')} ${n} ${arrowSvg('right',20)} ${img(A+'icons/icon-elem-paw.png','','width:40px;height:40px;object-fit:contain;vertical-align:-10px')} ${gain}</div>
   <div style="display:flex;gap:20px;justify-content:center">
    ${btn('取消','btn-secondary',"document.querySelector('#confirmBox').innerHTML=''")}
    ${btn('确认分解','btn-primary',`doDecompose('${id}',${n})`)}
@@ -1024,18 +1026,17 @@ function askDecomposeAll(){const dupes=CATS.filter(c=>(S.cats[c.id].dupe||0)>0);
  $('#confirmBox').innerHTML=`<div class="modal"><div class="creamPanel" style="padding:40px 48px;width:600px;text-align:center">
   <div style="font-size:34px;font-weight:900;color:#ffd76a">批量分解全部重复本体？</div>
   <div style="font-size:26px;font-weight:800;color:#fff3dc;line-height:1.6;margin:18px 0">
-   ${dupes.map(c=>c.name+'×'+S.cats[c.id].dupe).join('、')}<br>共得角色碎片 ${total}，本体猫不受影响<br>
-   <span style="color:#d48800">注意：分解后升星只能用碎片</span></div>
+   ${dupes.map(c=>c.name+' '+S.cats[c.id].dupe).join('、')}<br>${img(A+'icons/icon-elem-paw.png','','width:40px;height:40px;object-fit:contain;vertical-align:-10px')} ${total}</div>
   <div style="display:flex;gap:20px;justify-content:center">
    ${btn('取消','btn-secondary',"document.querySelector('#confirmBox').innerHTML=''")}
    ${btn('确认分解','btn-primary','doDecomposeAll()')}
   </div></div></div>`}
 function doDecompose(id,n){const r=decomposeDupes(id,n);
  if(r.err){toast(r.err);return}
- SFX.gacha();showDecompose();toast(`分解 ${catById(id).name} 本体×${r.n}，角色碎片 +${r.gain}`)}
+ SFX.gacha();showDecompose();toast(`分解 ${catById(id).name} 本体 ${r.n}，角色碎片 +${r.gain}`)}
 function doDecomposeAll(){let gain=0,n=0;
  CATS.forEach(c=>{const r=decomposeDupes(c.id,S.cats[c.id].dupe||0);if(r.ok){gain+=r.gain;n+=r.n}});
- SFX.gacha();showDecompose();toast(`批量分解本体×${n}，角色碎片 +${gain}`)}
+ SFX.gacha();showDecompose();toast(`批量分解本体 ${n}，角色碎片 +${gain}`)}
 function doExchange(kind){const r=exchangeFrag(kind);
  if(r.err){toast(r.err);return}
  SFX.level();showDecompose();toast('兑换成功：'+r.msg)}
@@ -1356,12 +1357,12 @@ function startSkinPreview(sk){const cv=document.querySelector('#skinPreview');if
 /* ---------- 商城（预览通过）：推荐/礼包/皮肤/道具，全部虚拟钻石，无真实货币 ---------- */
 let shopTab='rec';
 const SHOP_ITEMS=[
- {id:'ticket10',tab:'gift',icon:'icons/icon-res-ticket.png',name:'招募券 ×10',desc:'招募新角色',cost:80,give:{ticket:10},tag:'热卖'},
- {id:'harvest',tab:'gift',icon:'items/item-chest-red.png',name:'丰收礼包',desc:'招募券×5 · 经验书×10',cost:60,give:{ticket:5,expBooks:10}},
- {id:'exp20',tab:'item',icon:'icons/icon-ui-star.png',name:'经验书 ×20',desc:'角色升级 +50/本',cost:20,give:{expBooks:20}},
- {id:'frag30',tab:'item',icon:'icons/icon-elem-paw.png',name:'角色碎片 ×30',desc:'升星材料',cost:15,give:{frag:30}},
- {id:'exp5',tab:'item',icon:'icons/icon-ui-star.png',name:'经验书 ×5',desc:'角色升级 +50/本',cost:5,give:{expBooks:5}},
- {id:'ticket3',tab:'item',icon:'icons/icon-res-ticket.png',name:'招募券 ×3',desc:'招募新角色',cost:10,give:{ticket:3}},
+ {id:'ticket10',tab:'gift',icon:'icons/icon-res-ticket.png',name:'招募券 10',desc:'',cost:80,give:{ticket:10},tag:'热卖'},
+ {id:'harvest',tab:'gift',icon:'items/item-chest-red.png',name:'丰收礼包',desc:'REW:ticket5exp10',cost:60,give:{ticket:5,expBooks:10}},
+ {id:'exp20',tab:'item',icon:'icons/icon-ui-star.png',name:'经验书 20',desc:'+50/本',cost:20,give:{expBooks:20}},
+ {id:'frag30',tab:'item',icon:'icons/icon-elem-paw.png',name:'角色碎片 30',desc:'',cost:15,give:{frag:30}},
+ {id:'exp5',tab:'item',icon:'icons/icon-ui-star.png',name:'经验书 5',desc:'+50/本',cost:5,give:{expBooks:5}},
+ {id:'ticket3',tab:'item',icon:'icons/icon-res-ticket.png',name:'招募券 3',desc:'',cost:10,give:{ticket:3}},
 ];
 function shopSkinCards(){return CATS.map(c=>{const sk=skinsOf(c.id)[1];
  if(!sk||sk.source!=='gem')return'';
@@ -1374,11 +1375,11 @@ function showShop(tab){if(!sysUnlocked('shop')){lockedToast('shop');return}if(ta
  const dailyDone=S.shop&&S.shop.dailyGift===todayStr();
  const itemCard=it=>`<div class="shopCard">${it.tag?`<span class="shopTag">${it.tag}</span>`:''}
   ${img(A+it.icon,'shopImg')}
-  <div class="shopName">${it.name}</div><div class="shopDesc">${it.desc}</div>
-  <button class="shopBuy" onclick="shopBuy('${it.id}')">${img(A+'icons/icon-res-gem.png')} ${it.cost}</button></div>`;
+  <div class="shopName">${it.name}</div><div class="shopDesc">${it.desc==='REW:ticket5exp10'?rewardIcons({ticket:5,expBooks:10}):it.desc}</div>
+  <button class="shopBuy" onclick="shopBuy('${it.id}')">${img(A+'icons/icon-res-gem.png')} <span style="${S.gem<it.cost?'color:#ff4d4d':''}">${it.cost}</span></button></div>`;
  const dailyCard=`<div class="shopCard"><span class="shopTag">每日</span>
   ${img(A+'items/item-gift-box.png','shopImg')}
-  <div class="shopName">每日礼包</div><div class="shopDesc">鱼干×500 · 金币×300</div>
+  <div class="shopName">每日礼包</div><div class="shopDesc">${rewardIcons({fish:500,coin:300})}</div>
   <button class="shopBuy ${dailyDone?'owned':'free'}" onclick="claimDailyGift()">${dailyDone?'明日再来':'免费领取'}</button></div>`;
  const banner=`<div class="shopBanner" onclick="shopBuySkin('daju')">${img(A+'bg/bg-map-autumn.webp','shopBannerBg')}
   <div class="shopBannerTxt"><span class="shopTag">皮肤上新</span>
@@ -1391,9 +1392,9 @@ function showShop(tab){if(!sysUnlocked('shop')){lockedToast('shop');return}if(ta
   <div class="shopSec">道具</div><div class="shopGrid">${SHOP_ITEMS.filter(i=>i.tab==='item').slice(0,3).map(itemCard).join('')}</div>`;
  else if(shopTab==='gift')body=`<div class="shopSec">礼包</div><div class="shopGrid">${dailyCard}${SHOP_ITEMS.filter(i=>i.tab==='gift').map(itemCard).join('')}</div>`;
  else if(shopTab==='skin')body=banner+`<div class="shopSec">钻石皮肤</div><div class="shopGrid">${shopSkinCards()}</div>
-  <div class="shopNote">里程碑皮肤在无尽模式解锁：阿灰10波 · 夜影15波 · 雪球20波 · 船长25波</div>`;
+  <div class="shopNote">无尽里程碑：阿灰10 · 夜影15 · 雪球20 · 船长25</div>`;
  else body=`<div class="shopSec">道具</div><div class="shopGrid">${SHOP_ITEMS.filter(i=>i.tab==='item').map(itemCard).join('')}</div>
-  <div class="shopNote">钻石获取：签到 / 任务 / 完美通关 / 无尽里程碑 / 邮件奖励</div>`;
+  `;
  screen(`${img(A+'bg/bg-map-spring.webp','bgimg')}${resBar()}
   <div style="position:relative;text-align:center;padding-top:96px;z-index:5"><div class="title" style="font-size:56px">商城</div></div>
   <div class="shopTabs">${[['rec','推荐'],['gift','礼包'],['skin','皮肤'],['item','道具']].map(([k,l])=>
@@ -1509,7 +1510,7 @@ function openMail(id){const m=allMail().find(x=>x.id===id);if(!m)return;
   ${img(A+'icons2/icon-mail.webp','','width:120px;height:120px;object-fit:contain')}
   <div class="title" style="font-size:42px;color:#ffd76a;text-shadow:none">${m.title}</div>
   <div style="font-weight:700;color:#fff3dc;font-size:25px;line-height:1.6;text-align:left;margin-top:14px">${m.body||''}</div>
-  ${hasReward?`<div style="margin-top:18px;font-weight:900;color:#fff3dc;font-size:26px">附件：${rewardIcons(m.reward)}</div>`:''}
+  ${hasReward?`<div style="margin-top:18px;font-weight:900;color:#fff3dc;font-size:26px">${rewardIcons(m.reward)}</div>`:''}
   <div style="display:flex;gap:16px;justify-content:center;margin-top:24px">
    ${hasReward&&!m.claimed?btn('领取附件','btn-primary',`claimMail('${m.id}')`,'style="width:280px"'):''}
    ${btn('关闭','btn-secondary',"document.querySelector('#mailBox').innerHTML='';showMail()",'style="width:220px"')}
