@@ -46,6 +46,8 @@ function rewardText(r,sign='+'){return Object.entries(r||{}).filter(([,v])=>v).m
 function rewardIcons(r){return Object.entries(r||{}).filter(([,v])=>v).map(([k,v])=>{const m=RES_META[k]||[k,'icon-ui-star'];
  return `<span class="rewItem" title="${m[0]}">${img(A+'icons/'+m[1]+'.png')}${v}</span>`}).join('')}
 /* 资源消耗统一：图标 + 持有/所需，禁止 × 与文字描述；持有不足数字红色（2027-01-02用户反馈） */
+const spendIcon=(icon,spend,have,size=40)=>`<span style="display:inline-flex;align-items:center;gap:8px">${img(A+'icons/'+icon+'.png','','width:'+size+'px;height:'+size+'px;object-fit:contain')}<span style="${spend>have||spend<=0?'color:#ff4d4d':''}">${spend}</span><span style="font-size:22px;opacity:.75">/${have}</span></span>`;
+const priceIcon=(icon,cost,have,size=34)=>`<span style="display:inline-flex;align-items:center;gap:6px;vertical-align:-8px">${img(A+'icons/'+icon+'.png','','width:'+size+'px;height:'+size+'px;object-fit:contain')}<span style="${have<cost?'color:#ff4d4d':''}">${cost}</span></span>`;
 const costIcon=(icon,have,need,size=40)=>`<span style="display:inline-flex;align-items:center;gap:8px">${img(A+'icons/'+icon+'.png','','width:'+size+'px;height:'+size+'px;object-fit:contain')}<span style="${have<need?'color:#ff4d4d':''}">${have}</span>${need>0?`<span style="font-size:22px;opacity:.75">/${need}</span>`:''}</span>`;
 
 /* ---------- 钻石用途（用户反馈：钻石干啥的要看得见） ----------
@@ -53,12 +55,12 @@ const costIcon=(icon,have,need,size=40)=>`<span style="display:inline-flex;align
    防线失守复活继续10（每局1次）/ 兑换招募券·经验书·鱼干。获取：签到/任务/完美通关/礼包 */
 const GEM_USES=[
  {icon:'icon-res-ticket',name:'招募券 3',cost:10,desc:'',act:"gemExchange('ticket',3,10)"},
- {icon:'icon-ui-star',name:'经验书 5',cost:5,desc:'+50/本',act:"gemExchange('expBooks',5,5)"},
+ {icon:'icon-ui-star',name:'经验书 5',cost:5,desc:'',act:"gemExchange('expBooks',5,5)"},
  {icon:'icon-res-fish',name:'鱼干 1000',cost:5,desc:'',act:"gemExchange('fish',1000,5)"},
  {icon:'icon-res-gem',name:'漏签补签',cost:5,desc:'',act:"closeGemShop();showSign()"},
  {icon:'icon-elem-paw',name:'三选一刷新',cost:3,desc:'',act:"toast('战斗中选择强化时，免费刷新用完会出现钻石刷新')"},
- {icon:'icon-elem-fire',name:'角色皮肤',cost:90,desc:'熔火灶神 / 森罗花灵 / 雷霆信使 / 百花天女',act:"closeGemShop();showSkins(S.selCat||S.lineup[0])"},
- {icon:'icon-res-heart',name:'复活继续',cost:10,desc:'恢复50%耐久',act:"toast('防线失守时会自动弹出复活继续')"},
+ {icon:'icon-elem-fire',name:'角色皮肤',cost:90,desc:'',act:"closeGemShop();showSkins(S.selCat||S.lineup[0])"},
+ {icon:'icon-res-heart',name:'复活继续',cost:10,desc:'♥ 50%',act:"toast('防线失守时会自动弹出复活继续')"},
 ];
 function showGemShop(){
  let box=document.querySelector('#gemBox');
@@ -145,7 +147,7 @@ function showHome(){AudioSys.setScene('home');window.__scr='world';
   </div>
   <div style="position:absolute;top:104px;left:0;right:0;text-align:center;z-index:15;pointer-events:none">
    <div class="title" style="font-size:52px">世界地图</div>
-   <div class="worldSub">左右滑动选地图 · 总星级 ★${totalStars()}/450</div>
+   <div class="worldSub">★ ${totalStars()}/450</div>
   </div>
   ${sideBtnHtml(300,A+'icons2/icon-sign.webp','签到','showSign()',canSignToday()?'1':'','sign')}
   ${sideBtnHtml(404,A+'icons2/icon-tasks.webp','任务','showTasks()',taskClaimable()||'','tasks')}
@@ -154,7 +156,6 @@ function showHome(){AudioSys.setScene('home');window.__scr='world';
   <div class="sideBtn rightSide" style="top:404px;${sysUnlocked('sign')?'':'filter:grayscale(.85);opacity:.62'}" onclick="${sysUnlocked('sign')?'showSign()':"lockedToast('sign')"}">${img(A+'icons2/icon-chest.webp')}${sysUnlocked('sign')&&canSignToday()?'<span class="dot">1</span>':''}<label>活动</label></div>
   <div class="mapSwipe" id="mapSwipe"><div class="mapTrack" style="transform:translateX(${trackX}px);gap:${gap}px">${cards}</div></div>
   <div class="mapDots">${MAPS.map((m,i)=>`<span class="${i+1===viewMap?'on':''}" onclick="switchMap(${i+1})"></span>`).join('')}</div>
-  <div class="mapSwipeHint">左右滑动切换地图</div>
   <div class="homeBottom">
    ${stuckGuideHtml(lv,true)}
    <div class="homeChests">${chest('item-chest-blue.png','成功通关')}${chest('item-chest-purple.png','50%血量通关')}${chest('item-chest-red.png','完美通关')}</div>
@@ -193,7 +194,7 @@ function showMapLevels(idx){AudioSys.setScene('home');window.__scr='map';viewMap
   <div class="backBtn" onclick="showHome()">${arrowSvg('left',26,'#FFD76A')}<span>返回</span></div>
   <div style="position:absolute;top:104px;left:0;right:0;text-align:center;z-index:15;pointer-events:none">
    <div class="title" style="font-size:54px">${m.name}</div>
-   <div class="worldSub">${m.from}-${m.to} 关 · ★ ${mapStars(idx)}/75 · 星级宝箱 25/50/75 星</div>
+   <div class="worldSub">${m.from}-${m.to} 关 · ★ ${mapStars(idx)}/75</div>
   </div>
   ${nodes}
   <div class="mapSelPanel">
@@ -221,12 +222,12 @@ function stuckGuideHtml(lv,compact){
  const farm=farmLevelFor(lv),runs=Math.max(1,Math.min(8,Math.ceil(gap/Math.max(35,lv.rec*.09))));
  const btnStyle='cursor:pointer;background:linear-gradient(#ffd76a,#f5a623);border:2.5px solid rgba(245,185,63,.65);border-radius:14px;padding:3px 16px;font-weight:900;color:#7a3a00;white-space:nowrap';
  return `<div style="position:relative;z-index:6;background:rgba(16,52,74,.96);border:3px solid #c97b2e;border-radius:16px;padding:${compact?'6px 12px':'10px 16px'};margin:${compact?'0 6px 10px':'12px 0 0'};font-weight:800;color:#fff3dc;font-size:${compact?22:24}px;line-height:1.45;text-align:center">
-  战力差 ${gap}，别硬打：回刷 <b>第 ${farm} 关</b> 掉装备，预计约 ${runs} 次补齐
+  差 ${gap} · 回刷 <b>第 ${farm} 关</b> 约 ${runs} 次
   <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px">
    <span style="${btnStyle}" onclick="goFarm(${farm})">去回刷 ${farm}</span>
    <span style="${btnStyle}" onclick="autoWearAll()">一键装备</span>
    <span style="${btnStyle}" onclick="showDetail(S.lineup[0])">去升级</span>
-   ${S.lineup.length<3?`<span style="${btnStyle}" onclick="showGacha()">去招募上阵</span>`:''}
+   ${S.lineup.length<3?`<span style="${btnStyle}" onclick="showGacha()">去招募</span>`:''}
   </div></div>`}
 function goFarm(n){S.selLevel=n;viewChapter=chapterOf(n);save();SFX.click();showMapLevels(mapOf(n));showLevelIntro(n)}
 function autoWearAll(){const before=teamPower();S.lineup.forEach(id=>autoEquipCat(id));save();SFX.level();
@@ -245,8 +246,6 @@ function showSettings(){SFX.click();const a=AudioSys.settings();
   <div class="title" style="font-size:48px;color:#ffd76a;text-shadow:none">设置</div>
   ${row('背景音乐','music','musicVol')}
   ${row('游戏音效','sfx','sfxVol')}
-  <div style="font-weight:800;font-size:22px;color:#ffd76a;margin-top:20px;line-height:1.5">
-   主页田园曲 · 战斗推进曲 · 无尽紧张曲，自动切换<br>每名角色攻击音效不同，拖动滑杆立即生效</div>
   <div style="display:flex;gap:16px;justify-content:center;margin-top:24px">
    ${btn('试听音效','btn-secondary',"SFX.shoot('daju');setTimeout(()=>SFX.gacha(),260)",'style="width:220px;font-size:28px"')}
    ${btn('关闭','btn-primary',"document.querySelector('#settingsBox').innerHTML=''",'style="width:220px;font-size:28px"')}
@@ -277,29 +276,26 @@ function showLevelIntro(n){const lv=LEVELS.find(l=>l.n===n),t=dropTableOf(n),pow
  box.innerHTML=`<div class="modal" style="z-index:80"><div class="creamPanel" style="padding:26px 32px;width:660px;max-height:calc(1120px + var(--extra,0px)*.4);overflow-y:auto">
   <div style="text-align:center">
    <div class="title" style="font-size:46px;color:#ffd76a;text-shadow:none">第 ${lvLabel(n)} 关 · ${lv.name}</div>
-   <div style="font-weight:900;font-size:24px;color:${lv.gate?'#e83a2a':'#a86a24'}">${lv.gate==='BOSS'?'BOSS关 · '+lv.elite+'镇守':lv.gate?'精英关 · '+lv.elite+'镇守':lv.valley?'丰收谷底 · 刷装备好去处':'普通关'}${S.stars[n]?' · 最佳 '+'★'.repeat(S.stars[n])+'☆'.repeat(3-S.stars[n]):' · 未通关'}</div>
-   <div style="font-weight:900;font-size:26px;color:#fff3dc;margin-top:6px">推荐战力 ${lv.rec} · 当前战力 ${power} <span style="color:${ok?'#2e8b1f':'#d43a2a'}">${ok?'✓已达标':'差 '+(lv.rec-power)}</span></div>
+   <div style="font-weight:900;font-size:24px;color:${lv.gate?'#e83a2a':'#a86a24'}">${lv.gate==='BOSS'?'BOSS关 · '+lv.elite+'镇守':lv.gate?'精英关 · '+lv.elite+'镇守':lv.valley?'奖励关':'普通关'}${S.stars[n]?' · 最佳 '+'★'.repeat(S.stars[n])+'☆'.repeat(3-S.stars[n]):' · 未通关'}</div>
+   <div style="font-weight:900;font-size:26px;color:#fff3dc;margin-top:6px">🔥 ${power} / ${lv.rec} <span style="color:${ok?'#2e8b1f':'#d43a2a'}">${ok?'✓':'差 '+(lv.rec-power)}</span></div>
    <div style="font-weight:800;font-size:23px;color:#ffd76a;margin-top:4px">地图词缀「${affixOf(n).name}」${affixOf(n).desc}${lv.gate==='BOSS'?' · BOSS机制：'+({summon:'召唤幼鼠',armor:'护甲阶段(>50%血减伤30%)',enrage:'低血狂暴'}[bossMechOf(n)]):''}</div>
    ${locked?'':stuckGuideHtml(lv)}
   </div>
   <div style="font-weight:900;font-size:26px;color:#fff3dc;margin-top:16px">出没怪物</div>
   <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">
-   ${rats.map(r=>`<span style="background:#fff3d6;border:2px solid #c98a3a;border-radius:14px;padding:2px 14px;font-weight:800;font-size:22px;color:#fff3dc">${r.name}</span>`).join('')}
+   ${rats.map(r=>`<span style="background:rgba(16,52,74,.92);border:2px solid rgba(245,185,63,.65);border-radius:14px;padding:2px 14px;font-weight:800;font-size:22px;color:#fff3dc">${r.name}</span>`).join('')}
    ${lv.gate?`<span style="background:#ffe0da;border:2px solid #e83a2a;border-radius:14px;padding:2px 14px;font-weight:900;font-size:22px;color:#c02818">${lv.elite}（${lv.gate==='BOSS'?'BOSS':'精英'}）</span>`:''}
   </div>
-  <div style="font-weight:900;font-size:26px;color:#fff3dc;margin-top:16px">装备掉落（${tierOfLevel(n)}阶装备 · 通关必掉 ${t.count} 件${t.extra?'，'+Math.round(t.extra*100)+'% 概率多掉 1 件':''} · 装等 Lv.${t.equipLv[0]}-${t.equipLv[1]}）</div>
+  <div style="font-weight:900;font-size:26px;color:#fff3dc;margin-top:16px">装备掉落 ${tierOfLevel(n)}阶 · ${t.count}件${t.extra?' +'+Math.round(t.extra*100)+'%多1件':''} · Lv.${t.equipLv[0]}-${t.equipLv[1]}</div>
   ${qRows}
-  <div style="font-weight:800;font-size:22px;color:#ffd76a;margin-top:8px;line-height:1.45">
-   每10关升一阶（本章掉${tierOfLevel(n)}阶），品质白 ${arrowSvg('right',18)} 绿 ${arrowSvg('right',18)} 蓝 ${arrowSvg('right',18)} 紫 ${arrowSvg('right',18)} 金 ${arrowSvg('right',18)} 红，等阶越高品质下限越高<br>
-   部位：项圈/爪套/马甲/护目镜/靴子/尾巴挂件等概率 · 职业：通用30%，物理/法师/治疗/坦克/控制各14%<br>
-   ${isBossLevel(n)?'红色神话·鼠王专属只有每章BOSS关掉落，属性额外+35%<br>':'红色神话·鼠王专属装备只有每章BOSS关（第10关）掉落<br>'}
-   保底：${t.quality.blue?'连续'+DROP_PITY.blue+'次未出蓝色+必出（当前'+pity.blue+'/'+DROP_PITY.blue+'）':''}${t.quality.purple?'；连续'+DROP_PITY.purple+'次未出紫色+必出（当前'+pity.purple+'/'+DROP_PITY.purple+'）':''}${t.quality.gold?'；连续'+DROP_PITY.gold+'次未出金色+必出（当前'+(pity.gold||0)+'/'+DROP_PITY.gold+'）':''}${isBossLevel(n)?'；红色专属连续'+(DROP_PITY.bossRedHard-1)+'次未出，第'+DROP_PITY.bossRedHard+'次必出（当前'+pity.bossRed+'/'+(DROP_PITY.bossRedHard-1)+'）':''}
+  <div style="font-weight:800;font-size:22px;color:#ffd76a;margin-top:8px">
+   保底 ${t.quality.blue?'蓝 '+pity.blue+'/'+DROP_PITY.blue+'　':''}${t.quality.purple?'紫 '+pity.purple+'/'+DROP_PITY.purple+'　':''}${t.quality.gold?'金 '+(pity.gold||0)+'/'+DROP_PITY.gold+'　':''}${isBossLevel(n)?'红 '+pity.bossRed+'/'+(DROP_PITY.bossRedHard-1):''}
   </div>
   <div style="font-weight:900;font-size:26px;color:#fff3dc;margin-top:14px">关卡奖励</div>
-  <div style="font-weight:800;font-size:23px;color:#fff3dc;margin-top:4px;line-height:1.5">
-   通关：鱼干+${clearRewards(n,true,1).fish} 金币+${clearRewards(n,true,1).coin} 招募券+${clearRewards(n,true,1).ticket} 经验书+${expBookReward(n,true)}<br>
-   首通${fcDone?'（已领取）':''}：${rewardText(fc)}<br>
-   三星完美：钻石+1 + ${lv.chapter>=3?'豪华礼包':lv.chapter>=2||n>=4?'招募礼包':'鱼干礼包'}（防线耐久&gt;92%）
+  <div style="font-weight:800;font-size:24px;color:#fff3dc;margin-top:4px;line-height:1.7">
+   通关 ${rewardIcons({fish:clearRewards(n,true,1).fish,coin:clearRewards(n,true,1).coin,ticket:clearRewards(n,true,1).ticket,expBooks:expBookReward(n,true)})}<br>
+   首通${fcDone?' ✓':''} ${rewardIcons(fc)}<br>
+   ★★★ ${rewardIcons({gem:1})} ${lv.chapter>=3?'豪华礼包':lv.chapter>=2||n>=4?'招募礼包':'鱼干礼包'}
   </div>
   <div style="display:flex;gap:16px;justify-content:center;margin-top:20px">
    ${btn('关闭','btn-secondary','closeLevelIntro()','style="width:200px;font-size:28px"')}
@@ -350,7 +346,7 @@ function showTasks(tab){taskTab=tab||taskTab;const t=taskDefs();
   ${img(A+'decor/decor-wheat.png','','position:absolute;right:20%;top:96px;width:80px')}
   <div class="title" style="font-size:56px">任务</div>
   <div style="display:inline-block;max-width:92%;white-space:nowrap;background:rgba(16,52,74,.94);border:2.5px solid rgba(245,185,63,.65);border-radius:16px;padding:2px 24px;font-weight:900;color:#ffd76a;font-size:25px">
-   目标随关卡进度提升 · 当前第 ${S.progress>MAX_LEVEL?'全通关':lvLabel(S.progress)+' 关'}</div>
+   ${S.progress>MAX_LEVEL?'全通关':'第 '+lvLabel(S.progress)+' 关'}</div>
  </div>
  <div style="display:flex;gap:12px;justify-content:center;margin:22px 30px 0;position:relative;z-index:6">
   ${tabs.map(([k,label])=>`<div class="taskTab ${taskTab===k?'on':''}" onclick="showTasks('${k}')">${label}</div>`).join('')}
@@ -373,7 +369,7 @@ function showTasks(tab){taskTab=tab||taskTab;const t=taskDefs();
       :'<div class="taskBtn todo">进行中</div>'}
    </div>`}).join('')}
  </div>
- <div style="display:flex;gap:16px;justify-content:center;margin-top:16px">${btn('一键领取','btn-primary','claimAllTasks()','style="width:260px"')}${btn('回主界面','btn-secondary','showHome()','style="width:260px"')}</div>
+ <div style="display:flex;justify-content:center;margin-top:16px">${btn('一键领取','btn-primary','claimAllTasks()','style="width:320px"')}</div>
  ${bottomNav('battle')}`)}
 function claimTask(id){const t=taskDefs(),x=[...t.daily,...t.main,...t.achieve].find(v=>v.id===id);
  if(!x||x.cur<x.goal){toast('任务还没完成');return}
@@ -412,13 +408,13 @@ function showSign(justSigned){
  const info=signInfo();
  const cells=SIGN_REWARDS.map((r,i)=>{const d=i+1,done=info.signed.includes(d),
    today=d===info.day,missed=d<info.day&&!done,future=d>info.day;
-  const icons=Object.entries(r).map(([k,v])=>`<div>${img(A+'icons/'+((RES_META[k]||[])[1]||'icon-ui-star')+'.png','','width:54px;height:54px;object-fit:contain')}<div style="font-weight:900;color:#fff3dc;font-size:22px">x${v}</div></div>`).join('');
+  const icons=Object.entries(r).map(([k,v])=>`<div>${img(A+'icons/'+((RES_META[k]||[])[1]||'icon-ui-star')+'.png','','width:54px;height:54px;object-fit:contain')}<div style="font-weight:900;color:#fff3dc;font-size:22px">${v}</div></div>`).join('');
   return `<div class="signCell ${done?'done':today?'today':missed?'missed':''} ${justSigned===d?'pop':''}"
     style="${d===7?'grid-column:span 2':''}" ${missed?`onclick="doSignDay(${d},true)"`:''}>
    <div style="font-weight:900;font-size:24px;color:${today?'#d43a2a':'#8a4b12'}">第${d}天${d===7?' · 大奖':''}</div>
    <div style="display:flex;gap:6px;justify-content:center;align-items:center;min-height:84px">${icons}</div>
    <div style="font-weight:900;font-size:23px;color:${done?'#2e8b1f':missed?'#d48800':'#b98d55'}">
-    ${done?'✓ 已签':today?'今日可签':missed?'补签 5钻石':'未到'}</div></div>`}).join('');
+    ${done?'✓ 已签':today?'今日可签':missed?'补签 '+priceIcon('icon-res-gem',5,S.gem,26):'未到'}</div></div>`}).join('');
  screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}${resBar()}
  <div class="backBtn" onclick="showHome()">${arrowSvg('left',26,'#FFD76A')}<span>返回</span></div>
  <div style="position:relative;text-align:center;padding-top:86px">
@@ -426,18 +422,16 @@ function showSign(justSigned){
   ${img(A+'decor/decor-wheat.png','','position:absolute;right:130px;top:96px;width:80px')}
   <div class="title" style="font-size:56px">每日签到</div>
   <div style="display:inline-block;background:rgba(16,52,74,.94);border:2.5px solid rgba(245,185,63,.65);border-radius:16px;padding:2px 28px;font-weight:900;color:#ffd76a;font-size:25px">
-   连续签到 ${info.streak} 天 · 连签3天/7天有额外奖励</div>
+   连签 ${info.streak} 天</div>
  </div>
  <div class="creamPanel" style="margin:calc(26px + var(--extra,0px)*.16) 34px 0;padding:24px 22px">
   <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px">${cells}</div>
-  <div style="text-align:center;color:#ffd76a;font-weight:800;font-size:23px;margin-top:16px">
-   漏签可花 5 钻石补签 · 7天一轮</div>
  </div>
  <div style="display:flex;gap:20px;justify-content:center;margin-top:calc(26px + var(--extra,0px)*.1)">
   ${info.canSign?btn('🐾 今日签到','btn-primary',`doSignDay(${info.day},false)`,'style="width:420px"')
     :btn('今日已签到 ✓','btn-secondary',"toast('今日已签到，明天再来')",'style="width:420px"')}
  </div>
- <div style="display:flex;justify-content:center;margin-top:14px">${btn('回主界面','btn-secondary','showHome()')}</div>`)}
+ `)}
 function claimSign(){showSign()}
 /* ---------- 战斗屏 ---------- */
 let pendingSupply=null;
@@ -448,15 +442,15 @@ async function enterBattle(skipSupply){SFX.click();const lv=LEVELS.find(l=>l.n==
   const cost=supplyCost(lv.n);
   box.innerHTML=`<div class="modal" style="z-index:85"><div class="creamPanel" style="padding:30px 34px;width:640px;text-align:center">
    <div class="title" style="font-size:44px;color:#ffd76a;text-shadow:none">开局补给</div>
-   <div style="font-weight:800;color:#ffd76a;font-size:24px;margin:8px 0 18px">鱼干 ${S.fish} · 每项 ${cost} 鱼干 · 每局可选 1 项</div>
+   <div style="font-weight:800;color:#ffd76a;font-size:25px;margin:8px 0 18px">${spendIcon('icon-res-fish',cost,S.fish,36)}</div>
    <div style="display:grid;gap:12px">${SUPPLY_DEFS.map(d=>`
     <div class="taskRow" style="padding:12px 10px;cursor:pointer;${S.fish<cost?'opacity:.5':''}" onclick="${S.fish>=cost?`buySupply('${d.id}')`:"toast('鱼干不足')" }">
      ${img(A+'icons/icon-res-fish.png','','width:64px;height:64px;object-fit:contain')}
      <div style="flex:1;text-align:left"><div style="font-weight:900;color:#fff3dc;font-size:28px">${d.name}</div>
      <div style="font-weight:800;color:#ffd76a;font-size:23px">${d.desc}</div></div>
-     <div class="miniBtn gold">${cost} 鱼干</div></div>`).join('')}</div>
+     <div class="miniBtn gold">${priceIcon('icon-res-fish',cost,S.fish,28)}</div></div>`).join('')}</div>
    <div style="display:flex;gap:16px;justify-content:center;margin-top:22px">
-    ${btn('不用补给，直接开战','btn-primary',"chooseSupply(null)",'style="width:360px"')}
+    ${btn('直接开战','btn-primary',"chooseSupply(null)",'style="width:300px"')}
     ${btn('取消','btn-secondary',"document.querySelector('#supplyBox').innerHTML=''",'style="width:180px"')}
    </div></div></div>`;return}
  const supply=pendingSupply;pendingSupply=null;
@@ -519,15 +513,15 @@ const BattleUI={
      ${img(U+'ui-card-frame.png','frame')}<span class="tag">${s.tag}</span>
      ${img(A+'ui2/skills/'+(s.id==='limit'?'ult':s.id)+'.png','icon')}<h3>${s.name}</h3><p>${s.desc}</p>
      <div class="stack">已持有 ${[1,2,3].map(i=>`<span class="dot ${(b.stacks[s.id]||0)>=i?'on':''}"></span>`).join('')}<span>${b.stacks[s.id]||0}/3</span></div></div>`).join('')}</div>
-   <div style="margin-top:24px">${b.refresh>0?btn('↻ 免费刷新（剩'+b.refresh+'次）','btn-secondary','refreshChoice()','style="width:400px;height:84px;font-size:30px"')
+   <div style="margin-top:24px">${b.refresh>0?btn('↻ 免费刷新 '+b.refresh,'btn-secondary','refreshChoice()','style="width:400px;height:84px;font-size:30px"')
     :b.endless&&b.endless.scored?btn('排名挑战不可钻石刷新','btn-secondary',"toast('排名挑战禁用钻石刷新')",'style="width:440px;height:84px;font-size:30px"')
-    :btn('↻ 钻石刷新（3钻石 · 当前'+S.gem+'）','btn-secondary','refreshChoiceGem()','style="width:440px;height:84px;font-size:30px"')}</div>
+    :btn('↻ 刷新 '+priceIcon('icon-res-gem',3,S.gem,30),'btn-secondary','refreshChoiceGem()','style="width:360px;height:84px;font-size:30px"')}</div>
   </div></div>`},
  showRevive(b){$('#pauseBox').innerHTML=`<div class="modal" style="background:rgba(6,22,34,.62)"><div class="creamPanel" style="padding:38px 48px;width:600px;text-align:center">
    ${img(A+'icons/icon-res-heart.png','','width:130px;height:130px;object-fit:contain;filter:drop-shadow(0 0 24px rgba(255,90,90,.8))')}
    <div class="title" style="font-size:46px;color:#ffd76a;text-shadow:none">防线失守！</div>
-   <div style="font-weight:800;color:#ffd76a;font-size:25px;line-height:1.55;margin:10px 0 22px">已击退 ${b.kills}/${b.total} 只<br>花 10 钻石复活继续：恢复 50% 粮仓耐久继续打（每局 1 次）<br>当前钻石 ${S.gem}</div>
-   <div style="display:grid;gap:16px">${btn('💎 10钻石复活继续','btn-primary','reviveBattle()')}
+   <div style="font-weight:800;color:#ffd76a;font-size:26px;margin:10px 0 22px">击退 ${b.kills}/${b.total} · ♥ 50%</div>
+   <div style="display:grid;gap:16px">${btn('复活继续 '+priceIcon('icon-res-gem',10,S.gem,32),'btn-primary','reviveBattle()')}
    ${btn('放弃本局','btn-secondary','giveUpBattle()')}</div></div></div>`},
  showResult(r){showResult(r)},
  showEndlessResult(r){showEndlessResult(r)},
@@ -556,36 +550,34 @@ function giveUpBattle(){$('#pauseBox').innerHTML='';B.paused=false;endBattle(fal
 /* ---------- 结算 ---------- */
 function showResult(r){const chests=['item-chest-blue','item-chest-purple','item-chest-red'];
  const labels=['成功通关','半血通关','完美通关'];
- const rewards=[[A+'icons/icon-res-fish.png','x'+r.rewards.fish,'blue'],[A+'icons/icon-res-coin.png','x'+r.rewards.coin,'gold'],
-  r.drop?[A+'equip/equip-'+r.drop.slot+'.png','Lv.'+r.drop.lv,r.drop.q]:[A+'items/item-gift-box.png','x1','purple'],
-  [A+'icons/icon-res-ticket.png','x'+r.rewards.ticket,'purple'],[A+'icons/icon-res-gem.png','x'+r.rewards.gem,'blue'],
-  [A+'icons/icon-res-heart.png','x'+Math.round(r.defRatio*200),'red'],[A+'icons/icon-ui-star.png','x'+r.tier,'gold'],(r.drops&&r.drops[1])?[A+'equip/equip-'+r.drops[1].slot+'.png','Lv.'+r.drops[1].lv,r.drops[1].q]:r.gift?[A+ITEMS[r.gift].icon,ITEMS[r.gift].name,'gold']:[A+'items/item-gift-box.png','x2','green']];
+ const rewards=[[A+'icons/icon-res-fish.png',''+r.rewards.fish,'blue'],[A+'icons/icon-res-coin.png',''+r.rewards.coin,'gold'],
+  r.drop?[A+'equip/equip-'+r.drop.slot+'.png','Lv.'+r.drop.lv,r.drop.q]:[A+'items/item-gift-box.png','1','purple'],
+  [A+'icons/icon-res-ticket.png',''+r.rewards.ticket,'purple'],[A+'icons/icon-res-gem.png',''+r.rewards.gem,'blue'],
+  [A+'icons/icon-res-heart.png',''+Math.round(r.defRatio*200),'red'],[A+'icons/icon-ui-star.png',''+r.tier,'gold'],(r.drops&&r.drops[1])?[A+'equip/equip-'+r.drops[1].slot+'.png','Lv.'+r.drops[1].lv,r.drops[1].q]:r.gift?[A+ITEMS[r.gift].icon,ITEMS[r.gift].name,'gold']:[A+'items/item-gift-box.png','2','green']];
  screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}
   <div style="position:absolute;inset:0;background:linear-gradient(rgba(255,240,200,.12),rgba(90,45,5,.34))"></div>
   <div style="position:relative;text-align:center;padding-top:calc(var(--sat,0px) + 40px + var(--extra,0px)*.1)">
    ${img(A+'decor/decor-wheat.png','','position:absolute;left:92px;top:66px;width:96px;transform:scaleX(-1)')}
    ${img(A+'decor/decor-wheat.png','','position:absolute;right:92px;top:66px;width:96px')}
    ${img(A+'decor/decor-wheat-wreath.png','','position:absolute;left:50%;top:6px;transform:translateX(-50%);width:252px;opacity:.5;z-index:0')}<div class="title" style="font-size:72px;position:relative">${r.timeoutWin?'超时险胜':r.win?labels[r.tier-1]:'防线失守'}</div>
-   <div style="display:inline-block;background:rgba(16,52,74,.94);border:2.5px solid rgba(245,185,63,.65);border-radius:16px;padding:2px 28px;font-weight:900;color:#ffd76a;font-size:25px;position:relative;z-index:2">灭鼠行动 · 守粮仓 · 挡鼠潮</div>
-   <div style="display:flex;justify-content:center;align-items:flex-end;margin-top:8px">
+      <div style="display:flex;justify-content:center;align-items:flex-end;margin-top:8px">
     ${S.lineup.map(id=>img(A+'cats/cat-'+id+'.png','','width:206px;height:206px;filter:drop-shadow(0 6px 6px rgba(60,35,0,.4)) drop-shadow(0 0 18px rgba(255,220,130,.55));object-fit:contain')).join('')}</div>
    ${r.win?`<div style="display:flex;justify-content:center;gap:44px;margin-top:-10px">${chests.map((c,i)=>`
      <div style="text-align:center;opacity:${i<r.tier?1:.45}">${img(A+'items/'+c+'.png','','width:142px;height:142px;object-fit:contain;filter:drop-shadow(0 6px 6px rgba(60,35,0,.45)) '+(i<r.tier?'drop-shadow(0 0 24px rgba(255,210,62,.9))':'grayscale(.4)'))}
      <div style="font-weight:900;color:#fff;font-size:24px;text-shadow:2px 2px 0 #8a4b12">${labels[i]}${i<r.tier?' ✓':''}</div></div>`).join('')}</div>`
    :`<div class="creamPanel" style="margin:14px 70px;padding:20px 30px;font-size:26px;font-weight:800;color:#8a3a10;line-height:1.55">
-     击退 ${r.kills}/${r.total} 只 · 战力差推荐 ${Math.max(0,r.level.rec-teamPower())}<br>
-     ${r.level.gate?'这是'+(r.level.gate==='BOSS'?'BOSS':'精英')+'关（'+(r.level.elite||'')+'镇守）：按下面解法回刷养成再来':'按下面解法养成后再来挑战'}${stuckGuideHtml(r.level)}</div>`}
+     击退 ${r.kills}/${r.total} · 差 ${Math.max(0,r.level.rec-teamPower())}${stuckGuideHtml(r.level)}</div>`}
    ${r.win?`<div style="margin-top:6px;font-weight:900;font-size:27px;color:#fff;text-shadow:2px 2px 0 #8a4b12">本局 <span style="color:#ffd23e;font-size:34px;letter-spacing:4px">${'★'.repeat(r.tier)}</span><span style="color:#d8c49a;font-size:34px;letter-spacing:4px">${'★'.repeat(3-r.tier)}</span> · 最佳 <span style="color:#ffd23e;font-size:34px;letter-spacing:4px">${'★'.repeat(r.bestStar||r.tier)}</span><span style="color:#d8c49a;font-size:34px;letter-spacing:4px">${'★'.repeat(3-(r.bestStar||r.tier))}</span>${r.isNewBest?' <span style="background:#e83a2a;border:2px solid #fff;border-radius:14px;padding:2px 16px;font-size:24px">新纪录！</span>':''}</div>`:''}
    <div class="creamPanel" style="margin:14px 30px 0;padding:16px 22px">
-    <div style="font-weight:900;color:#fff3dc;font-size:24px;margin-bottom:10px;line-height:1.35">🐾 ${r.win?'通关奖励':'失败也有素材'} · 击退${r.kills}只 · ${Math.floor(r.time/60)}分${Math.floor(r.time%60)}秒 · 三选一${r.choices}次${r.bossKillSec!=null?' · BOSS击杀'+r.bossKillSec+'秒':''}${r.timeoutWin?' · 超时险胜奖励70%':''}</div>
+    <div style="font-weight:900;color:#fff3dc;font-size:24px;margin-bottom:10px;line-height:1.35">${r.win?'通关奖励':'素材'} · 击退 ${r.kills} · ${Math.floor(r.time/60)}:${String(Math.floor(r.time%60)).padStart(2,'0')}${r.timeoutWin?' · 70%':''}</div>
     <div style="font-weight:800;color:#ffd76a;font-size:25px;margin-bottom:10px">上阵角色经验 +${r.catExp||0}${(r.ups||[]).filter(u=>u.ups).map(u=>' · '+catById(u.id).name+'升级Lv.'+S.cats[u.id].lv+'🎉').join('')} · 经验书 +${r.books||0}</div>
     <div class="rewardGrid">${rewards.map(([src,txt,q])=>`<div class="rewardCell">${img(U+'ui-quality-'+q+'.png','frame')}${img(src,'it')}<b>${txt}</b></div>`).join('')}</div>
     ${(r.drops&&r.drops.length)?`<div style="font-weight:900;font-size:24px;color:#ffd76a;margin-top:10px">装备掉落：${r.drops.map(d=>`<span style="color:${Q_COLOR[d.q]}">${equipTierLabel(d)}${equipQualityLabel(d)}·${equipName(d)} Lv.${d.lv}</span>`).join('　')}${(r.dropNotes&&r.dropNotes.length)?' <span style="color:#e83a2a">'+r.dropNotes.join(' ')+'</span>':''}</div>`:''}
     ${r.firstClear?`<div style="font-weight:900;font-size:24px;color:#2e8b1f;margin-top:6px">首通奖励：${rewardText(r.firstClear)}</div>`:''}
-    ${r.win&&r.level.n===1&&r.firstClear?`<div style="font-weight:900;font-size:24px;color:#ffd76a;margin-top:6px">🎉 新解锁：签到 · 背包（掉落装备记得穿戴）</div>`:''}
-    ${r.win&&r.level.n===2&&r.firstClear?`<div style="font-weight:900;font-size:24px;color:#ffd76a;margin-top:6px">🎉 新解锁：任务（领奖励补战力）</div>`:''}
-    ${r.win&&r.level.n<MAX_LEVEL?(()=>{const nx=LEVELS.find(l=>l.n===r.level.n+1);return nx&&teamPower()<nx.rec?stuckGuideHtml(nx):`<div style="font-weight:900;font-size:24px;color:#2e8b1f;margin-top:6px">下一关 ${lvLabel(nx.n)} 推荐战力 ${nx.rec}，当前 ${teamPower()} ✓可以继续</div>`})():''}
-    ${(r.gift&&r.drops&&r.drops[1])?`<div style="font-weight:900;font-size:24px;color:#ffd76a;margin-top:6px">完美通关礼包：${ITEMS[r.gift].name}</div>`:''}
+    ${r.win&&r.level.n===1&&r.firstClear?`<div style="font-weight:900;font-size:24px;color:#ffd76a;margin-top:6px">🎉 新解锁：签到 · 背包</div>`:''}
+    ${r.win&&r.level.n===2&&r.firstClear?`<div style="font-weight:900;font-size:24px;color:#ffd76a;margin-top:6px">🎉 新解锁：任务</div>`:''}
+    ${r.win&&r.level.n<MAX_LEVEL?(()=>{const nx=LEVELS.find(l=>l.n===r.level.n+1);return nx&&teamPower()<nx.rec?stuckGuideHtml(nx):`<div style="font-weight:900;font-size:24px;color:#2e8b1f;margin-top:6px">下一关 ${lvLabel(nx.n)} 🔥 ${teamPower()}/${nx.rec} ✓</div>`})():''}
+    ${(r.gift&&r.drops&&r.drops[1])?`<div style="font-weight:900;font-size:24px;color:#ffd76a;margin-top:6px">${ITEMS[r.gift].name}</div>`:''}
    </div>
    <div style="display:flex;gap:16px;justify-content:center;align-items:center;margin-top:calc(18px + var(--extra,0px)*.06)">
     ${btn(arrowSvg('left',22)+' 返回','btn-secondary','showHome()','style="width:170px;font-size:22px"')}
@@ -602,7 +594,6 @@ function nextLevel(n){S.selLevel=Math.min(MAX_LEVEL,n+1);viewChapter=chapterOf(S
 function showGacha(){if(!sysUnlocked('gacha')){lockedToast('gacha');return}screen(`${img(A+'bg/bg2-gacha.webp','bgimg')}${resBar()}
  <div style="position:relative;text-align:center;padding-top:76px">
   <div class="title" style="font-size:56px">角色招募</div>
-  <div style="display:inline-block;background:rgba(16,52,74,.92);border:2.5px solid rgba(245,185,63,.65);border-radius:16px;padding:2px 26px;font-weight:900;color:#ffd76a;font-size:25px">有猫相伴 · 守仓无忧</div>
   <div style="position:relative;height:calc(486px + var(--extra,0px)*.38);margin-top:0">
    ${img(A+'ui2/items/portal.png','','position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:520px;height:520px;object-fit:contain')}
    ${img(A+'cats/cat-daju.png','','position:absolute;left:36px;bottom:150px;width:230px;height:230px;object-fit:contain')}
@@ -610,15 +601,15 @@ function showGacha(){if(!sysUnlocked('gacha')){lockedToast('gacha');return}scree
    ${img(A+'cats/cat-yeying.png','','position:absolute;right:36px;bottom:150px;width:230px;height:230px;object-fit:contain')}
   </div>
   <div class="creamPanel" style="margin:0 60px;padding:16px;font-weight:800;color:#fff3dc;font-size:26px;line-height:1.6">
-   概率公示　<span style="color:#d48800">SSR 3%</span> · <span style="color:#8a3ffc">SR 18%</span> · <span style="color:#2f80ed">R 79%</span><br>
-   <span style="font-size:23px;color:#ffd76a">十连必出 SR+ · 再抽 ${Math.max(0,30-S.sinceSSR)} 次必出 SSR</span>
+   <span style="color:#d48800">SSR 3%</span> · <span style="color:#8a3ffc">SR 18%</span> · <span style="color:#2f80ed">R 79%</span><br>
+   <span style="font-size:23px;color:#ffd76a">十连 SR+ · SSR ${Math.max(0,30-S.sinceSSR)}</span>
    <div class="barWrap" style="height:30px;margin-top:8px">${img(U+'ui-bar-wave.png','frame')}<div class="fill" style="background:linear-gradient(#ff9ad8,#e83a9a);width:${S.sinceSSR/30*100}%"></div><div class="txt" style="font-size:20px">保底 ${S.sinceSSR}/30</div></div>
   </div>
   <div style="display:flex;gap:24px;justify-content:center;margin-top:22px">
-   ${btn('招募1次','btn-secondary','doGacha(1)','style="width:250px"')}
-   ${btn('🐾 招募10次','btn-primary','doGacha(10)','style="width:430px"')}
+   ${btn('招募 '+priceIcon('icon-res-ticket',1,S.ticket,32),'btn-secondary','doGacha(1)','style="width:260px"')}
+   ${btn('招募10次 '+priceIcon('icon-res-ticket',10,S.ticket,32),'btn-primary','doGacha(10)','style="width:400px"')}
   </div>
-  <div style="display:flex;gap:24px;justify-content:center;margin-top:12px">${btn('📖 角色图鉴','btn-secondary','showAtlas()','style="width:250px"')}${btn('回主界面','btn-secondary','showHome()','style="width:250px"')}</div>
+  <div style="display:flex;gap:24px;justify-content:center;margin-top:12px">${btn('📖 角色图鉴','btn-secondary','showAtlas()','style="width:300px"')}</div>
  </div><div id="gachaBox"></div>`)}
 
 /* 角色图鉴（招募页入口）：全部角色，未拥有剪影；阵容页只显示已拥有 */
@@ -633,7 +624,7 @@ function showAtlas(sel){const owned=CATS.filter(c=>S.cats[c.id].owned).length;co
    ${st.owned?c.name:'???'} <span style="color:#ffb400">${c.rarity} · ${c.role}</span><br>
    <span style="font-size:24px;color:#ffd76a">${c.desc}</span><br>
    <span style="font-size:24px">大招：${c.ult}</span><br>
-   <span style="font-size:24px;color:${st.owned?'#7ee787':'#ff9a8a'}">${st.owned?('已拥有 · Lv.'+st.lv+' · '+'★'.repeat(st.star)):'尚未拥有 · 招募获得'}</span>
+   <span style="font-size:24px;color:${st.owned?'#7ee787':'#ff9a8a'}">${st.owned?('Lv.'+st.lv+' '+'★'.repeat(st.star)):'未拥有'}</span>
   </div></div>
  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 30px 0;justify-items:center">
   ${CATS.map(x=>catCard(x.id,158,150,{role:1,sel:x.id===id,onclick:`showAtlas('${x.id}')`})).join('')}</div>
@@ -671,12 +662,12 @@ function doGacha(n){const cost=n;if(S.ticket<cost){toast('招募券不足，通�
  gachaFx(n,got,()=>{
  $('#gachaBox').innerHTML=`<div class="modal"><div class="creamPanel" style="padding:44px 40px;width:680px;text-align:center">
   <div class="title" style="font-size:44px">招募结果</div>
-  ${joined.length?`<div style="display:inline-block;background:linear-gradient(#8fd45a,#58b62e);border:3px solid #fff;border-radius:18px;padding:4px 26px;font-weight:900;color:#fff;font-size:26px;margin-top:10px;box-shadow:0 0 18px rgba(120,230,90,.8)">${joined.map(c=>c.name).join('、')} 已自动上阵！战力 ${powerBefore} ${arrowSvg('right',20)} ${powerAfter}</div>`:''}
+  ${joined.length?`<div style="display:inline-block;background:linear-gradient(#8fd45a,#58b62e);border:3px solid #fff;border-radius:18px;padding:4px 26px;font-weight:900;color:#fff;font-size:26px;margin-top:10px;box-shadow:0 0 18px rgba(120,230,90,.8)">${joined.map(c=>c.name).join('、')} 已上阵 🔥 ${powerBefore} ${arrowSvg('right',20)} ${powerAfter}</div>`:''}
   <div style="display:grid;grid-template-columns:repeat(${n===1?1:5},1fr);gap:12px;margin:24px 0;justify-items:center">
   ${got.map(({c,dup,join})=>`<div style="text-align:center;width:${n===1?210:104}px">${catCard(c.id,n===1?210:104,n===1?232:118,{role:1,dupe:false})}
    <div style="font-weight:900;font-size:${n===1?22:19}px;white-space:nowrap;color:${dup?'#d48800':'#2e8b1f'}">${dup?(n===1?'重复 · 本体+1':'重复<br>本体+1'):join?(n===1?'✨ 新角色 Lv.1 · 已上阵':'✨ 新角色<br>已上阵'):(n===1?'✨ 新角色 Lv.1':'✨ 新角色<br>Lv.1')}</div></div>`).join('')}</div>
   
-  ${btn(joined.length?'回主界面打下一关':'完成','btn-primary',joined.length?"document.querySelector('#gachaBox').innerHTML='';showHome()":"document.querySelector('#gachaBox').innerHTML='';showGacha()")}
+  ${btn(joined.length?'打下一关':'完成','btn-primary',joined.length?"document.querySelector('#gachaBox').innerHTML='';showHome()":"document.querySelector('#gachaBox').innerHTML='';showGacha()")}
  </div></div>`})}
 /* ---------- 角色详情 ---------- */
 function showDetail(id){S.selCat=id;const c=catById(id),st=S.cats[id],cost=120+st.lv*22,plan=upgradePlan(id);
@@ -710,8 +701,7 @@ function showDetail(id){S.selCat=id;const c=catById(id),st=S.cats[id],cost=120+s
   <div style="display:flex;gap:18px;justify-content:center;margin-bottom:12px">
    ${btn('属性','btn-secondary',"toast('属性面板')",'style="width:150px"')}${btn('技能','btn-secondary',`toast('大招：${c.ult}')`,'style="width:150px"')}${btn('装备','btn-secondary',`backCtx='detail';showWear('${id}')`,'style="width:150px"')}${btn('✨ 皮肤','btn-primary',`backCtx='detail';showSkins('${id}')`,'style="width:170px;height:76px;font-size:28px;letter-spacing:0;white-space:nowrap"')}</div>
   <div style="display:flex;align-items:center;justify-content:center;gap:26px;color:#fff3dc;font-weight:900;font-size:27px;margin-bottom:12px">
-   ${costIcon('icon-ui-star',S.expBooks||0,plan.needBooks)}
-   ${costIcon('icon-res-coin',S.coin,plan.needFee)}
+   ${plan.cap?`<span style="color:#ffd76a">已达上限 Lv.${st.lv}</span>`:spendIcon('icon-ui-star',plan.books,S.expBooks||0)+spendIcon('icon-res-coin',plan.fee,S.coin)}
    ${plan.noBook?`<span class="miniBtn gold" style="white-space:nowrap" onclick="backCtx='detail';showShop('item')">去商城购买</span>`:''}
   </div>
   <div style="display:flex;justify-content:center">
@@ -791,7 +781,7 @@ function showBag(tab){bagTab=tab||bagTab;
   ${img(A+'decor/decor-wheat.png','','position:absolute;right:170px;top:86px;width:76px')}
   <div class="title" style="font-size:56px">背包</div>
   <div style="display:inline-block;background:rgba(16,52,74,.94);border:2.5px solid rgba(245,185,63,.65);border-radius:16px;padding:2px 26px;font-weight:900;color:#ffd76a;font-size:25px">
-   道具 ${all.filter(c=>c.cat!=='equip').length} · 装备 ${all.filter(c=>c.cat==='equip').length}</div>
+   ${all.filter(c=>c.cat!=='equip').length} · 装备 ${all.filter(c=>c.cat==='equip').length}</div>
  </div>
  <div class="creamPanel" style="margin:16px 30px 0;padding:12px 18px">
   <div style="font-weight:900;color:#fff3dc;font-size:26px;margin-bottom:8px">🐾 装备栏</div>
@@ -812,7 +802,6 @@ function showBag(tab){bagTab=tab||bagTab;
   :`<div style="text-align:center;padding:50px 0;font-weight:900;color:#ffd76a;font-size:26px">暂无</div>`}
  </div>
  ${bagBigTabsHtml(bagTab,k=>`showBag('${k}')`,all)}
- <div style="display:flex;justify-content:center;margin-top:14px">${btn('回主界面','btn-secondary','showHome()')}</div>
  <div id="giftBox"></div>${bottomNav('bag')}`)}
 function doSortBag(stay){sortBag();SFX.click();if(!stay){showBag();toast('背包已整理')}}
 function openGift(id){const r=useItem(id);
@@ -870,7 +859,7 @@ function showWear(catId,slot){if(catId)S.selCat=catId;if(slot)wearSlot=slot;
     ${img(A+'equip/equip-'+it.slot+'.png','','position:absolute;inset:16% 12% 26%;width:76%;height:58%;object-fit:contain')}
     <span style="position:absolute;left:0;right:0;bottom:2px;text-align:center;font-size:20px;font-weight:900;color:${d>=0?'#3ddc5a':'#ff5a4a'};text-shadow:1px 1px 0 #000">${d>=0?'▲+':'▼'}${d}</span>
     <span style="position:absolute;right:4px;bottom:24px;font-size:18px;font-weight:800;color:#fff;text-shadow:1px 1px 0 #000">Lv.${it.lv}</span></div>`}).join('')}</div>`
-  :`<div style="text-align:center;padding:26px 0;font-weight:900;color:#ffd76a;font-size:26px">暂无该部位未穿戴装备</div>`}
+  :`<div style="text-align:center;padding:26px 0;font-weight:900;color:#ffd76a;font-size:26px">暂无</div>`}
  </div>
  `)}
 function doWear(catId,uid){const before=catPower(catId),r=wearEquipTo(catId,uid);
@@ -897,7 +886,7 @@ function showLineup(){if(!S.cats[S.selCat]||!S.cats[S.selCat].owned)S.selCat=S.l
     <div style="font-weight:900;color:#fff;text-shadow:2px 2px 0 #8a4b12;font-size:25px">${catById(id).name} · ${catById(id).role}</div></div>`).join('')}
   </div></div>
  <div class="creamPanel" style="margin:12px 30px 0;padding:12px 22px;font-weight:900;color:#fff3dc;font-size:26px;line-height:1.55">
-  ${img(A+'decor/decor-ribbon-red.png','','width:64px;vertical-align:middle')} 已激活羁绊：${bonds.length?bonds.map(b=>b.name+'（'+b.desc+'）').join('、'):'暂无，试试大橘+雪球'}
+  ${img(A+'decor/decor-ribbon-red.png','','width:64px;vertical-align:middle')} 羁绊：${bonds.length?bonds.map(b=>b.name).join('、'):'暂无'}
   <div style="color:#ffd76a;font-size:24px">上阵 ${S.lineup.length}/3</div></div>
  <div style="position:relative;z-index:6;margin:12px 30px 0;display:flex;align-items:center;gap:16px;font-weight:900;font-size:28px;color:#fff3dc">
   <span class="powerBadge">🔥 战力 ${power}</span>
@@ -905,8 +894,8 @@ function showLineup(){if(!S.cats[S.selCat]||!S.cats[S.selCat].owned)S.selCat=S.l
  ${lineupActionBar()}
  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:calc(12px + var(--extra,0px)*.12) 30px 0;justify-items:center">
   ${ownedCats.map(c=>catCard(c.id,158,150,{role:1,check:S.lineup.includes(c.id),sel:S.selCat===c.id,onclick:`selectLineupCat('${c.id}')`})).join('')}</div>
- ${ownedCats.length<3?`<div style="position:relative;text-align:center;font-weight:900;color:#ffd76a;font-size:25px;margin-top:14px">已拥有 ${ownedCats.length} 名角色 · <span style="text-decoration:underline;cursor:pointer" onclick="showGacha()">去招募更多</span></div>`:''}
- <div style="position:absolute;bottom:calc(14px + var(--sab,0px));left:0;right:0;text-align:center">${btn('🐾 确认阵容 '+arrowSvg('right',24),'btn-primary',"SFX.click();showHome()")}</div>`)}
+ ${ownedCats.length<3?`<div style="position:relative;text-align:center;font-weight:900;color:#ffd76a;font-size:25px;margin-top:14px">${ownedCats.length}/3 · <span style="text-decoration:underline;cursor:pointer" onclick="showGacha()">去招募</span></div>`:''}
+ <div style="position:absolute;bottom:calc(14px + var(--sab,0px));left:0;right:0;text-align:center">${btn('确认阵容 '+arrowSvg('right',24),'btn-primary',"SFX.click();showHome()")}</div>`)}
 function selectLineupCat(id){S.selCat=id;SFX.click();showLineup()} // 点卡只选中，不误触上/下阵
 function joinLineup(id){if(S.lineup.includes(id))return;
  if(S.lineup.length>=3){askReplaceLineup(id);return}
@@ -1142,7 +1131,7 @@ function showEndless(){AudioSys.setScene('endless');
    <div style="font-weight:800;color:#ffd76a;font-size:24px">到达第 ${en.bestWave||0} 波 · ${div.name}（战力 ${power}）${(en.titles||[]).length?' · 称号「'+en.titles[en.titles.length-1]+'」':''}</div></div>
    ${img(A+'items/item-chest-red.png','','width:104px;height:104px;object-fit:contain;filter:drop-shadow(0 0 18px rgba(255,120,60,.8))')}
   </div>
-  <div style="font-weight:900;color:#fff3dc;font-size:26px;margin-top:14px">起始层级（按已通关章节解锁）</div>
+  <div style="font-weight:900;color:#fff3dc;font-size:26px;margin-top:14px">起始层级</div>
   <div style="display:flex;gap:10px;margin-top:10px">${tierBtns}</div>
   <div style="display:flex;gap:14px;justify-content:center;align-items:center;margin-top:18px">
    ${S.lineup.map(id=>catCard(id,150,164,{onclick:"showLineup()"})) .join('')}
@@ -1150,13 +1139,13 @@ function showEndless(){AudioSys.setScene('endless');
   </div>
   <div style="text-align:center;font-weight:900;color:#fff3dc;font-size:26px;margin-top:16px">
    今日计分次数 ${'●'.repeat(left)}${'○'.repeat(ENDLESS_DAILY_SCORED-left)} ${left}/${ENDLESS_DAILY_SCORED}
-   <span style="color:#ffd76a;font-size:22px">（取最佳单局上榜 · 练习不限次）</span></div>
+   <span style="color:#ffd76a;font-size:22px"></span></div>
   <div style="text-align:center;font-weight:800;color:#ffd76a;font-size:23px;margin-top:8px">
    ${nextMs?`里程碑：首次到达第 ${nextMs.wave} 波得 ${rewardText(nextMs.reward)}${nextMs.title?' + 称号「'+nextMs.title+'」':''}`:'里程碑已全部达成 🎉'}
    · 每5波精英 · 每10波BOSS鼠王</div>
  </div>
  <div style="display:grid;gap:16px;justify-items:center;margin-top:calc(22px + var(--extra,0px)*.08)">
-  ${btn(left>0?'🐾 开始计分挑战':'今日计分次数已用完','btn-primary',left>0?'enterEndless(true)':"toast('今日3次计分已用完，可练习模式继续玩')",'style="width:500px"')}
+  ${btn(left>0?'开始挑战':'今日次数已用完','btn-primary',left>0?'enterEndless(true)':"toast('今日3次计分已用完，可练习模式继续玩')",'style="width:500px"')}
   <div style="display:flex;gap:18px">
    ${btn('练习模式','btn-secondary','enterEndless(false)','style="width:280px"')}
    ${btn('本地排行榜','btn-secondary',"showEndlessBoard('division')",'style="width:280px"')}
@@ -1167,7 +1156,7 @@ function showEndless(){AudioSys.setScene('endless');
    ${img(A+'items/item-chest-red.png','','width:190px;height:190px;object-fit:contain;filter:grayscale(.5) drop-shadow(0 6px 8px rgba(60,35,0,.4))')}
    <div class="title" style="font-size:42px;color:#ffd76a;text-shadow:none;margin-top:12px">尚未解锁</div>
    <div style="font-weight:800;color:#ffd76a;font-size:26px;line-height:1.65;margin-top:10px">
-    通关第 1-10 关 BOSS·鼠王后解锁鼠潮无尽<br>波次无限递增 · 积分上榜 · 每日3次计分挑战</div>
+    通关第 1-10 关 BOSS·鼠王后解锁鼠潮无尽<br>每日3次计分挑战</div>
    <div style="margin-top:26px">${btn('去打第 '+lvLabel(Math.min(S.progress,10))+' 关','btn-primary',`S.selLevel=${Math.min(S.progress,10)};save();showHome()`,'style="width:420px"')}</div>
   </div>`}`);
 }
@@ -1236,8 +1225,8 @@ async function showEndlessBoard(tab){
   </div>`).join('');
   const me=r.me?`<div style="position:sticky;bottom:0;background:linear-gradient(#fff3d6,#fff3dc);border-top:3px solid #c98a3a;padding:14px 6px;font-weight:900;color:#fff3dc;font-size:26px;text-align:center">
    我的排名：第 ${r.me.rank} 名 · ${Number(r.me.score).toLocaleString()} 分 · 超过本地 ${r.me.percentile}% 玩家</div>`
-   :`<div style="padding:14px 6px;font-weight:800;color:#ffd76a;font-size:24px;text-align:center">本周还没有计分成绩，完成一局计分挑战上榜</div>`;
-  panel.innerHTML=(rows||'<div style="text-align:center;font-weight:800;color:#ffd76a;font-size:25px;padding:30px 0">本周暂无成绩，来打第一局计分挑战吧</div>')+me;
+   :`<div style="padding:14px 6px;font-weight:800;color:#ffd76a;font-size:24px;text-align:center">暂无成绩</div>`;
+  panel.innerHTML=(rows||'<div style="text-align:center;font-weight:800;color:#ffd76a;font-size:25px;padding:30px 0">暂无成绩</div>')+me;
  }catch(e){
   panel.innerHTML=`<div style="text-align:center;font-weight:800;color:#ffd76a;font-size:25px;line-height:1.7;padding:30px 10px">
    本地后端未启动，排行榜暂时不可用<br>项目根目录双击 start.bat 启动前后端后重试<br>
@@ -1384,7 +1373,7 @@ function showShop(tab){if(!sysUnlocked('shop')){lockedToast('shop');return}if(ta
  const banner=`<div class="shopBanner" onclick="shopBuySkin('daju')">${img(A+'bg/bg-map-autumn.webp','shopBannerBg')}
   <div class="shopBannerTxt"><span class="shopTag">皮肤上新</span>
    <div class="shopBannerName">大橘 · 熔火灶神</div>
-   <span class="shopBannerBtn">${img(A+'icons/icon-res-gem.png')} 90 兑换</span></div>
+   <span class="shopBannerBtn">${img(A+'icons/icon-res-gem.png')} 90</span></div>
   ${img(A+'skins/skin-daju.png','shopBannerImg')}</div>`;
  let body='';
  if(shopTab==='rec')body=banner+`<div class="shopSec">每日精选</div><div class="shopGrid">${dailyCard}${itemCard(SHOP_ITEMS[0])}${itemCard(SHOP_ITEMS[1])}</div>
@@ -1392,7 +1381,7 @@ function showShop(tab){if(!sysUnlocked('shop')){lockedToast('shop');return}if(ta
   <div class="shopSec">道具</div><div class="shopGrid">${SHOP_ITEMS.filter(i=>i.tab==='item').slice(0,3).map(itemCard).join('')}</div>`;
  else if(shopTab==='gift')body=`<div class="shopSec">礼包</div><div class="shopGrid">${dailyCard}${SHOP_ITEMS.filter(i=>i.tab==='gift').map(itemCard).join('')}</div>`;
  else if(shopTab==='skin')body=banner+`<div class="shopSec">钻石皮肤</div><div class="shopGrid">${shopSkinCards()}</div>
-  <div class="shopNote">无尽里程碑：阿灰10 · 夜影15 · 雪球20 · 船长25</div>`;
+  <div class="shopNote">无尽：阿灰10 · 夜影15 · 雪球20 · 船长25</div>`;
  else body=`<div class="shopSec">道具</div><div class="shopGrid">${SHOP_ITEMS.filter(i=>i.tab==='item').map(itemCard).join('')}</div>
   `;
  screen(`${img(A+'bg/bg-map-spring.webp','bgimg')}${resBar()}
@@ -1494,10 +1483,10 @@ async function showMail(){SFX.click();await refreshServerMail();
    </div>
    ${m.reward&&Object.keys(m.reward).length&&!m.claimed?'<div class="miniBtn gold">领取</div>':''}
   </div>`).join('')
-  :'<div style="text-align:center;padding:60px 0;font-weight:900;color:#ffd76a;font-size:27px">暂无邮件<br><span style="font-size:23px">系统补偿、公告和周榜奖励会发到这里</span></div>'}
+  :'<div style="text-align:center;padding:60px 0;font-weight:900;color:#ffd76a;font-size:27px">暂无邮件</div>'}
  </div>
  <div style="display:flex;gap:16px;justify-content:center;margin-top:18px">
-  ${btn('一键领取附件','btn-primary','claimAllMail()','style="width:300px"')}
+  ${btn('一键领取','btn-primary','claimAllMail()','style="width:280px"')}
   ${btn('删除已读','btn-secondary','deleteReadMail()','style="width:260px"')}
  </div>
  <div id="mailBox"></div>${bottomNav('battle')}`)}
@@ -1512,7 +1501,7 @@ function openMail(id){const m=allMail().find(x=>x.id===id);if(!m)return;
   <div style="font-weight:700;color:#fff3dc;font-size:25px;line-height:1.6;text-align:left;margin-top:14px">${m.body||''}</div>
   ${hasReward?`<div style="margin-top:18px;font-weight:900;color:#fff3dc;font-size:26px">${rewardIcons(m.reward)}</div>`:''}
   <div style="display:flex;gap:16px;justify-content:center;margin-top:24px">
-   ${hasReward&&!m.claimed?btn('领取附件','btn-primary',`claimMail('${m.id}')`,'style="width:280px"'):''}
+   ${hasReward&&!m.claimed?btn('领取','btn-primary',`claimMail('${m.id}')`,'style="width:280px"'):''}
    ${btn('关闭','btn-secondary',"document.querySelector('#mailBox').innerHTML='';showMail()",'style="width:220px"')}
   </div></div></div>`}
 async function claimMail(id){const m=allMail().find(x=>x.id===id);if(!m||m.claimed)return;
@@ -1576,7 +1565,7 @@ function showChar(id){window.__scr='char';if(id)S.selCat=id;const cid=S.selCat||
    <span class="miniBtn gold" style="font-size:25px;padding:8px 22px" onclick="doSortBag(true);showChar('${cid}');toast('背包已整理')">一键整理</span>
   </div>
   <div class="bagGrid6" style="margin-top:12px">
-   ${bag.map(x=>bagCellHtml(x,'char')).join('')||'<div style="grid-column:span 6;text-align:center;font-weight:900;color:#ffd76a;font-size:25px;padding:30px 0">这一类暂时是空的，通关关卡掉装备和道具</div>'}
+   ${bag.map(x=>bagCellHtml(x,'char')).join('')||'<div style="grid-column:span 6;text-align:center;font-weight:900;color:#ffd76a;font-size:25px;padding:30px 0">暂无</div>'}
   </div>
   ${bagBigTabsHtml(charBagTab,k=>`charBagTab='${k}';showChar('${cid}')`,allBag).replace('margin:14px 26px 0','margin:14px 0 0')}
  </div>
@@ -1599,30 +1588,28 @@ function showEquipUp(catId,slot){if(catId)S.selCat=catId;if(slot)wearSlot=slot;
    <div>${x.name}${it?' +'+(it.forge||0):''}</div></div>`}).join('');
  let body='';
  if(!cur){body=`<div class="creamPanel" style="margin:20px 26px;padding:44px 20px;text-align:center">
-   <div style="font-weight:900;color:#ffd76a;font-size:28px">这个部位还没穿装备</div>
+   <div style="font-weight:900;color:#ffd76a;font-size:28px">未穿戴</div>
    <div class="bigGoldBtn" style="margin:22px auto 0;width:420px" onclick="backCtx='char';showWear('${id}','${wearSlot}')">去穿装备</div></div>`}
  else{const f=cur.forge||0,mul=1+f*.04,nextMul=1+(f+1)*.04;
   const statRow=(k,label,unit)=>cur[k]?`<div class="upStatRow"><span>${label}</span><b>${Math.round(cur[k]*mul)}${unit}</b>${f<5?`<span class="upArrow">${arrowSvg('right',22,'#3DDC5A')}</span><b class="upNext">${Math.round(cur[k]*nextMul)}${unit}</b>`:''}</div>`:'';
   const delta=f<5?Math.max(1,Math.round(equipScore(id,cur)*.04)):0;
-  const aff=(cur.affixes||[]).map(a=>`<span class="affixTag">${AFFIX_NAME[a.k]} +${a.v}${a.k==='crit'?'%':''}</span>`).join('')||'<span style="color:#9fc3d8;font-weight:800;font-size:23px">无附加属性（蓝品质以上才有）</span>';
+  const aff=(cur.affixes||[]).map(a=>`<span class="affixTag">${AFFIX_NAME[a.k]} +${a.v}${a.k==='crit'?'%':''}</span>`).join('')||'<span style="color:#9fc3d8;font-weight:800;font-size:23px">无</span>';
   body=`<div class="creamPanel" style="margin:14px 26px 0;padding:16px 26px;text-align:center">
    <div style="position:relative;width:104px;height:104px;margin:0 auto">
     ${img(U+'ui-quality-'+cur.q+'.png','','position:absolute;inset:0;width:100%;height:100%;object-fit:fill')}
     ${img(A+'equip/equip-'+cur.slot+'.png','','position:absolute;inset:10px;width:84px;height:84px;object-fit:contain')}
     <span class="tier" style="position:absolute;top:2px;left:4px;background:#f5a623;color:#fff;font-weight:900;font-size:20px;border-radius:8px;padding:0 10px">${equipTierLabel(cur)}</span></div>
    <div style="font-weight:900;color:${Q_COLOR[cur.q]};font-size:32px;margin-top:10px">${equipName(cur)} Lv.${cur.lv}</div>
-   <div class="forgeDia big">${'◆'.repeat(f)}<i>${'◆'.repeat(5-f)}</i><span> 锻造 +${f} / 5</span></div>
+   <div class="forgeDia big">${'◆'.repeat(f)}<i>${'◆'.repeat(5-f)}</i><span> +${f}/5</span></div>
    <div style="margin-top:14px">${statRow('atk','攻击','')}${statRow('crit','暴击','%')}${statRow('hp','生命','')}${statRow('heal','治疗','')}</div>
    ${f<5?`<div style="font-weight:900;color:#3ddc5a;font-size:30px;margin-top:10px">战力 ▲ +${delta}</div>
-   <div style="font-weight:800;color:#b9cbd6;font-size:22px;margin-top:4px">花金币强化，每 +1 属性 +4%，最高 +5</div>
-   <div class="bigGoldBtn" style="margin-top:12px;padding:13px 0" onclick="doForgeUp(${cur.uid})">锻造 +${f+1} · ${forgeCost(cur)} 金币</div>`
-   :`<div style="font-weight:900;color:#ffd76a;font-size:28px;margin-top:12px">已锻造满级 +5</div>`}
+   <div class="bigGoldBtn" style="margin-top:12px;padding:13px 0" onclick="doForgeUp(${cur.uid})">锻造 +${f+1}　${priceIcon('icon-res-coin',forgeCost(cur),S.coin)}</div>`
+   :`<div style="font-weight:900;color:#ffd76a;font-size:28px;margin-top:12px">已满级 +5</div>`}
   </div>
   <div class="creamPanel" style="margin:12px 26px 0;padding:14px 26px;text-align:center">
    <div style="font-weight:900;color:#fff3dc;font-size:27px">附加属性</div>
    <div style="margin:12px 0">${aff}</div>
-   <div style="font-weight:800;color:#b9cbd6;font-size:22px">花金币随机换一条附加属性</div>
-   <div class="bigGoldBtn sub" style="margin-top:10px;padding:13px 0" onclick="doReforgeUp(${cur.uid})">重铸 · ${reforgeCost(cur)} 金币</div>
+   <div class="bigGoldBtn sub" style="margin-top:10px;padding:13px 0" onclick="doReforgeUp(${cur.uid})">重铸　${priceIcon('icon-res-coin',reforgeCost(cur),S.coin)}</div>
   </div>`}
  screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}${resBar()}
  <div class="backBtn" onclick="showChar('${id}')">${arrowSvg('left',26,'#FFD76A')}<span>返回</span></div>
@@ -1632,8 +1619,7 @@ function showEquipUp(catId,slot){if(catId)S.selCat=catId;if(slot)wearSlot=slot;
  </div>
  <div style="display:flex;gap:10px;justify-content:center;margin-top:14px;position:relative;z-index:6">${slotTabs}</div>
  ${body}
- <div style="margin:12px 26px 0;position:relative;z-index:6"><div class="bigGoldBtn" style="padding:14px 0" onclick="doForgeAll('${id}')">一键锻造全部</div>
- <div style="text-align:center;font-weight:800;color:#b9cbd6;font-size:21px;margin-top:8px">已穿戴能锻的都锻一遍，金币不够的跳过</div></div>
+ <div style="margin:12px 26px 0;position:relative;z-index:6"><div class="bigGoldBtn" style="padding:14px 0" onclick="doForgeAll('${id}')">一键锻造全部</div></div>
  <div id="giftBox"></div>${bottomNav('char')}`)}
 function doForgeUp(uid){const before=catPower(S.selCat),r=forgeEquip(uid);if(r.err){toast(r.err);return}
  SFX.level();showEquipUp(S.selCat,wearSlot);toast(`锻造 +${r.forge} 成功，战力 ${before} ▲ ${catPower(S.selCat)}，金币-${r.cost}`)}
@@ -1648,12 +1634,12 @@ function doForgeAll(cid){const before=catPower(cid),eq=catEquipOf(cid);let n=0,s
 async function showLoading(label){
  screen(`<div class="loadingWrap">
   <div class="title" style="font-size:64px">灭鼠行动</div>
-  <div style="font-weight:900;color:#ffd76a;font-size:27px;margin-top:6px">${label||'正在进入粮仓…'}</div>
+  <div style="font-weight:900;color:#ffd76a;font-size:27px;margin-top:6px">${label||'加载中…'}</div>
   ${img(A+'cats/cat-daju.png','','width:300px;height:300px;object-fit:contain;margin-top:18px')}
   <div class="loadingBar">${img(A+'avatars/avatar-daju.png','loadingCat','left:0%')}
    <div class="loadingFill" id="loadFill"></div></div>
   <div id="loadPct" style="font-weight:900;color:#fff3dc;font-size:28px;margin-top:14px">0%</div>
-  <div style="font-weight:800;color:#ffd76a;font-size:23px;margin-top:8px">小提示：点敌人集火，猫爪拍击别浪费</div>
+  <div style="font-weight:800;color:#ffd76a;font-size:23px;margin-top:8px">点敌人集火</div>
  </div>`);
  const t0=Date.now();let done=0;const total=24;
  const tick=setInterval(()=>{done=Math.min(total-2,done+1);paint()},60);
