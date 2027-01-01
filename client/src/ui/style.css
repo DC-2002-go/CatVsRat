@@ -667,3 +667,16 @@ button img,.btn img{pointer-events:none}
 @keyframes dropUp{from{opacity:0;transform:translate(-50%,18px)}to{opacity:1;transform:translate(-50%,0)}}
 
 .powerToast{font-size:36px;padding:14px 34px;border-radius:999px;white-space:nowrap}
+
+/* 强化/宝石下方横排布局（2027-01-02） */
+.enhLayout{flex-direction:column}
+.enhRight{min-height:calc(640px + var(--extra,0px)*.35)}
+.enhBottom{display:flex;gap:10px}
+.enhBottom .enhSlot{flex:1;height:132px;min-width:0}
+.enhBottom .enhSlot img:not(.gemMini){width:58px;height:58px;margin-top:8px}
+.enhBottom .enhSlot.empty .enhSlotName{margin-top:36px}
+.gemHole{width:150px;height:150px;border:4px dashed rgba(245,185,63,.6);border-radius:50%;background:rgba(13,38,56,.5);box-sizing:border-box}
+.gemGrid .bagCellS.gemSel{box-shadow:0 0 0 4px #ffd23e,0 0 18px rgba(255,210,62,.8)}
+.gemBtnOff{opacity:.45;filter:grayscale(.6);pointer-events:none}
+.enhRight{min-height:calc(880px + var(--extra,0px)*.75);display:flex}
+.enhMain{flex:1;display:flex;flex-direction:column;justify-content:space-evenly}

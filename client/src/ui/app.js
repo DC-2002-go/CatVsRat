@@ -1585,8 +1585,8 @@ function doUnequipChar(cid,slot){charDrop=null;const before=catPower(cid);unequi
 function doAutoWearChar(cid){const r=autoEquipCat(cid);save();SFX.level();showChar(cid);
  powerToast(r.before,r.after)}
 
-/* 强化/宝石二级页（用户草图：顶双页签+左侧六部位+右侧区域；强化绑部位+15只耗金币失败不掉级；宝石4合1最高6级） */
-let enhTab='enhance',gemTypeSel='atk';
+/* 强化/宝石二级页（顶双页签+主面板全宽+下方六部位横排；宝石选格后点镶嵌，无文字描述；强化绑部位+15只耗金币失败不掉级；宝石4合1最高6级） */
+let enhTab='enhance',gemTypeSel='atk',gemSelLv=0;
 function showEnhance(catId,slot,tab){if(catId)S.selCat=catId;if(slot)wearSlot=slot;if(tab)enhTab=tab;
  const id=S.selCat,c=catById(id),eq=catEquipOf(id),cur=S.bag.find(b=>b.uid===eq[wearSlot]);
  const e=enhanceOf(id,wearSlot),g=gemSockOf(id)[wearSlot];
@@ -1618,25 +1618,27 @@ function showEnhance(catId,slot,tab){if(catId)S.selCat=catId;if(slot)wearSlot=sl
   </div>`;
  }else{
   const def=GEM_DEFS[gemTypeSel],bag=gemBag()[gemTypeSel];
+  if(gemSelLv&&!bag[gemSelLv-1])gemSelLv=0;
+  const slotName=SLOTS.find(x=>x.id===wearSlot).name;
   right=`<div class="enhMain">
-   ${g?`${img(gemIcon(g.type,g.lv),'','width:170px;height:170px;object-fit:contain;border-radius:24px')}
-    <div style="font-weight:900;color:${GEM_DEFS[g.type].color};font-size:32px;margin-top:8px">${GEM_DEFS[g.type].name} ${g.lv}级</div>
-    <div style="font-weight:900;color:#3ddc5a;font-size:28px">${GEM_DEFS[g.type].stat} +${gemValue(g.type,g.lv)}${GEM_DEFS[g.type].unit||''}</div>`
-   :`<div class="enhEmptyBox">宝石孔</div><div style="font-weight:900;color:#ffd76a;font-size:26px;margin-top:8px">未镶嵌</div>`}
-   <div style="display:flex;gap:10px;justify-content:center;margin-top:16px">
-    ${GEM_TYPES.map(t=>`<div class="gemTypeBtn ${gemTypeSel===t?'on':''}" onclick="gemTypeSel='${t}';showEnhance('${id}','${wearSlot}','gem')">
+   <div style="display:flex;align-items:center;justify-content:center;gap:28px">
+    <div style="text-align:center">${cur?`<div style="position:relative;width:150px;height:150px">${img(U+'ui-quality-'+cur.q+'.png','','position:absolute;inset:0;width:100%;height:100%;object-fit:fill')}${img(A+'equip/equip-'+cur.slot+'.png','','position:absolute;inset:14px;width:122px;height:122px;object-fit:contain')}<span class="tier" style="position:absolute;top:2px;left:4px;background:#f5a623;color:#fff;font-weight:900;font-size:20px;border-radius:8px;padding:0 10px">${equipTierLabel(cur)}</span></div><div style="font-weight:900;color:${Q_COLOR[cur.q]};font-size:28px;margin-top:6px">${equipName(cur)}</div>`:`<div class="enhEmptyBox">${slotName}</div>`}</div>
+    <span>${arrowSvg('right',36,'#3DDC5A')}</span>
+    <div style="text-align:center">${g?`${img(gemIcon(g.type,g.lv),'','width:150px;height:150px;object-fit:contain;border-radius:24px')}<div style="font-weight:900;color:${GEM_DEFS[g.type].color};font-size:28px;margin-top:6px">${GEM_DEFS[g.type].stat} ${g.lv}级 <span style="color:#3ddc5a">+${gemValue(g.type,g.lv)}${GEM_DEFS[g.type].unit||''}</span></div>`:`<div class="gemHole"></div>`}</div>
+   </div>
+   <div style="display:flex;gap:12px;justify-content:center;margin-top:20px">
+    ${GEM_TYPES.map(t=>`<div class="gemTypeBtn ${gemTypeSel===t?'on':''}" onclick="gemTypeSel='${t}';gemSelLv=0;showEnhance('${id}','${wearSlot}','gem')">
       ${img(gemIcon(t,3),'')}<span style="color:${GEM_DEFS[t].color}">${GEM_DEFS[t].stat}</span></div>`).join('')}
    </div>
    <div class="gemGrid">
-    ${bag.map((n,i)=>`<div class="bagCellS ${n?'':'dim'}" style="border-color:${def.color}" title="${def.name}${i+1}级" ${n?`onclick="doSocketGem('${id}','${wearSlot}','${gemTypeSel}',${i+1})"`:''}>
+    ${bag.map((n,i)=>`<div class="bagCellS ${n?'':'dim'} ${gemSelLv===i+1?'gemSel':''}" style="border-color:${def.color}" ${n?`onclick="gemSelLv=${i+1};showEnhance('${id}','${wearSlot}','gem')"`:''}>
       ${img(gemIcon(gemTypeSel,i+1),'ic')}<span class="num">${n}</span><div class="nm">${i+1}级</div></div>`).join('')}
    </div>
-   <div style="font-weight:800;color:#fff3dc;font-size:23px;margin-top:10px">${def.stat} +${def.vals.map((v,i)=>v+(def.unit||'')).join(' / ')}</div>
-   <div style="display:flex;gap:12px;margin-top:14px">
+   <div class="bigGoldBtn ${gemSelLv?'':'gemBtnOff'}" style="margin-top:18px;padding:16px 0" ${gemSelLv?`onclick="doSocketGem('${id}','${wearSlot}','${gemTypeSel}',${gemSelLv})"`:''}>${g?'替换镶嵌':'镶嵌'}</div>
+   <div style="display:flex;gap:12px;margin-top:12px">
     ${g?`<div class="bigGoldBtn sub" style="flex:1;padding:13px 0" onclick="doUnsocketGem('${id}','${wearSlot}')">卸下</div>`:''}
-    <div class="bigGoldBtn" style="flex:1;padding:13px 0" onclick="doSynthGems()">一键合成</div>
+    <div class="bigGoldBtn sub" style="flex:1;padding:13px 0" onclick="doSynthGems()">一键合成</div>
    </div>
-   <div style="font-weight:800;color:#9fc3d8;font-size:22px;margin-top:10px">4个同级合成1个高级 · 最高6级</div>
   </div>`;
  }
  screen(`${img(A+'bg/bg-home-2x.webp','bgimg')}${resBar()}
@@ -1649,14 +1651,14 @@ function showEnhance(catId,slot,tab){if(catId)S.selCat=catId;if(slot)wearSlot=sl
   <div class="enhTab ${enhTab==='enhance'?'on':''}" onclick="showEnhance('${id}','${wearSlot}','enhance')">强化</div>
   <div class="enhTab ${enhTab==='gem'?'on':''}" onclick="showEnhance('${id}','${wearSlot}','gem')">宝石</div>
  </div>
- <div class="enhLayout"><div class="enhLeft">${left}</div><div class="creamPanel enhRight">${right}</div></div>
+ <div class="enhLayout"><div class="creamPanel enhRight">${right}</div><div class="enhBottom">${left}</div></div>
  <div id="giftBox"></div>${bottomNav('char')}`)}
 function doEnhance(id,slot){const before=catPower(id),r=tryEnhance(id,slot);
  if(r.err){toast(r.err);return}
  if(r.ok){SFX.level();powerToast(before,catPower(id))}
  else{SFX.click();toast(`强化失败，金币-${r.cost}，幸运+5%（下次 ${enhanceRate(id,slot)}%）`)}
  showEnhance(id,slot,'enhance')}
-function doSocketGem(id,slot,t,lv){const before=catPower(id),r=socketGem(id,slot,t,lv);
+function doSocketGem(id,slot,t,lv){gemSelLv=0;const before=catPower(id),r=socketGem(id,slot,t,lv);
  if(r.err){toast(r.err);return}SFX.level();showEnhance(id,slot,'gem');
  powerToast(before,catPower(id))}
 function doUnsocketGem(id,slot){const before=catPower(id),r=unsocketGem(id,slot);
