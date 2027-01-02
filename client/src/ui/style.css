@@ -453,7 +453,7 @@ body{line-height:1.3}
 .shopTabs{position:relative;z-index:6;display:flex;margin:16px 30px 0;background:rgba(90,45,5,.88);border:3px solid #a86a24;border-radius:24px;overflow:hidden}
 .shopTabs span{flex:1;text-align:center;padding:10px 0;font-weight:900;font-size:27px;color:#ffe9bd;cursor:pointer;line-height:1.3}
 .shopTabs span.on{background:linear-gradient(#ffd76a,#f5a623);color:#6b3d10;border-radius:20px}
-.shopBody{position:relative;z-index:5;margin:14px 26px 0;max-height:calc(100% - 330px);overflow-y:auto;padding-bottom:130px;scrollbar-width:none}
+.shopBody{position:relative;z-index:5;margin:14px 26px 0;max-height:calc(100% - 330px);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;box-sizing:border-box;padding-bottom:130px;scrollbar-width:none}
 .shopBody::-webkit-scrollbar{display:none}
 .shopBanner{position:relative;height:210px;border:5px solid #c97b2e;border-radius:28px;overflow:hidden;cursor:pointer;box-shadow:0 10px 24px rgba(60,35,0,.4)}
 .shopBannerBg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -463,13 +463,13 @@ body{line-height:1.3}
 .shopBannerBtn{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(#ffd76a,#f5a623);border:3px solid #a86a24;border-radius:18px;padding:4px 26px;font-weight:900;font-size:26px;color:#7a3a00;line-height:1.3}
 .shopBannerBtn img{width:30px;height:30px;object-fit:contain}
 .shopSec{font-size:32px;font-weight:900;color:#fff;text-shadow:2px 2px 0 #8a4b12;margin:20px 4px 10px;line-height:1.3}
-.shopGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-.shopCard{position:relative;background:linear-gradient(#fff8e6,#ffeec9);border:4px solid #d9a45a;border-radius:24px;padding:16px 10px 14px;text-align:center;box-shadow:0 6px 16px rgba(60,35,0,.3)}
+.shopGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.shopCard{position:relative;min-width:0;box-sizing:border-box;background:linear-gradient(#fff8e6,#ffeec9);border:4px solid #d9a45a;border-radius:24px;padding:16px 10px 14px;text-align:center;box-shadow:0 6px 16px rgba(60,35,0,.3)}
 .shopTag{position:absolute;top:-12px;left:10px;background:#e83a2a;color:#fff;font-weight:900;font-size:20px;padding:1px 14px;border-radius:12px;line-height:1.35;z-index:2}
 .shopImg{width:120px;height:120px;object-fit:contain;filter:drop-shadow(0 5px 5px rgba(60,35,0,.35))}
 .shopName{font-weight:900;color:#6b3d10;font-size:25px;line-height:1.3;margin-top:4px}
 .shopDesc{font-weight:800;color:#a86a24;font-size:20px;line-height:1.35;min-height:54px}
-.shopBuy{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:150px;border:3px solid #a86a24;border-radius:18px;background:linear-gradient(#ffd76a,#f5a623);color:#7a3a00;font-weight:900;font-size:26px;padding:5px 20px;cursor:pointer;line-height:1.3;box-shadow:0 3px 0 rgba(90,45,5,.45)}
+.shopBuy{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:min(150px,100%);max-width:100%;box-sizing:border-box;border:3px solid #a86a24;border-radius:18px;background:linear-gradient(#ffd76a,#f5a623);color:#7a3a00;font-weight:900;font-size:26px;padding:5px 20px;cursor:pointer;line-height:1.3;box-shadow:0 3px 0 rgba(90,45,5,.45)}
 .shopBuy img{width:30px;height:30px;object-fit:contain}
 .shopBuy.free{background:linear-gradient(#8fd45a,#58b62e);border-color:#3d7a1f;color:#fff}
 .shopBuy.owned{background:linear-gradient(#d8c9a8,#bfae8c);border-color:#a08c64;color:#6b5636}
@@ -762,7 +762,7 @@ button img,.btn img{pointer-events:none}
 @keyframes resStampPop{from{opacity:0;transform:rotate(-6deg) scale(.4)}to{opacity:1;transform:rotate(-6deg) scale(1)}}
 .resDivider{height:2px;background:linear-gradient(90deg,transparent,rgba(245,185,63,.55),transparent);margin:15px 2px 13px;flex:none}
 .resScrollWrap{flex:1;min-height:0;position:relative;display:flex}
-.resScroll{flex:1;min-height:0;overflow-y:auto;position:relative;padding-right:12px;scrollbar-width:thin;scrollbar-color:rgba(245,185,63,.75) rgba(255,255,255,.08);-webkit-overflow-scrolling:touch}
+.resScroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;position:relative;padding-right:12px;scrollbar-width:thin;scrollbar-color:rgba(245,185,63,.75) rgba(255,255,255,.08);-webkit-overflow-scrolling:touch}
 .resScroll::-webkit-scrollbar{width:7px}
 .resScroll::-webkit-scrollbar-thumb{background:rgba(245,185,63,.75);border-radius:4px}
 .resScroll::-webkit-scrollbar-track{background:rgba(255,255,255,.08);border-radius:4px}
@@ -794,7 +794,7 @@ button img,.btn img{pointer-events:none}
 .rewGain img{width:42px;height:42px;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(90,45,5,.35))}
 .rewExtra{font-size:24px;color:#ffd76a;white-space:nowrap}
 /* 关卡简介 B极简式（2027-01-02用户选定）：深青面板+怪物6列小图一排+掉落5列图标格，禁止文字长描述 */
-.lvIntro{padding:30px 33px 33px;width:660px;max-height:calc(1120px + var(--extra,0px)*.4);overflow-y:auto;position:relative;z-index:5}
+.lvIntro{padding:30px 33px 33px;width:660px;max-height:calc(1120px + var(--extra,0px)*.4);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;box-sizing:border-box;position:relative;z-index:5}
 .lvTitle{text-align:center;font-size:50px;font-weight:900;color:#ffd76a;line-height:1.2;text-shadow:0 3px 0 rgba(90,45,5,.55)}
 .lvMeta{display:flex;justify-content:center;align-items:center;gap:30px;padding:18px 0 4px;font-weight:900;font-size:29px;color:#fff3dc;font-variant-numeric:tabular-nums;white-space:nowrap}
 .lvStars{color:#ffd76a;letter-spacing:3px}.lvStars .off{color:rgba(255,243,220,.28)}

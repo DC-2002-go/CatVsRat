@@ -87,7 +87,7 @@ const GEM_USES=[
 function showGemShop(){
  let box=document.querySelector('#gemBox');
  if(!box){box=el('div','');box.id='gemBox';stage.appendChild(box)}
- box.innerHTML=`<div class="modal" style="z-index:80"><div class="creamPanel" style="padding:30px 34px;width:640px;max-height:calc(1080px + var(--extra,0px)*.4);overflow-y:auto">
+ box.innerHTML=`<div class="modal" style="z-index:80"><div class="creamPanel" style="padding:30px 34px;width:640px;max-height:calc(1080px + var(--extra,0px)*.4);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;box-sizing:border-box">
   <div style="text-align:center">${img(A+'icons/icon-res-gem.png','','width:110px;height:110px;object-fit:contain;filter:drop-shadow(0 0 22px rgba(90,200,255,.9))')}
    <div class="title" style="font-size:44px;color:#ffd76a;text-shadow:none">${costIcon('icon-res-gem',S.gem,0,52)}</div>
 </div>
@@ -392,7 +392,7 @@ function showTasks(tab){taskTab=tab||taskTab;const t=taskDefs();
   ${tabs.map(([k,label])=>`<div class="taskTab ${taskTab===k?'on':''}" onclick="showTasks('${k}')">${label}</div>`).join('')}
  </div>
  ${activityHtml()}
- <div class="creamPanel" style="margin:14px 30px 0;padding:12px 18px;max-height:calc(560px + var(--extra,0px)*.5);overflow-y:auto;overflow-x:hidden;box-sizing:border-box">
+ <div class="creamPanel" style="margin:14px 30px 0;padding:12px 18px;max-height:calc(560px + var(--extra,0px)*.5);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;box-sizing:border-box">
   ${list.map(x=>{const claimed=taskClaimed(taskTab,x.id);
    const done=x.cur>=x.goal,pct=Math.min(100,x.cur/x.goal*100);
    return `<div class="taskRow ${done&&!claimed?'ready':''}">
@@ -508,7 +508,7 @@ function showActivityCenter(){SFX.click();window.__scr='activity';
   ${img(A+'decor/decor-wheat.png','','position:absolute;right:130px;top:96px;width:80px')}
   <div class="title" style="font-size:56px">活动</div>
  </div>
- <div class="creamPanel" style="margin:calc(26px + var(--extra,0px)*.16) 30px 0;padding:18px 22px;min-height:calc(680px + var(--extra,0px)*.55);max-height:calc(900px + var(--extra,0px)*.6);overflow-y:auto;overflow-x:hidden;box-sizing:border-box">
+ <div class="creamPanel" style="margin:calc(26px + var(--extra,0px)*.16) 30px 0;padding:18px 22px;min-height:calc(680px + var(--extra,0px)*.55);max-height:calc(900px + var(--extra,0px)*.6);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;box-sizing:border-box">
   ${cards||`<div class="actEmpty">${img(A+'icons2/icon-chest.webp')}<div>暂无活动</div></div>`}
  </div>
  ${bottomNav('battle')}`)}
@@ -952,7 +952,7 @@ function showBag(tab){bagTab=tab||bagTab;
   ${bagTab==='gem'?'<span class="miniBtn gold" style="font-size:25px;padding:8px 22px" onclick="doSynthGems()">一键合成</span>':''}
   <span class="miniBtn gold" style="font-size:25px;padding:8px 22px" onclick="doSortBag()">一键整理</span>
  </div>
- <div class="creamPanel" style="margin:14px 30px 0;padding:16px;max-height:calc(560px + var(--extra,0px)*.5);overflow-y:auto">
+ <div class="creamPanel" style="margin:14px 30px 0;padding:16px;max-height:calc(560px + var(--extra,0px)*.5);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;box-sizing:border-box">
   ${cells.length?`<div class="bagGrid6">${cells.map(c=>bagCellHtml(c,'bag')).join('')}</div>`
   :`<div style="text-align:center;padding:50px 0;font-weight:900;color:#ffd76a;font-size:26px">暂无</div>`}
  </div>
@@ -1071,7 +1071,7 @@ function showDecompose(confirmId){const dupes=CATS.filter(c=>(S.cats[c.id].dupe|
   <div style="display:inline-block;background:rgba(16,52,74,.94);border:2.5px solid rgba(245,185,63,.65);border-radius:16px;padding:2px 28px;font-weight:900;color:#ffd76a;font-size:25px">
    ${costIcon('icon-elem-paw',S.frag||0,0,36)}</div>
  </div>
- <div class="creamPanel" style="margin:22px 34px 0;padding:18px 22px;max-height:calc(620px + var(--extra,0px)*.45);overflow-y:auto">
+ <div class="creamPanel" style="margin:22px 34px 0;padding:18px 22px;max-height:calc(620px + var(--extra,0px)*.45);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;box-sizing:border-box">
   ${dupes.length?dupes.map(c=>{const st=S.cats[c.id],inLine=S.lineup.includes(c.id);
    return `<div class="taskRow">
     ${img(A+'avatars/avatar-'+c.id+'.png','','width:84px;height:84px;border-radius:50%;border:4px solid #f5a623;object-fit:cover')}
@@ -1300,7 +1300,7 @@ async function showEndlessBoard(tab){
  <div style="display:flex;gap:12px;justify-content:center;margin:22px 30px 0;position:relative;z-index:6">
   ${tabs.map(([k,label])=>`<div class="taskTab ${boardTab===k?'on':''}" onclick="showEndlessBoard('${k}')">${label}</div>`).join('')}
  </div>
- <div class="creamPanel" id="boardPanel" style="margin:18px 30px 0;padding:18px 22px;max-height:calc(780px + var(--extra,0px)*.5);overflow-y:auto;overflow-x:hidden;box-sizing:border-box">
+ <div class="creamPanel" id="boardPanel" style="margin:18px 30px 0;padding:18px 22px;max-height:calc(780px + var(--extra,0px)*.5);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;box-sizing:border-box">
   <div style="text-align:center;font-weight:800;color:#ffd76a;font-size:25px;padding:30px 0">加载中…</div>
  </div>
  <div style="display:flex;gap:18px;justify-content:center;margin-top:20px">
@@ -1571,7 +1571,7 @@ async function showMail(){SFX.click();await refreshServerMail();
   <div style="display:inline-block;background:rgba(16,52,74,.94);border:2.5px solid rgba(245,185,63,.65);border-radius:16px;padding:2px 26px;font-weight:900;color:#ffd76a;font-size:24px">
    ${list.length} 封 · 未读 ${mailUnread()}${CUR.uid==='guest'?' · 登录后可收系统发奖/公告':''}</div>
  </div>
- <div class="creamPanel" style="margin:20px 30px 0;padding:10px 22px;max-height:calc(780px + var(--extra,0px)*.5);overflow-y:auto">
+ <div class="creamPanel" style="margin:20px 30px 0;padding:10px 22px;max-height:calc(780px + var(--extra,0px)*.5);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;box-sizing:border-box">
   ${list.length?list.map(m=>`<div class="mailRow ${m.read?'':'unread'}" onclick="openMail('${m.id}')">
    ${m.read?'':'<span class="unreadDot"></span>'}
    ${img(A+'icons2/icon-mail.webp','','width:84px;height:84px;object-fit:contain;flex:0 0 auto')}
