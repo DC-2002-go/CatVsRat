@@ -225,7 +225,7 @@ module.exports=function createAdmin(ctx){
   if(url==='/api/admin/assets'&&req.method==='GET'){
    const q=(query.get('q')||'').toLowerCase(),cat=query.get('cat')||'';
    const list=SLOTS.filter(s=>(!cat||s.category===cat)&&
-     (!q||s.slot.includes(q)||s.name.toLowerCase().includes(q)))
+     (!q||s.slot.includes(q)||s.name.includes(q)||(s.desc||'').includes(q)||s.builtin.includes(q)))
     .map(s=>({...s,published:manifest.published[s.slot]||null,draft:manifest.draft[s.slot]||null}));
    return send(res,200,{version:manifest.version,total:SLOTS.length,list,
     history:manifest.history.slice(-20).reverse()}),true}

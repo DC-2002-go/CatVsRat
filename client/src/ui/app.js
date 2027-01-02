@@ -204,7 +204,7 @@ const CHEST_TIERS=[null,
 function closeChestInfo(){const b=document.querySelector('#chestBox');if(b)b.innerHTML=''}
 function showChestInfo(tier){SFX.click();const n=S.selLevel,lv=LEVELS.find(l=>l.n===n),t=CHEST_TIERS[tier];
  const cr=clearRewards(n,true,tier);
- const gift=tier===3?(lv.chapter>=3?['豪华礼包','items/item-chest-red.png']:lv.chapter>=2||n>=4?['招募礼包','items/item-gacha-box.png']:['鱼干礼包','items/item-gift-box.png']):null;
+ const gift=tier===3?(lv.chapter>=3?['豪华礼包','items/item-chest-red.png']:lv.chapter>=2||n>=4?['招募礼包','items/item-gift-box.png']:['鱼干礼包','items/item-gift-box.png']):null;
  const items=[['icons/icon-res-fish.png',cr.fish],['icons/icon-res-coin.png',cr.coin],
   ...(cr.ticket?[['icons/icon-res-ticket.png',cr.ticket]]:[]),
   ...(cr.gem?[['icons/icon-res-gem.png',cr.gem]]:[]),

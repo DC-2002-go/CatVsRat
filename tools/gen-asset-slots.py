@@ -36,6 +36,60 @@ def slot(rel):
  if rel.startswith('model/ui/'): return 'ui.src.'+name.replace('-','.')
  parts=[x for x in p[:-1] if x not in ('model',)]+[name]
  return '.'.join(re.sub(r'[^a-zA-Z0-9]+','.',x).strip('.') for x in parts)
+
+CATS={'daju':'大橘','yeying':'夜影','tuantuan':'团团','shandian':'闪电','xueqiu':'雪球','ahui':'阿灰','huahua':'花花','chuanzhang':'船长'}
+SKINS={'daju':'熔火灶神','yeying':'暗月影刃','tuantuan':'森罗花灵','shandian':'雷霆信使','xueqiu':'极寒冰皇','ahui':'不动城门','huahua':'百花天女','chuanzhang':'沧海龙舰长'}
+RATS={'normal':'田鼠','baby':'幼鼠','fast':'疾风鼠','shield':'盾甲鼠','bomber':'爆爆鼠','tank':'铁桶鼠','elite':'精英鼠','boss':'鼠王'}
+SEASON={'spring':'春野粮仓','autumn':'金秋麦原','winter':'雪原粮道','night':'月夜菇林','canyon':'枫火峡谷','castle':'鼠王城堡'}
+WORDS={'fish':'鱼干','coin':'金币','gem':'钻石','ticket':'招募券','heart':'防线耐久','star':'星级','fire':'火系','ice':'冰系','bolt':'电系','paw':'爪击','poison':'毒系','bag':'背包','chest':'宝箱','equip':'装备','friends':'好友','gacha':'招募','mail':'邮件','rank':'排行榜','settings':'设置','shop':'商城','sign':'签到','skin':'皮肤','tasks':'任务','task':'任务','activity':'活动','battle':'战斗','cat':'角色','endless':'无尽','home':'首页','lock':'锁定','blue':'蓝色','purple':'紫色','red':'红色','gold':'金色','green':'绿色','grey':'灰色','boots':'战靴','claw':'利爪','collar':'项圈','goggles':'护目镜','tail':'尾饰','vest':'护甲','portal':'传送门','wheat':'麦穗','ribbon':'缎带','signboard':'告示牌','shield':'盾牌','stump':'木桩','wreath':'花环','node':'关卡节点','panel':'面板','card':'卡牌','frame':'边框','bar':'进度条','exp':'经验','hp':'生命','wave':'波次','btn':'按钮','primary':'主','secondary':'次','icon':'图标','pressed':'按下态','current':'当前关','done':'已通关','locked':'未解锁','threshold':'精英关','boss':'BOSS关','quality':'品质','side':'侧边','backpack':'背包','banner':'横幅','ornate':'华丽','badge':'徽章','cell':'格子','button':'按钮','atk':'攻击','crit':'暴击','heal':'治疗','ult':'大招','splash':'溅射','burn':'燃烧','freeze':'冻结','chain':'连锁','speed':'攻速','multi':'多重弹道','pierce':'穿透','dmg':'精英伤害','preview':'预览图','sheet':'素材表','office':'办公室','stage':'舞台','hall':'大厅','world':'世界地图','map':'地图','battle':'战斗','home':'首页','gacha':'招募','shop':'商城','sign':'签到','endless':'无尽'}
+def cn_name(slot,rel,cat):
+ base=os.path.basename(rel)
+ # strip svg/ui.src prefixes for naming
+ core=slot
+ for pre in ('svg.','ui.src.'):
+  if core.startswith(pre): core=core[len(pre):]
+ parts=core.split('.')
+ # characters / skins / rats
+ if parts[0]=='char' and len(parts)>=3:
+  kind={'avatar':'头像','front':'正面形象','back':'背面形象（战斗）','portrait':'立绘'}.get(parts[2],parts[2])
+  return f"{CATS.get(parts[1],parts[1])}·{kind}",f"角色{CATS.get(parts[1],'')}的{kind}，用于{'顶栏/大招按钮' if parts[2]=='avatar' else '战斗城墙站位' if parts[2]=='back' else '详情/阵容/图鉴'}"
+ if parts[0]=='skin' and len(parts)>=3:
+  kind='背面形象（战斗）' if parts[2]=='back' else '正面形象'
+  return f"{SKINS.get(parts[1],parts[1])}皮肤·{kind}",f"{CATS.get(parts[1],'')}炫酷皮肤{SKINS.get(parts[1],'')}的{kind}，穿戴后替换角色形象"
+ if parts[0]=='rat':
+  return RATS.get(parts[1],parts[1]),f"怪物{RATS.get(parts[1],'')}战斗形象，关卡出没"
+ if parts[0]=='bg':
+  if 'battle' in parts and parts[-1] in SEASON: return f"{SEASON[parts[-1]]}·战斗背景",f"{SEASON[parts[-1]]}地图战斗全宽路面背景"
+  if 'map' in parts and parts[-1] in SEASON: return f"{SEASON[parts[-1]]}·选关背景",f"{SEASON[parts[-1]]}地图选关页背景"
+  m={'world':'世界地图背景','hall':'大厅背景','gacha':'招募背景','shop':'商城背景','sign':'签到背景','stage':'舞台背景','endless':'无尽模式背景','office':'办公室背景','home':'首页背景','battle':'战斗背景'}
+  for k,v in m.items():
+   if k in parts: return v,f"{v}，全屏铺底"
+ if parts[0]=='gem' and len(parts)>=3:
+  return f"{WORDS.get(parts[1],parts[1])}宝石·{parts[2]}级",f"{parts[2]}级{WORDS.get(parts[1],'')}宝石，镶嵌提升对应属性，4颗合成升一级"
+ if parts[0]=='equip' or (parts[:2]==['item','ui2'] and len(parts)>=4 and parts[2]=='equip'):
+  w=parts[-1]; return f"装备·{WORDS.get(w,w)}",f"{WORDS.get(w,w)}部位装备图标，背包/穿戴/掉落展示"
+ if 'chest' in parts:
+  c=WORDS.get(parts[-1],''); suf='（新版）' if 'ui2' in parts else ''; return (f"{c}宝箱{suf}" if c!='宝箱' else '宝箱入口图标'),f"{c}宝箱图标，通关档位/礼包奖励展示"
+ if 'gift' in parts: return "礼包礼盒"+('（新版）' if 'ui2' in parts else ''),"礼包图标，新手/鱼干/招募礼包统一使用"
+ if 'gacha' in parts and parts[0]=='item': return "招募纸箱（旧）","旧招募礼包纸箱图，已由礼包礼盒统一替代"
+ if 'exp' in parts and 'book' in parts: return "经验书","经验书图标，使用给角色加经验"
+ if parts[0]=='icon':
+  if 'res' in parts: w=parts[-1]; return f"{WORDS.get(w,w)}图标",f"资源{WORDS.get(w,w)}图标，顶栏/奖励/消耗统一使用"
+  if 'elem' in parts: w=parts[-1]; return f"{WORDS.get(w,w)}元素图标",f"{WORDS.get(w,w)}技能/元素标识"
+  if 'skill' in parts: w=parts[-1]; return f"技能图标·{WORDS.get(w,w)}",f"三选一技能{WORDS.get(w,w)}图标"
+  w=parts[-1]; return f"{WORDS.get(w,w)}入口图标",f"{WORDS.get(w,w)}功能入口图标"
+ if parts[:2]==['item','ui2']:
+  if 'res' in parts: w=parts[-1]; return f"{WORDS.get(w,w)}图标（新版）",f"资源{WORDS.get(w,w)}新版图标，奖励/背包展示"
+  w=parts[-1]; return f"{WORDS.get(w,w)}图标（新版）",f"{WORDS.get(w,w)}新版物品图标"
+ if parts[0]=='decor':
+  name=''.join(WORDS.get(x,x) for x in parts[1:]); return f"装饰·{name}",f"{name}装饰素材，标题/节点点缀"
+ if parts[0] in ('ui','ui2') or core.startswith('ui.'):
+  name=''.join(WORDS.get(x,x) for x in parts if x not in ('ui','ui2','components','src'))
+  return f"UI组件·{name}",f"{name}界面组件，按钮/面板/节点/品质框等"
+ if parts[0]=='preview': return "素材预览表","素材总览预览图，非游戏内使用"
+ name=''.join(WORDS.get(x,x) for x in parts)
+ return f"{cat}·{name}",f"{cat}素材：{name}"
+
 seen={}; slots=[]
 for rel in files:
  s=slot(rel)
@@ -50,7 +104,7 @@ for rel in files:
   if x in catmap:cat=catmap[x];break
  if '/bg/' in rel:cat='背景'
  size=os.path.getsize(os.path.join(root,rel))
- slots.append({'slot':s,'name':cat+' · '+os.path.basename(rel),'category':cat,'builtin':'assets/'+rel,'spec':('竖版背景，建议900×1600以上' if cat=='背景' else '透明PNG/WebP，建议256×256以上'),'maxBytes':8388608 if cat=='背景' else 2097152})
+ slots.append({'slot':s,'name':cn_name(s,rel,cat)[0],'desc':cn_name(s,rel,cat)[1]+('（SVG源文件，非游戏内直接使用）' if cat=='SVG源' else ''),'category':cat,'builtin':'assets/'+rel,'spec':('竖版背景，建议900×1600以上' if cat=='背景' else '透明PNG/WebP，建议256×256以上'),'maxBytes':8388608 if cat=='背景' else 2097152})
 out=os.path.expanduser('~/workspace/projects/CatVsRat/client/src/data/asset-slots.js')
 with open(out,'w') as f:
  f.write('// 资源槽位注册表（自动生成：tools/gen-asset-slots.mjs；槽位≠文件，后台换图只切清单指针）\n')

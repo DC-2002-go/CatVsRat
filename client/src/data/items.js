@@ -16,7 +16,7 @@ const CLS={
 };
 registerItem({id:'gift_small',name:'新手礼包',cat:'gift',icon:'items/item-gift-box.png',desc:'开启得鱼干300+经验书3',reward:{fish:300,expBooks:3}});
 registerItem({id:'gift_fish',name:'鱼干礼包',cat:'gift',icon:'items/item-gift-box.png',desc:'开启得鱼干800',reward:{fish:800}});
-registerItem({id:'gift_ticket',name:'招募礼包',cat:'gift',icon:'items/item-gacha-box.png',desc:'开启得招募券5',reward:{ticket:5}});
+registerItem({id:'gift_ticket',name:'招募礼包',cat:'gift',icon:'items/item-gift-box.png',desc:'开启得招募券5',reward:{ticket:5}});
 registerItem({id:'gift_mix',name:'豪华礼包',cat:'gift',icon:'items/item-chest-red.png',desc:'开启得鱼干1000+金币1500+钻石10+经验书5',reward:{fish:1000,coin:1500,gem:10,expBooks:5}});
 registerBond({ids:['daju','xueqiu'],name:'橘白组合',desc:'爆炸带冻结'});
 registerBond({ids:['yeying','chuanzhang'],name:'夜行双枪',desc:'暴击增伤'});

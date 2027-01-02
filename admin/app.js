@@ -169,7 +169,7 @@ async function vAssets(){const r=await api('/api/admin/assets?cat='+encodeURICom
  <div class="row"><div><select id="a-cat" onchange="assetCat=this.value;vAssets()">
    <option value="">全部分类</option>${meta.categories.map(c=>
    `<option ${c===assetCat?'selected':''}>${c}</option>`).join('')}</select></div>
-  <div><input id="a-q" placeholder="搜索槽位/文件名" value="${esc(assetQ)}"></div>
+  <div><input id="a-q" placeholder="搜索名称/描述/槽位" value="${esc(assetQ)}"></div>
   <div class="narrow"><button class="pill primary" onclick="assetQ=document.getElementById('a-q').value;vAssets()">搜索</button></div>
   <div class="narrow"><button class="pill" onclick="publishAll()">发布全部草稿</button></div></div>
  <p class="muted" style="margin-top:16px">显示 ${r.list.length} 个槽位${r.list.length>120?'（只渲染前120个，请搜索/选分类缩小）':''}</p>
@@ -177,7 +177,7 @@ async function vAssets(){const r=await api('/api/admin/assets?cat='+encodeURICom
  ${r.list.slice(0,120).map(s=>{const cur=s.draft||s.published;
    const src=cur?API+cur.url:GAME+'/'+s.builtin;
    return `<div class="assetCard"><img src="${src}" loading="lazy" alt="">
-   <div><b>${esc(s.name)}</b></div><div class="slot">${esc(s.slot)}</div>
+   <div><b>${esc(s.name)}</b></div><div class="small">${esc(s.desc||'')}</div><div class="slot">${esc(s.slot)} · ${esc(s.builtin)}</div>
    <div class="small">${esc(s.spec)} · 上限 ${(s.maxBytes/1048576)}MB</div>
    <div style="margin:8px 0">${s.draft?'<span class="badge blue">草稿待发布</span>'
      :s.published?'<span class="badge green">已换图</span>':'<span class="badge">内置图</span>'}</div>
