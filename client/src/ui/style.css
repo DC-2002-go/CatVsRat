@@ -859,3 +859,8 @@ button img,.btn img{pointer-events:none}
 /* 地图卡上移给药丸让位，圆点不被遮 */
 .mapSwipe{top:212px}
 .mapDots{top:calc(212px + 400px + var(--extra,0px)*.35 + 266px)}
+
+/* 红点机制§85：NEW新物品角标 + 可处理事项红点（父级须position:relative） */
+.newBadge{position:absolute;right:3px;top:3px;z-index:4;background:#e83a2a;color:#fff;font-size:16px;font-weight:900;line-height:1.25;padding:1px 7px;border-radius:8px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.45);pointer-events:none}
+.actDot{position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;background:#e83a2a;border:2.5px solid #fff;z-index:5;box-shadow:0 2px 6px rgba(0,0,0,.4);pointer-events:none}
+.bagBigTabs .bt .actDot{top:6px;right:8px}

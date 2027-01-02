@@ -11,7 +11,7 @@ function defaultSave(fresh){return{
  equip:{},catEquip:{},enhance:{},gems:{atk:[0,0,0,0,0,0],crit:[0,0,0,0,0,0],hp:[0,0,0,0,0,0],heal:[0,0,0,0,0,0]},gemSock:{},bag:[],items:{gift_small:1},uid:1,claimed:{},sign:{start:null,signed:[]},wins:0,ver:9,
  stats:{kills:0,battles:0,gacha:0,upgrades:0,equips:0,signs:0,starups:0,decomposed:0,endlessRuns:0,endlessBestWave:0},daily:null,tasksClaimed:{},expBooks:3,dropPity:{blue:0,purple:0,bossRed:0},
  skins:{owned:{},equipped:{}},mail:[],mailDeleted:[],shop:{dailyGift:''},activity:{date:'',week:'',daily:0,weekly:0,claimedDaily:[],claimedWeekly:[]},
- endless:{bestScore:0,bestWave:0,milestones:[],titles:[],daily:{date:'',scored:0,fish:0,coin:0,expBooks:0,expRuns:0},weeklyRed:{week:'',used:0}},fishDaily:{date:'',books:0},
+ seen:{bag:{}},endless:{bestScore:0,bestWave:0,milestones:[],titles:[],daily:{date:'',scored:0,fish:0,coin:0,expBooks:0,expRuns:0},weeklyRed:{week:'',used:0}},fishDaily:{date:'',books:0},
 }}
 /* ============ 用户数据层（账号 + 每用户独立存档） ============
    接口抽象 SaveStore：本地实现 LocalStore（localStorage）与云端实现 CloudStore（预留）。
@@ -322,7 +322,14 @@ function migrateSave(sv){if(!sv||!sv.cats)return sv;
  sv.player.exp=Math.max(0,sv.player.exp|0||0);
  while(sv.player.lv<PLAYER_MAX_LV&&sv.player.exp>=playerNeed(sv.player.lv)){sv.player.exp-=playerNeed(sv.player.lv);sv.player.lv++}
  if(sv.player.lv>=PLAYER_MAX_LV)sv.player.exp=0;
- sv.ver=17;return sv}
+ // 红点已读基线（§85）：老存档无 seen 时以当前背包为基线，存量物品不全标NEW；之后新增才亮红点，查看后消失
+ if(!sv.seen||typeof sv.seen!=='object'||!sv.seen.bag||typeof sv.seen.bag!=='object'){
+  const bag={expBooks:sv.expBooks||0,frag:sv.frag||0};
+  for(const id in (sv.items||{}))if(sv.items[id]>0)bag['gift:'+id]=sv.items[id];
+  (sv.bag||[]).forEach(it=>bag['equip:'+it.uid]=1);
+  ['atk','crit','hp','heal'].forEach(t=>(sv.gems[t]||[]).forEach((n,i)=>{if(n>0)bag['gem:'+t+':'+(i+1)]=n}));
+  sv.seen={bag}}
+ sv.ver=18;return sv}
 function catStatsAt(id,star,lv){const c=catById(id),st=S.cats[id];
  star=star||st.star;lv=lv||st.lv;
  return{atk:Math.round(c.atk*(1+(lv-1)*.055)*STAR_ATK_MUL(star)),
