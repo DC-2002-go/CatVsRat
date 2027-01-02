@@ -281,7 +281,7 @@ function tick(dt){
    const shots=shot.shots||1;
    targets.forEach((t,ti)=>{for(let k=0;k<shots;k++)
     B.bullets.push({x:cat.x+(k-(shots-1)/2)*34,y:cat.y-62,tgt:t,spd:shot.spd,cat,shot,sub:ti>0,hitIdx:0,
-     dmg:cat.atk*B.mods.atk*rnd(.9,1.1)/shots*(ti>0?0.35:1),pierce:B.mods.pierce+(shot.pierce||0),hit:new Set(),delay:k*.07,spin:rnd(0,6.28)})}); // 副弹35%伤害、不触发连锁/溅射/状态
+     dmg:cat.atk*B.mods.atk*rnd(.9,1.1)/shots*(ti>0?0.22:1),pierce:ti>0?0:B.mods.pierce+(shot.pierce||0),hit:new Set(),delay:k*.07,spin:rnd(0,6.28)})}); // 副弹22%伤害、不穿透/不触发连锁/溅射/状态（防分裂×穿透乘算）
    B.flashes.push({x:cat.x,y:cat.y-70,r:shot.size*2.6,life:.11,color:shot.muzzle});
    SFX.shoot(cat.id);
   }
@@ -401,10 +401,10 @@ function zapFx(x1,y1,x2,y2){ // 闪电连线：锯齿折线
 let lastHitSkin=null;
 function hitRat(r,b){lastHitSkin=b.cat.skin;
  const shot=b.shot,crit=Math.random()*100<(b.cat.crit+B.mods.crit);
- const PIERCE_DECAY=[1,.55,.32,.20],CHAIN_DECAY=[.50,.32,.20];
- const decay=PIERCE_DECAY[Math.min(b.hitIdx||0,3)]; // 穿透次目标衰减100/55/32/20
+ const PIERCE_DECAY=[1,.32,.20,.12],CHAIN_DECAY=[.28,.17,.10];
+ const decay=PIERCE_DECAY[Math.min(b.hitIdx||0,3)]; // 穿透次目标衰减100/32/20/12
  const proc=!b.sub&&(b.hitIdx||0)===0; // 只有主弹首命中触发溅射/连锁；副弹不触发状态，穿透次级可上状态
- let dmg=b.dmg*decay*(crit?B.mods.critDmg:1)*(1+Math.min(.12,(B.mods.defAtk||0)*Math.floor((B.def/B.defMax)*10)*.015));
+ let dmg=b.dmg*decay*(crit?B.mods.critDmg:1)*(1+Math.min(.20,(B.mods.defAtk||0)*Math.floor((B.def/B.defMax)*10)*.025));
  if(r.d.armor)dmg*=1-r.d.armor;
  if(r.type==='elite'||r.type==='boss')dmg*=B.mods.eliteMul;
  if(r.hp>=r.maxHp*.999)dmg*=(B.mods.fullHpMul||1); // 弱点洞悉：满血+15%/层
@@ -413,11 +413,11 @@ function hitRat(r,b){lastHitSkin=b.cat.skin;
  // —— 技能与猫固有效果（看得见）；副弹不触发状态 ——
  const burnLv=B.mods.burn+(shot.burn||0);
  if(!b.sub&&burnLv>0){r.burnT=3;r.burnStacks=Math.min(3,(r.burnStacks||0)+1);
-  r.burnDps=Math.max(r.burnDps,b.dmg*decay*(.34*Math.min(3,r.burnStacks)*(B.mods.burn?.6+.2*B.mods.burn:0)+.16*(shot.burn||0))); // 叠层封顶：层数与天赋层不双重乘算
+  r.burnDps=Math.max(r.burnDps,b.dmg*decay*(.28*Math.min(3,r.burnStacks)*(B.mods.burn?.6+.2*B.mods.burn:0)+.16*(shot.burn||0))); // 叠层封顶：层数与天赋层不双重乘算
   for(let i=0;i<6;i++)B.parts.push({x:r.x+rnd(-24,24),y:r.y-r.d.scale*.45,vx:rnd(-30,30),vy:rnd(-170,-80),
    life:rnd(.3,.55),color:'#ff8a2a',r:rnd(4,8),grav:-260,flame:1})}
  if(!b.sub&&B.mods.poison>0){r.poisonT=3.2;r.poisonStacks=Math.min(3,(r.poisonStacks||0)+1);
-  r.poisonDps=Math.max(r.poisonDps,b.dmg*decay*.30*Math.min(3,r.poisonStacks)*(.6+.2*B.mods.poison))} // 叠层封顶同灼烧
+  r.poisonDps=Math.max(r.poisonDps,b.dmg*decay*.25*Math.min(3,r.poisonStacks)*(.6+.2*B.mods.poison))} // 叠层封顶同灼烧
  const slowLv=B.mods.ice+(shot.slow?1:0);
  if(!b.sub&&slowLv>0){r.slow=clamp((.22*B.mods.ice+(shot.slow||0))*(B.endless&&B.endless.affix.id==='winter'?.7:1),0,.65);r.slowT=1.8;
   if(B.mods.ice>0&&Math.random()<.06*B.mods.ice){r.frozen=Math.max(r.frozen,.8);iceBurst(r)}}
@@ -426,20 +426,20 @@ function hitRat(r,b){lastHitSkin=b.cat.skin;
   if(B.endless){h=Math.min(h,Math.max(0,B.defMax*.15-B.endless.healedWave));B.endless.healedWave+=h}
   B.def=clamp(B.def+h,0,B.defMax);
   B.parts.push({x:b.cat.x+rnd(-40,40),y:b.cat.y-70,vx:rnd(-16,16),vy:rnd(-90,-50),life:.7,color:'#7dff8a',r:5,grav:-60})}
- // 溅射：默认0；天赋半径70/95/120伤害32/38/44%（实机模拟校准，批准表40/48/56%溅射独大），固有溅射保留35%（内圈45/外圈22距离衰减）
+ // 溅射：默认0；天赋半径60/78/95伤害21/24/27%，固有溅射内圈32/外圈16距离衰减
  const splashLv=Math.min(3,B.mods.splashLv||0);
- const talentR=[0,70,95,120][splashLv],talentPct=[0,.32,.38,.44][splashLv];
+ const talentR=[0,60,78,95][splashLv],talentPct=[0,.21,.24,.27][splashLv];
  const splashR=proc?Math.max(talentR,shot.splash||0):0;
  if(splashR>0){
   if(splashR>52)explosion(r.x,r.y-18,(b.cat.skin&&b.cat.skin.fx.ult)||shot.color,Math.min(1.5,splashR/95));
   for(const o of B.rats){if(o.hp<=0||o===r)continue;const dx=o.x-r.x,dy=o.y-r.y,dd=dx*dx+dy*dy;
    if(dd>=splashR*splashR)continue;
    if(splashR>52)applyKnock(o,150); // 爆炸推怪
-   const pct=splashLv?talentPct*(Math.sqrt(dd)<splashR*.5?1:.55):(Math.sqrt(dd)<splashR*.5?.45:.22); // 溅射距离衰减：外圈55%
+   const pct=splashLv?talentPct*(Math.sqrt(dd)<splashR*.5?1:.55) :(Math.sqrt(dd)<splashR*.5?.32:.16); // 溅射距离衰减：外圈55%
    damage(o,dmg*pct,null,true);
    if(burnLv>0){o.burnT=Math.max(o.burnT,1.6);o.burnStacks=Math.min(3,(o.burnStacks||0)+1);
     o.burnDps=Math.max(o.burnDps,b.dmg*.17*B.mods.burn)}}}
- // 电链：衰减50/32/20、防回跳、按主弹伤害不吃暴击；只有主弹首命中触发
+ // 电链：衰减28/17/10、防回跳、按主弹伤害不吃暴击；只有主弹首命中触发
  if(proc&&B.mods.chain>0){let from=r;const seen=new Set([r]);
   for(let i=0;i<Math.min(3,B.mods.chain);i++){
    let nx=null,nd=200*200;

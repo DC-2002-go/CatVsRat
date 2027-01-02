@@ -28,14 +28,15 @@ vm.runInContext(fs.readFileSync(path.join(root,'client/src/battle/battle.js'),'u
 vm.runInContext('globalThis.catById=id=>CATS.find(c=>c.id===id);globalThis.__B=()=>B;globalThis.__start=startBattle;globalThis.__tick=tick;globalThis.__apply=applySkill;globalThis.__cast=castUlt;globalThis.__retreat=retreatEndless',ctx);
 const LEVELS=vm.runInContext('LEVELS',ctx),SKILLS=vm.runInContext('SKILLS',ctx);
 const BUILDS={
- '穿透':['pierce','atk','pierce','speed','pierce','crit','dmg','atk'],
- '溅射':['splash','atk','splash','speed','splash','crit','dmg','atk'],
- '穿透溅射':['pierce','splash','pierce','splash','atk','pierce','splash','speed'],
- '分裂连锁':['multi','chain','multi','bolt','chain','atk','speed','crit'],
- '单体':['atk','speed','crit','dmg','atk','speed','crit','dmg'],
- '元素':['burn','poison','burn','poison','atk','burn','poison','speed'],
- '冰控':['atk','ice','freeze','ice','ice','speed','crit','dmg'],
- '混合':['multi','pierce','splash','chain','atk','speed','crit','burn']};
+ '纯多目标':['multi','pierce','chain','splash','multi','pierce','bolt','splash','pierce','chain','splash','atk','speed','crit'],
+ '穿透':['pierce','atk','pierce','speed','pierce','crit','dmg','atk','speed','crit','dmg','atk','speed','crit'],
+ '溅射':['splash','atk','splash','speed','splash','crit','dmg','atk','speed','crit','dmg','atk','speed','crit'],
+ '分裂连锁':['multi','chain','multi','bolt','chain','atk','speed','crit','dmg','atk','speed','crit','dmg','atk'],
+ '单体':['atk','speed','crit','dmg','atk','speed','crit','dmg','atk','speed','crit','dmg','ult','hp'],
+ '无多目标':['atk','speed','crit','dmg','burn','poison','ice','atk','speed','crit','burn','poison','ice','dmg'],
+ '元素':['burn','poison','burn','poison','atk','burn','poison','speed','crit','dmg','atk','speed','crit','dmg'],
+ '冰控':['atk','ice','freeze','ice','ice','speed','crit','dmg','atk','speed','crit','dmg','atk','speed'],
+ '混合':['multi','pierce','splash','chain','atk','speed','crit','burn','atk','speed','crit','dmg','atk','speed']};
 function expected(n){ // 与 simulate-levels 同口径预期养成
  const lv=Math.min(60,1+9*(1-Math.exp(-(n-1)/8))+Math.max(0,n-10)*0.36);
  const star=1+Math.min(4,(n-1)/42),tier=Math.ceil(n/10),stage=((n-1)%10)+1;
@@ -72,22 +73,22 @@ function run(levelN,buildName,sd,endlessWave,low){
  result.reached=result.reached??(B.endless?B.endless.wave:0);
  return result;}
 let err=0;
-console.log('主线固定流派（预期养成，3种子/格，通关/平均星/防线%）');
+console.log('主线固定流派（预期养成，5种子/格，通关/平均星/防线%）');
 for(const n of[10,25,50,100,150]){
  const cells=[];
  for(const name of Object.keys(BUILDS)){
-  let wins=0,stars=0,def=0;for(let s=0;s<3;s++){const r=run(n,name,1000+n*17+s*131);
+  let wins=0,stars=0,def=0;for(let s=0;s<5;s++){const r=run(n,name,1000+n*17+s*131);
    if(r.win)wins++;stars+=r.tier||0;def+=r.defRatio}
-  cells.push(`${name} ${wins}/3 ★${(stars/3).toFixed(1)} 防${Math.round(def/3*100)}%`);
-  if(n<=25&&wins<2){console.log(`⚠ ${n}关 ${name} 通关 ${wins}/3`);err++}}
+  cells.push(`${name} ${wins}/5 ★${(stars/5).toFixed(1)} 防${Math.round(def/5*100)}%`);
+  if(n<=25&&wins<3){console.log(`⚠ ${n}关 ${name} 通关 ${wins}/5`);err++}}
  console.log(n+'关',cells.join(' | '));}
-console.log('无尽固定流派（25关预期养成阵容，跑到防线攻破或26波）');
+console.log('无尽固定流派（25关预期养成阵容，跑到防线攻破或40波）');
 for(const name of Object.keys(BUILDS)){
- let reach=0;for(let s=0;s<2;s++){const r=run(0,name,5000+s*977,26);reach+=r.reached}
- console.log(name,'平均到达波次',(reach/2).toFixed(1));}
+ let reach=0;for(let s=0;s<3;s++){const r=run(0,name,5000+s*977,40);reach+=r.reached}
+ console.log(name,'平均到达波次',(reach/3).toFixed(1));}
 console.log('无尽低战力（Lv9/1星/低装备，约用户16波截图阵容）');
 for(const name of Object.keys(BUILDS)){
- let reach=0;for(let s=0;s<2;s++){const r=run(0,name,7000+s*613,26,true);reach+=r.reached}
- console.log(name,'平均到达波次',(reach/2).toFixed(1));}
+ let reach=0;for(let s=0;s<3;s++){const r=run(0,name,7000+s*613,40,true);reach+=r.reached}
+ console.log(name,'平均到达波次',(reach/3).toFixed(1));}
 console.log(err?`平衡模拟发现 ${err} 处超标`:'平衡模拟通过：25关内各流派可通关');
 process.exit(err?1:0);
