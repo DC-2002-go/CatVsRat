@@ -376,10 +376,11 @@ function taskDefs(){
 function taskClaimableByTab(){const t=taskDefs(),c={daily:0,main:0,achieve:0};
  for(const tab of['daily','main','achieve'])t[tab].forEach(x=>{if(x.cur>=x.goal&&!taskClaimed(tab,x.id))c[tab]++});
  return c}
-function taskClaimable(){const c=taskClaimableByTab();return c.daily+c.main+c.achieve}
+function activityChestClaimable(){const a=activityState();let n=0;ACT_DAILY.forEach((d,i)=>{if(a.daily>=d.at&&!a.claimedDaily.includes(i))n++});ACT_WEEKLY.forEach((d,i)=>{if(a.weekly>=d.at&&!a.claimedWeekly.includes(i))n++});return n}
+function taskClaimable(){const c=taskClaimableByTab();return c.daily+c.main+c.achieve+activityChestClaimable()}
 /* 从首页进任务：完成的是哪类就直接定位哪类页签，减少用户疑问（主线完成、每日无可领取→主线页签） */
 function openTasks(){const c=taskClaimableByTab();
- const tab=c.daily?'daily':c.main?'main':c.achieve?'achieve':'daily';
+ const tab=c.daily||activityChestClaimable()?'daily':c.main?'main':c.achieve?'achieve':'daily';
  showTasks(tab)}
 let taskTab='daily';
 function taskClaimed(tab,id){return tab==='daily'?dailyState().claimed.includes(id):!!(S.tasksClaimed||{})[id]}
@@ -1516,11 +1517,14 @@ function shopBuySkin(catId){const sk=skinsOf(catId)[1];
  equipSkin(catId,sk.id);save();SFX.gacha();toast('✨ 获得并穿戴 '+sk.name);showShop('skin')}
 /* ===== 对标布局落地：底部导航 / 活跃度 / 邮件 / 角色装备页 / 加载条 ===== */
 function bottomNav(active){
- const items=[['shop','icon-shop.webp','商城',sysUnlocked('shop')?'showShop()':"lockedToast('shop')",''],
+ /* 红点铁律：只给可立即领取/处理的事（每日礼包未领、背包礼包未开）；无尽计分次数是常态额度，禁止常亮红点 */
+ const shopDot=sysUnlocked('shop')&&!(S.shop&&S.shop.dailyGift===todayStr())?'1':'';
+ const bagDot=sysUnlocked('bag')&&Object.values(S.items||{}).some(n=>n>0)?'1':'';
+ const items=[['shop','icon-shop.webp','商城',sysUnlocked('shop')?'showShop()':"lockedToast('shop')",shopDot],
   ['char','icon-gacha.webp','角色','showChar()',''],
   ['battle','icon-chest.webp','战斗','showHome()',''],
-  ['endless','icon-rank.webp','无尽','showEndless()',endlessUnlocked()&&endlessScoredLeft()>0?'1':''],
-  ['bag','icon-bag.webp','背包',sysUnlocked('bag')?'showBag()':"lockedToast('bag')",'']];
+  ['endless','icon-rank.webp','无尽','showEndless()',''],
+  ['bag','icon-bag.webp','背包',sysUnlocked('bag')?'showBag()':"lockedToast('bag')",bagDot]];
  return `<div class="bottomNav">${items.map(([k,icon,label,act,dot])=>
   `<div class="navItem ${active===k?'on':''}" onclick="${act}">${img(A+'icons2/'+icon)}${dot?'<span class="dot"></span>':''}<label>${label}</label></div>`).join('')}</div>`}
 /* 活跃度：领每日任务+25；日活跃宝箱25/50/75/100、周活跃105/210/315/420 */
