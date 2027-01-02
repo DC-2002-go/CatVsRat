@@ -160,7 +160,10 @@ function showHome(){AudioSys.setScene('home');window.__scr='world';
     <div class="mapCardFoot"><span>${un?'当前进度：第 '+cur+' 关':'尚未解锁'}</span>
      <button class="mapEnterBtn ${un?'':'grey'}" onclick="enterMap(${idx})">${un?'进入 '+arrowSvg('right',24):'未解锁'}</button></div>
    </div></div>`}).join('');
- const chest=(icon,label)=>`<div class="homeChest">${img(A+'items/'+icon)}<label>${label}</label></div>`;
+ const chest=(icon,label,tier)=>`<div class="homeChest" onclick="showChestInfo(${tier})">${img(A+'items/'+icon)}<span class="chestStars">${'★'.repeat(tier)}${'☆'.repeat(3-tier)}</span><label>${label}</label></div>`;
+ const pill=levelPlayerLocked(lv.n)?`第 ${lv.n} 关 · <span style="color:#ff5a4d">🔒 等级不足 Lv.${playerLv()}/${lv.n}</span>`
+  :ok?`第 ${lv.n} 关 · <span style="color:#7ee787">🔥 ${power}/${lv.rec}</span>`
+  :`第 ${lv.n} 关 · <span style="color:#ff5a4d">战力不足 🔥 ${power}/${lv.rec}</span>`;
  screen(`${img(A+'bg/bg-map-'+MAPS[viewMap-1].season+'.webp','bgimg')}${resBar()}
   <div class="homeTopIcons">
    <div class="miniEntry" onclick="showEndlessBoard()">${img(A+'icons2/icon-rank.webp')}<label>排行</label></div>
@@ -179,8 +182,8 @@ function showHome(){AudioSys.setScene('home');window.__scr='world';
   <div class="mapSwipe" id="mapSwipe"><div class="mapTrack" style="transform:translateX(${trackX}px);gap:${gap}px">${cards}</div></div>
   <div class="mapDots">${MAPS.map((m,i)=>`<span class="${i+1===viewMap?'on':''}" onclick="switchMap(${i+1})"></span>`).join('')}</div>
   <div class="homeBottom">
-   ${stuckGuideHtml(lv,true)}
-   <div class="homeChests">${chest('item-chest-blue.png','成功通关')}${chest('item-chest-purple.png','50%血量通关')}${chest('item-chest-red.png','完美通关')}</div>
+   <div><span class="homePill">${pill}</span></div>
+   <div class="homeChests">${chest('item-chest-blue.png','成功通关',1)}${chest('item-chest-purple.png','半血通关',2)}${chest('item-chest-red.png','完美通关',3)}</div>
    <button class="startBattleBtn" onclick="enterBattle()">${levelPlayerLocked(lv.n)?'🔒 Lv.'+lv.n+' 解锁':'开始战斗'}
     <small>${lv.n} · ${levelPlayerLocked(lv.n)?'🔒 Lv.'+playerLv()+'/'+lv.n:'🔥 '+power+'/'+lv.rec}</small></button>
    <div class="homeSubLinks"><span onclick="showLevelIntro(${lv.n})">关卡简介</span><span onclick="showLineup()">阵容搭配</span><span onclick="showChar()">角色装备</span></div>
@@ -188,6 +191,30 @@ function showHome(){AudioSys.setScene('home');window.__scr='world';
   ${bottomNav('battle')}`);
  bindMapSwipe();
 }
+/* 宝箱内容弹窗（2027-01-02用户选A版）：点三档宝箱看达成条件+本关实际奖励，三档页签切换；
+   数值读 clearRewards/礼包真实规则（成功/半血鱼干金币相同，完美多钻石1+礼包），禁止编造 */
+const CHEST_TIERS=[null,
+ {name:'成功通关',cond:'防线耐久 ≤ 50% 通关'},
+ {name:'半血通关',cond:'防线耐久 > 50% 通关'},
+ {name:'完美通关',cond:'防线耐久 > 92% 通关'}];
+function closeChestInfo(){const b=document.querySelector('#chestBox');if(b)b.innerHTML=''}
+function showChestInfo(tier){SFX.click();const n=S.selLevel,lv=LEVELS.find(l=>l.n===n),t=CHEST_TIERS[tier];
+ const cr=clearRewards(n,true,tier);
+ const gift=tier===3?(lv.chapter>=3?['豪华礼包','items/item-chest-red.png']:lv.chapter>=2||n>=4?['招募礼包','items/item-gacha-box.png']:['鱼干礼包','items/item-gift-box.png']):null;
+ const items=[['icons/icon-res-fish.png',cr.fish],['icons/icon-res-coin.png',cr.coin],
+  ...(cr.ticket?[['icons/icon-res-ticket.png',cr.ticket]]:[]),
+  ...(cr.gem?[['icons/icon-res-gem.png',cr.gem]]:[]),
+  ...(gift?[[gift[1],gift[0]]]:[])];
+ let box=document.querySelector('#chestBox');
+ if(!box){box=el('div','');box.id='chestBox';stage.appendChild(box)}
+ box.innerHTML=`<div class="modal" style="z-index:85" onclick="if(event.target===this)closeChestInfo()">
+  <div class="creamPanel chestPop">
+   <span class="chestPopX" onclick="closeChestInfo()">✕</span>
+   <div class="chestPopTitle">${t.name} <span class="chestPopStars">${'★'.repeat(tier)}${'☆'.repeat(3-tier)}</span></div>
+   <div class="chestPopCond">${t.cond} · 第 ${n} 关奖励</div>
+   <div class="chestPopItems">${items.map(([icon,num])=>`<div class="chestPopItem">${img(A+icon)}<b>${num}</b></div>`).join('')}</div>
+   <div class="chestPopTabs">${[1,2,3].map(i=>`<span class="${i===tier?'on':''}" onclick="showChestInfo(${i})">${CHEST_TIERS[i].name.replace('通关','')} ${'★'.repeat(i)}</span>`).join('')}</div>
+  </div></div>`}
 function bindMapSwipe(){const elx=document.querySelector('#mapSwipe');if(!elx)return;
  let x0=null;
  elx.addEventListener('pointerdown',e=>{x0=e.clientX});

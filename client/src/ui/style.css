@@ -816,3 +816,45 @@ button img,.btn img{pointer-events:none}
 .lvExp{font-size:31px;font-weight:900;color:#5aa2ff}
 .lvQ{display:flex;justify-content:center;gap:25px;margin-top:19px;font-weight:900;font-size:25px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .lvBtns{display:flex;gap:16px;justify-content:center;margin-top:24px;position:relative;z-index:6}
+/* 首页下方A窄按钮居中+宝箱弹窗（2027-01-02用户选定）：战力药丸+三宝箱带星级+窄金按钮+三入口小胶囊，按钮禁止再放大 */
+.homePill{display:inline-block;background:rgba(6,26,40,.85);border:2px solid rgba(245,185,63,.5);border-radius:999px;padding:8px 26px;font-size:26px;font-weight:900;color:#fff3dc;font-variant-numeric:tabular-nums;white-space:nowrap}
+.homeChests{justify-content:center;gap:64px;margin:14px 0 16px}
+.homeChest{cursor:pointer;white-space:nowrap;transition:transform .08s ease-out}
+.homeChest:active{transform:scale(.94)}
+.homeChest img{width:88px;height:88px}
+.homeChest .chestStars{display:block;color:#ffd76a;font-size:21px;letter-spacing:2px;line-height:1.2;text-shadow:0 2px 4px #000;margin-top:-8px}
+.homeChest label{font-size:23px;margin-top:0}
+.startBattleBtn{width:440px;max-width:70%;border-width:3px;border-radius:24px;padding:13px 0 11px;font-size:38px}
+.startBattleBtn small{font-size:21px;margin-top:1px}
+.homeSubLinks{display:flex;justify-content:center;gap:16px;margin-top:16px}
+.homeSubLinks span{margin:0;background:rgba(6,26,40,.8);border:2px solid rgba(255,255,255,.28);border-radius:999px;padding:7px 24px;font-size:24px;text-decoration:none;color:#fff3dc;text-shadow:none;white-space:nowrap}
+.chestPop{position:relative;width:640px;padding:34px 36px 32px;text-align:center;z-index:5}
+.chestPopX{position:absolute;top:14px;right:24px;font-size:32px;font-weight:900;color:#cfe3ee;cursor:pointer;line-height:1}
+.chestPopTitle{font-size:40px;font-weight:900;color:#ffd76a;line-height:1.25}
+.chestPopStars{letter-spacing:3px}
+.chestPopCond{font-size:25px;font-weight:800;color:#cfe3ee;margin:8px 0 22px}
+.chestPopItems{display:flex;justify-content:center;gap:18px;flex-wrap:wrap}
+.chestPopItem{width:128px;background:rgba(255,255,255,.06);border:2.5px solid rgba(245,185,63,.45);border-radius:20px;padding:14px 4px 10px}
+.chestPopItem img{width:72px;height:72px;object-fit:contain;display:block;margin:0 auto 4px}
+.chestPopItem b{font-size:26px;font-weight:900;color:#fff3dc;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chestPopTabs{display:flex;gap:14px;margin-top:26px}
+.chestPopTabs span{flex:1;border-radius:18px;padding:12px 0;font-size:26px;font-weight:900;background:rgba(255,255,255,.08);color:#b9cbd6;cursor:pointer;white-space:nowrap}
+.chestPopTabs span.on{background:linear-gradient(#ffe29a,#f0a92e);color:#4a2a00}
+/* A版高度压缩：药丸不压地图卡/圆点，弹窗奖励单行不换行 */
+.homePill{padding:6px 24px;font-size:25px}
+.homeChests{margin:8px 0 10px}
+.homeChest img{width:76px;height:76px}
+.startBattleBtn{width:400px;padding:11px 0 9px;font-size:36px}
+.homeSubLinks{margin-top:13px}
+.homeSubLinks span{padding:6px 22px}
+.chestPopItems{flex-wrap:nowrap;gap:14px}
+.chestPopItem{width:118px;flex:none}
+.homePill{padding:5px 22px;font-size:24px}
+.homeChests{margin:6px 0 8px}
+.homeChest img{width:70px;height:70px}
+.startBattleBtn{padding:10px 0 8px;font-size:35px}
+.homeSubLinks{margin-top:11px}
+.homeSubLinks span{padding:5px 20px;font-size:23px}
+/* 地图卡上移给药丸让位，圆点不被遮 */
+.mapSwipe{top:212px}
+.mapDots{top:calc(212px + 400px + var(--extra,0px)*.35 + 266px)}
