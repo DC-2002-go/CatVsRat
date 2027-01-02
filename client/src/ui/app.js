@@ -61,6 +61,12 @@ const RES_META={fish:['鱼干','icon-res-fish'],coin:['金币','icon-res-coin'],
 function rewardText(r,sign='+'){return Object.entries(r||{}).filter(([,v])=>v).map(([k,v])=>((RES_META[k]||[k])[0])+sign+v).join(' ')}
 function rewardIcons(r){return Object.entries(r||{}).filter(([,v])=>v).map(([k,v])=>{const m=RES_META[k]||[k,'icon-ui-star'];
  return `<span class="rewItem" title="${m[0]}">${img(A+'icons/'+m[1]+'.png')}${v}</span>`}).join('')}
+/* 领取提示统一图标化（2027-01-02用户）：只 +图标 数量，禁止领取成功/物品名长描述；多来源先合并同类 */
+const mergeReward=(acc,r)=>{Object.entries(r||{}).forEach(([k,v])=>{if(v)acc[k]=(acc[k]||0)+v});return acc};
+const rewardGainHtml=r=>Object.entries(r||{}).filter(([,v])=>v).map(([k,v])=>{const m=RES_META[k]||[k,'icon-ui-star'];
+ return `<span class="rewGain" title="${m[0]}">+${img(A+'icons/'+m[1]+'.png')} ${v}</span>`}).join('');
+function rewardToast(r,extra=''){const t=el('div','toast rewardToast',rewardGainHtml(r)+(extra?`<span class="rewExtra">${extra}</span>`:''));
+ stage.appendChild(t);setTimeout(()=>t.remove(),1900)}
 /* 资源消耗统一：图标 + 持有/所需，禁止 × 与文字描述；持有不足数字红色（2027-01-02用户反馈） */
 const spendIcon=(icon,spend,have,size=40)=>`<span style="display:inline-flex;align-items:center;gap:8px">${img(A+'icons/'+icon+'.png','','width:'+size+'px;height:'+size+'px;object-fit:contain')}<span style="${spend>have||spend<=0?'color:#ff4d4d':''}">${spend}</span><span style="font-size:22px;opacity:.75">/${have}</span></span>`;
 const priceIcon=(icon,cost,have,size=34)=>`<span style="display:inline-flex;align-items:center;gap:6px;vertical-align:-8px">${img(A+'icons/'+icon+'.png','','width:'+size+'px;height:'+size+'px;object-fit:contain')}<span style="${have<cost?'color:#ff4d4d':''}">${cost}</span></span>`;
@@ -98,7 +104,7 @@ function closeGemShop(){const b=document.querySelector('#gemBox');if(b)b.innerHT
 function gemExchange(key,amount,cost){
  if(S.gem<cost){toast(`钻石不足，需要 ${cost} 钻石`);return}
  S.gem-=cost;S[key]=(S[key]||0)+amount;save();SFX.gacha();showGemShop();
- toast(`兑换成功：${(RES_META[key]||[key])[0]} +${amount}`)}
+ rewardToast({[key]:amount})}
 function catCard(id,w,h,opts={}){const c=catById(id),st=S.cats[id];
  return `<div class="catcard q-${c.q} ${st.owned?'':'locked'} ${opts.sel?'selCard':''}" style="width:${w}px;height:${h}px" ${opts.onclick?`onclick="${opts.onclick}"`:''}>
   ${(st.dupe||0)>0&&opts.dupe!==false?`<span class="dupeBadge">本体 ${st.dupe}</span>`:''}
@@ -381,7 +387,7 @@ function claimTask(id){const t=taskDefs(),x=[...t.daily,...t.main,...t.achieve].
  if(!x||x.cur<x.goal){toast('任务还没完成');return}
  if(taskTab==='daily'){if(dailyState().claimed.includes(id)){toast('已经领过了');return}dailyState().claimed.push(id)}
  else{if(!S.tasksClaimed)S.tasksClaimed={};if(S.tasksClaimed[id]){toast('已经领过了');return}S.tasksClaimed[id]=1}
- const msg=grantReward(x.reward);addActivity(25);save();SFX.reward();showTasks();toast('领取成功：'+msg+' · 活跃+25')}
+ grantReward(x.reward);addActivity(25);save();SFX.reward();showTasks();rewardToast(x.reward,'活跃+25')}
 /* ---------- 7日签到 ---------- */
 const SIGN_REWARDS=[
  {fish:200,expBooks:2},{ticket:1},{coin:800,expBooks:3},{fish:300,ticket:1},{gem:5},{ticket:3},{ticket:5,gem:10,fish:500}];
@@ -398,18 +404,18 @@ function signInfo(now=new Date()){
  return{day,signed:S.sign.signed,canSign:!S.sign.signed.includes(day),streak}}
 function canSignToday(){return signInfo().canSign}
 function grantReward(r){S.fish+=r.fish||0;S.coin+=r.coin||0;S.ticket+=r.ticket||0;S.gem+=r.gem||0;S.frag=(S.frag||0)+(r.frag||0);S.expBooks=(S.expBooks||0)+(r.expBooks||0);
- return rewardText(r)}
+ return {...r}}
 function doSignDay(day,makeup){
  const info=signInfo();
  if(!S.sign.start)S.sign.start=todayStr();
  if(S.sign.signed.includes(day)){toast('这一天已经签过了');return}
  if(makeup){if(S.gem<5){toast('补签需要 5 钻石');return}S.gem-=5}
  S.sign.signed.push(day);S.sign.signed.sort();trackStat('signs');
- let msg=grantReward(SIGN_REWARDS[day-1]);
- const streak=signInfo().streak;
- if(day===3){S.ticket+=1;msg+=' · 连签3天额外招募券+1'}
- if(day===7){S.gem+=20;msg+=' · 连签7天额外钻石+20'}
- save();SFX.sign();showSign(day);toast((makeup?'补签成功：':'签到成功：')+msg)}
+ const reward={...SIGN_REWARDS[day-1]};
+ if(day===3)reward.ticket=(reward.ticket||0)+1;
+ if(day===7)reward.gem=(reward.gem||0)+20;
+ grantReward(reward);
+ save();SFX.sign();showSign(day);rewardToast(reward)}
 function showSign(justSigned){
  const info=signInfo();
  const cells=SIGN_REWARDS.map((r,i)=>{const d=i+1,done=info.signed.includes(d),
@@ -449,7 +455,7 @@ function activityCenterBadge(){return ACTIVITIES.reduce((n,a)=>{if(activityClaim
 function claimActivityReward(id){const a=ACTIVITIES.find(x=>x.id===id);
  if(!a||!activityClaimable(a)){toast('奖励已领取');return}
  if(!S.eventClaims)S.eventClaims={};S.eventClaims[id]=activityPeriodKey(a);
- const msg=grantReward(a.reward);save();SFX.reward();showActivityCenter();toast('领取成功：'+msg)}
+ grantReward(a.reward);save();SFX.reward();showActivityCenter();rewardToast(a.reward)}
 function openActivity(id){const a=ACTIVITIES.find(x=>x.id===id);if(!a)return;
  if(a.type==='claim')return claimActivityReward(id);
  if(typeof window[a.open]==='function'){SFX.click();window[a.open]()}else toast('活动筹备中')}
@@ -849,7 +855,7 @@ function oneClickUpgrade(){const id=S.selCat,st=S.cats[id];
  const before=catPower(id);S.coin-=plan.fee;S.expBooks-=plan.books;gainCatExp(id,plan.books*50);save();SFX.level();showDetail(id);
  if(ups)powerToast(before,catPower(id));else toast(`经验 +${plan.books*50}（${st.exp}/${expNeedLv(st.lv)}）`)}
 function doFishBook(){const r=fishExchangeBook();if(r.err){toast(r.err);return}
- SFX.gacha();showDetail(S.selCat);toast('经验书 +1，今日还可换 '+r.left+' 本')}
+ SFX.gacha();showDetail(S.selCat);rewardToast({expBooks:1})}
 function useExpBook(n){const st=S.cats[S.selCat];
  if(!st.owned){toast('尚未招募该角色');return}
  if(st.lv>=catLvCap(S.selCat)){toast(playerLv()<=st.lv&&10+st.star*10>playerLv()?'人物 Lv.'+playerLv()+'，角色等级不能超过人物等级':'已达等级上限，升星解锁更高上限');return}
@@ -927,12 +933,12 @@ function showBag(tab){bagTab=tab||bagTab;
 function doSortBag(stay){sortBag();SFX.click();if(!stay){showBag();toast('背包已整理')}}
 function openGift(id){const r=useItem(id);
  if(r.err){toast(r.err);return}
- const msg=rewardText(r.reward);
+ const msg=rewardGainHtml(r.reward);
  SFX.gacha();if(window.__scr==='char')showChar();else showBag();
  $('#giftBox').innerHTML=`<div class="modal"><div class="creamPanel" style="padding:40px 48px;width:600px;text-align:center">
   ${img(A+ITEMS[id].icon,'','width:190px;height:190px;object-fit:contain;filter:drop-shadow(0 0 30px rgba(255,210,62,.9))')}
   <div style="font-size:34px;font-weight:900;color:#ffd76a">${ITEMS[id].name} 开启！</div>
-  <div style="font-size:32px;font-weight:900;color:#2e8b1f;margin:16px 0 26px">${msg}</div>
+  <div class="rewardToast" style="font-size:32px;font-weight:900;color:#2e8b1f;margin:16px 0 26px">${msg}</div>
   ${btn('完成','btn-primary',"document.querySelector('#giftBox').innerHTML=''")}
  </div></div>`}
 let wearSlot='claw';
@@ -1085,13 +1091,13 @@ function askDecomposeAll(){const dupes=CATS.filter(c=>(S.cats[c.id].dupe||0)>0);
   </div></div></div>`}
 function doDecompose(id,n){const r=decomposeDupes(id,n);
  if(r.err){toast(r.err);return}
- SFX.gacha();showDecompose();toast(`分解 ${catById(id).name} 本体 ${r.n}，角色碎片 +${r.gain}`)}
+ SFX.gacha();showDecompose();rewardToast({frag:r.gain})}
 function doDecomposeAll(){let gain=0,n=0;
  CATS.forEach(c=>{const r=decomposeDupes(c.id,S.cats[c.id].dupe||0);if(r.ok){gain+=r.gain;n+=r.n}});
- SFX.gacha();showDecompose();toast(`批量分解本体 ${n}，角色碎片 +${gain}`)}
+ SFX.gacha();showDecompose();rewardToast({frag:gain})}
 function doExchange(kind){const r=exchangeFrag(kind);
  if(r.err){toast(r.err);return}
- SFX.level();showDecompose();toast('兑换成功：'+r.msg)}
+ SFX.level();showDecompose();rewardToast({[kind]:1})}
 /* ---------- 登录 / 注册 / 账号（每用户独立存档） ---------- */
 let loginMode='login';
 function showLogin(mode){loginMode=mode||loginMode;
@@ -1221,7 +1227,7 @@ function showEndless(){AudioSys.setScene('endless');
    <div style="font-weight:800;color:#ffd76a;font-size:26px;line-height:1.65;margin-top:10px">
     通关第 1-10 关 BOSS·鼠王后解锁鼠潮无尽<br>每日3次计分挑战</div>
    <div style="margin-top:26px">${btn('去打第 '+lvLabel(Math.min(S.progress,10))+' 关','btn-primary',`S.selLevel=${Math.min(S.progress,10)};save();showHome()`,'style="width:420px"')}</div>
-  </div>`}`);
+  </div>`}${bottomNav('endless')}`);
 }
 async function enterEndless(scored){
  if(!endlessUnlocked()){toast('通关 1-10 后解锁鼠潮无尽');return}
@@ -1423,8 +1429,8 @@ function shopBuyGem(kind,type){if(!S.shop)S.shop={dailyGift:''};
  if((d[kind]||0)>=3){toast('今日已达限购 3 次');return}
  if(S.gem<cost){toast('钻石不足，需要 '+cost+' 钻石');return}
  S.gem-=cost;d[kind]=(d[kind]||0)+1;const got=[];
- for(let i=0;i<4;i++){const t=kind==='pick'?type:weightedPick(GEM_W);addGem(t,1,1);got.push(GEM_DEFS[t].stat)}
- save();SFX.gacha();toast('获得宝石：'+got.join('、'));showShop()}
+ for(let i=0;i<4;i++){const t=kind==='pick'?type:weightedPick(GEM_W);addGem(t,1,1);got.push(t)}
+ save();SFX.gacha();showShop();{const t=el('div','toast rewardToast',got.map(x=>`<span class="rewGain">+${img(gemIcon(x,1))} 1</span>`).join(''));stage.appendChild(t);setTimeout(()=>t.remove(),1900)}}
 function showShop(tab){if(!sysUnlocked('shop')){lockedToast('shop');return}if(tab)shopTab=tab;window.__scr='shop';SFX.click();
  const dailyDone=S.shop&&S.shop.dailyGift===todayStr();
  const itemCard=it=>`<div class="shopCard">${it.tag?`<span class="shopTag">${it.tag}</span>`:''}
@@ -1463,7 +1469,7 @@ function shopBuy(id){const it=SHOP_ITEMS.find(x=>x.id===id);if(!it)return;
 function claimDailyGift(){if(!S.shop)S.shop={dailyGift:''};
  if(S.shop.dailyGift===todayStr()){toast('今日已领取，明日再来');return}
  S.shop.dailyGift=todayStr();S.fish+=500;S.coin+=300;const gt=weightedPick(GEM_W);addGem(gt,1,1);save();SFX.gacha();
- toast('每日礼包：鱼干+500 金币+300 '+GEM_DEFS[gt].name+'1级');showShop()}
+ showShop();{const t=el('div','toast rewardToast',rewardGainHtml({fish:500,coin:300})+`<span class="rewGain">+${img(gemIcon(gt,1))} 1</span>`);stage.appendChild(t);setTimeout(()=>t.remove(),1900)}}
 function shopBuySkin(catId){const sk=skinsOf(catId)[1];
  if(ownedSkins(catId).includes(sk.id)){backCtx='shop';showSkins(catId,sk.id);return}
  const r=buySkin(catId,sk.id);if(r.err){toast(r.err);return}
@@ -1506,25 +1512,25 @@ function claimActivity(kind,i){const a=activityState();
  const val=kind==='daily'?a.daily:a.weekly;
  if(claimed.includes(i)){toast('这个活跃宝箱已经领过了');return}
  if(val<defs[i].at){toast(`活跃还差 ${defs[i].at-val}，完成每日任务可增加活跃`);return}
- claimed.push(i);const msg=grantReward(defs[i].reward);save();SFX.reward();showTasks();
- toast('活跃宝箱开启：'+msg)}
-function claimAllTasks(){let n=0,msgs=[];
+ claimed.push(i);grantReward(defs[i].reward);save();SFX.reward();showTasks();rewardToast(defs[i].reward)}
+function claimAllTasks(){let n=0,total={};
  for(const tab of['daily','main','achieve']){taskTab=tab;
   for(const x of taskDefs()[tab]){if(x.cur<x.goal||taskClaimed(tab,x.id))continue;
    if(tab==='daily')dailyState().claimed.push(x.id);
    else{if(!S.tasksClaimed)S.tasksClaimed={};S.tasksClaimed[x.id]=1}
-   msgs.push(grantReward(x.reward));addActivity(25);n++}}
+   grantReward(x.reward);mergeReward(total,x.reward);addActivity(25);n++}}
  taskTab='daily';save();if(n)SFX.reward();showTasks();
- toast(n?`一键领取 ${n} 个任务：${msgs.join('；')} · 活跃+${n*25}`:'没有可领取的任务，先去完成吧')}
+ if(n)rewardToast(total,'活跃+'+n*25);else toast('暂无可领取')}
 /* 邮件：本地邮件（欢迎/系统）+ 后端邮件（管理员发奖/公告，登录后拉取合并） */
 let serverMail=[];
 function ensureWelcomeMail(){if(!Array.isArray(S.mail))S.mail=[];
- if(S.progress>2&&!S.mail.some(m=>m.id==='welcome'))
+ if(!Array.isArray(S.mailDeleted))S.mailDeleted=[];
+ if(S.progress>2&&!S.mailDeleted.includes('welcome')&&!S.mail.some(m=>m.id==='welcome'))
   S.mail.unshift({id:'welcome',title:'欢迎来到灭鼠行动',body:'守住粮仓，挡住鼠潮！这是粮仓镇的一点心意，附件记得领取。通关关卡、完成任务都能获得更多奖励。',
    reward:{fish:500,ticket:2},ts:Date.now(),read:false,claimed:false,src:'local'})}
 function allMail(){ensureWelcomeMail();
- const ids=new Set(S.mail.map(m=>m.id));
- return[...S.mail,...serverMail.filter(m=>!ids.has(m.id))].sort((a,b)=>b.ts-a.ts)}
+ const ids=new Set(S.mail.map(m=>m.id)),deleted=new Set(S.mailDeleted||[]);
+ return[...S.mail,...serverMail.filter(m=>!ids.has(m.id))].filter(m=>!deleted.has(m.id)).sort((a,b)=>b.ts-a.ts)}
 function mailUnread(){return allMail().filter(m=>!m.read).length}
 async function refreshServerMail(){if(CUR.uid==='guest'||!CloudStore.token)return;
  try{const r=await CloudStore.mailList();serverMail=r.list||[]}catch(e){serverMail=[]}}
@@ -1576,20 +1582,24 @@ async function claimMail(id){const m=allMail().find(x=>x.id===id);if(!m||m.claim
    const sm=serverMail.find(x=>x.id===id);if(sm){sm.claimed=true;sm.read=true}}
   catch(e){toast(e.message||'领取失败');return}}
  else{const lm=S.mail.find(x=>x.id===id);lm.claimed=true;lm.read=true}
- const msg=grantReward(reward||{});save();SFX.reward();
- toast('邮件附件领取：'+msg);showMail()}
-async function claimAllMail(){let n=0,msgs=[];
+ grantReward(reward||{});save();SFX.reward();showMail();rewardToast(reward||{})}
+async function claimAllMail(){let n=0,total={};
  for(const m of allMail()){if(!m.reward||!Object.keys(m.reward).length||m.claimed)continue;
   if(m.src==='local'||S.mail.some(x=>x.id===m.id)){
-   const lm=S.mail.find(x=>x.id===m.id);lm.claimed=true;lm.read=true;msgs.push(grantReward(m.reward));n++}
-  else{try{const r=await CloudStore.mailClaim(m.id);msgs.push(grantReward(r.reward));
+   const lm=S.mail.find(x=>x.id===m.id);lm.claimed=true;lm.read=true;grantReward(m.reward);mergeReward(total,m.reward);n++}
+  else{try{const r=await CloudStore.mailClaim(m.id);grantReward(r.reward);mergeReward(total,r.reward);
     const sm=serverMail.find(x=>x.id===m.id);if(sm){sm.claimed=true;sm.read=true}n++}catch(e){}}}
  save();if(n)SFX.reward();showMail();
- toast(n?`一键领取 ${n} 封邮件附件：${msgs.join('；')}`:'没有可领取的邮件附件')}
+ if(n)rewardToast(total);else toast('暂无可领取')}
 async function deleteReadMail(){
- S.mail=S.mail.filter(m=>!m.read||(m.reward&&Object.keys(m.reward).length&&!m.claimed));
- serverMail=serverMail.filter(m=>!m.read||(m.reward&&Object.keys(m.reward).length&&!m.claimed));
- if(CUR.uid!=='guest'&&CloudStore.token)CloudStore.mailDeleteRead().catch(()=>{});
+ const keep=m=>!m.read||(m.reward&&Object.keys(m.reward).length&&!m.claimed);
+ if(!Array.isArray(S.mailDeleted))S.mailDeleted=[];
+ // 删掉的本地邮件记墓碑，否则欢迎邮件会被 ensureWelcomeMail 当新邮件重新生成（未读/未领重置）
+ S.mail.filter(m=>!keep(m)).forEach(m=>{if(!S.mailDeleted.includes(m.id))S.mailDeleted.push(m.id)});
+ S.mail=S.mail.filter(keep);
+ serverMail=serverMail.filter(keep);
+ // 等服务端删完再刷新列表，避免 showMail 拉取抢跑把已删服务端邮件拉回来
+ if(CUR.uid!=='guest'&&CloudStore.token){try{await CloudStore.mailDeleteRead()}catch(e){}}
  save();SFX.click();showMail();toast('已删除已读邮件（未领附件的保留）')}
 /* 角色页只放穿戴（2027-01-02）：空位只显示位置、底框占满、小格分页、粗绿箭头、点已穿进强化/宝石二级页 */
 let charEquipPage=0,charDrop=null; // 装备小下拉：{uid}候选/{slot}已穿

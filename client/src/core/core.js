@@ -10,7 +10,7 @@ function defaultSave(fresh){return{
  lineup:['daju'],selCat:'daju',pity:0,sinceSSR:0,sound:true,audio:{music:true,sfx:true,musicVol:.7,sfxVol:.9},
  equip:{},catEquip:{},enhance:{},gems:{atk:[0,0,0,0,0,0],crit:[0,0,0,0,0,0],hp:[0,0,0,0,0,0],heal:[0,0,0,0,0,0]},gemSock:{},bag:[],items:{gift_small:1},uid:1,claimed:{},sign:{start:null,signed:[]},wins:0,ver:9,
  stats:{kills:0,battles:0,gacha:0,upgrades:0,equips:0,signs:0,starups:0,decomposed:0,endlessRuns:0,endlessBestWave:0},daily:null,tasksClaimed:{},expBooks:3,dropPity:{blue:0,purple:0,bossRed:0},
- skins:{owned:{},equipped:{}},mail:[],shop:{dailyGift:''},activity:{date:'',week:'',daily:0,weekly:0,claimedDaily:[],claimedWeekly:[]},
+ skins:{owned:{},equipped:{}},mail:[],mailDeleted:[],shop:{dailyGift:''},activity:{date:'',week:'',daily:0,weekly:0,claimedDaily:[],claimedWeekly:[]},
  endless:{bestScore:0,bestWave:0,milestones:[],titles:[],daily:{date:'',scored:0,fish:0,coin:0,expBooks:0,expRuns:0},weeklyRed:{week:'',used:0}},fishDaily:{date:'',books:0},
 }}
 /* ============ 用户数据层（账号 + 每用户独立存档） ============
@@ -286,6 +286,7 @@ function migrateSave(sv){if(!sv||!sv.cats)return sv;
   list.forEach(sk=>{if(sk.source==='milestone'&&(en.bestWave||0)>=(sk.wave||999)&&!sv.skins.owned[c.id].includes(sk.id))sv.skins.owned[c.id].push(sk.id)});
   if(!sv.skins.owned[c.id].includes(sv.skins.equipped[c.id]))sv.skins.equipped[c.id]=list[0].id}
  if(!Array.isArray(sv.mail))sv.mail=[];
+ if(!Array.isArray(sv.mailDeleted))sv.mailDeleted=[]; // 已删除本地邮件墓碑：防欢迎邮件删后被 ensureWelcomeMail 重新生成重置状态
  if(!sv.shop||typeof sv.shop!=='object')sv.shop={dailyGift:''}; // 商城每日礼包领取日期，老存档补默认值零迁移
  if(!sv.activity||typeof sv.activity!=='object')sv.activity={date:'',week:'',daily:0,weekly:0,claimedDaily:[],claimedWeekly:[]};
  if(!sv.fishDaily||typeof sv.fishDaily!=='object')sv.fishDaily={date:'',books:0};
