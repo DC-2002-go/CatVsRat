@@ -793,3 +793,26 @@ button img,.btn img{pointer-events:none}
 .rewGain{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;font-weight:900}
 .rewGain img{width:42px;height:42px;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(90,45,5,.35))}
 .rewExtra{font-size:24px;color:#ffd76a;white-space:nowrap}
+/* 关卡简介 B极简式（2027-01-02用户选定）：深青面板+怪物6列小图一排+掉落5列图标格，禁止文字长描述 */
+.lvIntro{padding:30px 33px 33px;width:660px;max-height:calc(1120px + var(--extra,0px)*.4);overflow-y:auto;position:relative;z-index:5}
+.lvTitle{text-align:center;font-size:50px;font-weight:900;color:#ffd76a;line-height:1.2;text-shadow:0 3px 0 rgba(90,45,5,.55)}
+.lvMeta{display:flex;justify-content:center;align-items:center;gap:30px;padding:18px 0 4px;font-weight:900;font-size:29px;color:#fff3dc;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lvStars{color:#ffd76a;letter-spacing:3px}.lvStars .off{color:rgba(255,243,220,.28)}
+.lvSec{margin:20px 0 12px;font-size:31px;font-weight:900;color:#ffd76a;text-align:left}
+.lvGuard{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:10px}
+.lvGuard img{width:86px;height:86px;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(0,0,0,.45))}
+.lvGuardName{font-size:32px;font-weight:900;color:#fff3dc}
+.lvGuardBadge{background:#e83a2a;color:#fff;font-size:24px;font-weight:900;padding:3px 16px;border-radius:14px;line-height:1.35}
+.lvMons{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.lvMon{text-align:center;min-width:0}
+.lvMon img{width:89px;height:89px;object-fit:contain}
+.lvMon div{font-size:22px;font-weight:800;color:#fff3dc;white-space:nowrap;line-height:1.25}
+.lvDrops{display:grid;grid-template-columns:repeat(5,1fr);gap:17px}
+.lvCell{position:relative;height:106px;border-radius:19px;background:rgba(255,255,255,.07);border:2.5px solid #7fb6c9;display:grid;place-items:center}
+.lvCell img{width:70px;height:70px;object-fit:contain}
+.lvCell b{position:absolute;right:10px;bottom:5px;font-size:26px;font-weight:900;color:#fff;text-shadow:0 2px 3px #000;font-variant-numeric:tabular-nums}
+.lvCell i{position:absolute;left:-7px;top:-12px;background:#e83a2a;color:#fff;font-style:normal;font-size:21px;font-weight:900;padding:2px 11px;border-radius:16px;line-height:1.35;z-index:2;white-space:nowrap}
+.lvCell.dim{opacity:.45}
+.lvExp{font-size:31px;font-weight:900;color:#5aa2ff}
+.lvQ{display:flex;justify-content:center;gap:25px;margin-top:19px;font-weight:900;font-size:25px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lvBtns{display:flex;gap:16px;justify-content:center;margin-top:24px;position:relative;z-index:6}

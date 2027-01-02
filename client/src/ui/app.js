@@ -266,49 +266,50 @@ function setAudioVol(key,v){AudioSys.setAudio({[key]:v/100});
 document.addEventListener('pointerdown',e=>{
  if(e.target.closest&&e.target.closest('button,.btn,.sideBtn,.backBtn,.iconRound,.taskTab,.loginTab'))SFX.click()});
 function selLevel(n){mapSelLevel(n)}
-/* 关卡简介：点关卡节点弹出——推荐战力/出没怪物/装备掉落表与概率/首通与三星奖励 */
+/* 关卡简介 B极简式（2027-01-02用户选定）：标题+星级/战力/人物等级数值行、怪物切图一排、
+   掉落5列图标格（首通/★★★角标、装备?格、宝石概率格、EXP格）、品质色点一行；禁止文字长描述，数值/掉落公式不变 */
 const Q_COLOR={grey:'#8a8a8a',green:'#3d9b1f',blue:'#2f80ed',purple:'#9b51e0',gold:'#e8a00c',red:'#e83a2a'};
 function closeLevelIntro(){const b=document.querySelector('#lvIntroBox');if(b)b.innerHTML=''}
 function showLevelIntro(n){const lv=LEVELS.find(l=>l.n===n),t=dropTableOf(n),power=teamPower(),ok=power>=lv.rec,locked=n>S.progress;
  const tot=Object.values(t.quality).reduce((a,b)=>a+b,0);
- const qRows=QUALITY.filter(q=>t.quality[q.q]).map(q=>{const pct=t.quality[q.q]/tot*100;
-  return `<div style="display:flex;align-items:center;gap:10px;margin-top:6px">
-   <span style="width:172px;font-weight:900;font-size:23px;white-space:nowrap;color:${Q_COLOR[q.q]}">${q.color}${q.name}${q.q==='red'?'·专属':''}</span>
-   <div style="flex:1;height:20px;background:rgba(16,52,74,.9);border:2px solid rgba(245,185,63,.65);border-radius:10px;overflow:hidden">
-    <div style="height:100%;width:${pct}%;background:${Q_COLOR[q.q]}"></div></div>
-   <span style="width:86px;text-align:right;font-weight:900;font-size:23px;color:#fff3dc">${pct%1?pct.toFixed(1):pct}%</span></div>`}).join('');
+ const qLine=QUALITY.filter(q=>t.quality[q.q]).map(q=>{const pct=t.quality[q.q]/tot*100;
+  return `<span style="color:${Q_COLOR[q.q]}">● ${pct%1?pct.toFixed(1):pct}%</span>`}).join('')
+  +`<span style="color:#ffd76a">${tierOfLevel(n)}阶装备</span>`;
  const rats=Object.values(RATS).filter(r=>(r.unlock||1)<=n&&!r.special);
- const fc=firstClearReward(n),fcDone=!!S.stars[n];
- const pity=S.dropPity||{blue:0,purple:0,bossRed:0};
+ const fc=firstClearReward(n),fcDone=!!S.stars[n],cr=clearRewards(n,true,1);
+ const cell=(icon,num,opts={})=>`<div class="lvCell${opts.dim?' dim':''}" style="${opts.color?'border-color:'+opts.color:''}" title="${opts.title||''}">
+   ${opts.badge?`<i>${opts.badge}</i>`:''}${icon?img(icon):'<span class="lvExp">EXP</span>'}<b>${num}</b></div>`;
+ const resCell=(k,v,opts={})=>v?cell(A+(resItemIcon[k]||'icons/icon-ui-star.png'),v,{title:(RES_META[k]||[k])[0],...opts}):'';
+ const drops=[
+  resCell('fish',cr.fish),resCell('coin',cr.coin),resCell('ticket',cr.ticket),resCell('expBooks',expBookReward(n,true)),
+  cell('', '+'+playerExpForLevel(n,true,!fcDone,1,1),{color:'#2f80ed',title:'人物经验'}),
+  cell(A+'equip/equip-vest.png','?',{color:'#9b51e0',title:tierOfLevel(n)+'阶装备 '+t.count+'件'+(t.extra?' +'+Math.round(t.extra*100)+'%多1件':'')}),
+  cell(gemIcon('atk',1),isBossLevel(n)?'2~3':(lv.gate||lv.valley)?'1':'30%',{title:'宝石'}),
+  resCell('fish',fc.fish,{color:'#f5b93f',badge:fcDone?'首通✓':'首通',dim:fcDone}),
+  resCell('coin',fc.coin,{color:'#f5b93f',badge:fcDone?'首通✓':'首通',dim:fcDone}),
+  resCell('ticket',fc.ticket,{color:'#f5b93f',badge:fcDone?'首通✓':'首通',dim:fcDone}),
+  resCell('expBooks',fc.expBooks,{color:'#f5b93f',badge:fcDone?'首通✓':'首通',dim:fcDone}),
+  resCell('gem',fc.gem,{color:'#f5b93f',badge:fcDone?'首通✓':'首通',dim:fcDone}),
+  resCell('gem',1,{color:'#f5b93f',badge:'★★★'}),
+  cell(A+'items/item-gift-box.png',1,{color:'#f5b93f',badge:'★★★',title:lv.chapter>=3?'豪华礼包':lv.chapter>=2||n>=4?'招募礼包':'鱼干礼包'}),
+ ].join('');
+ const best=S.stars[n]||0;
+ const guard=lv.gate?`<div class="lvGuard">${img(A+'rats/'+(lv.gate==='BOSS'?'rat-boss':'rat-elite')+'.png')}
+   <span class="lvGuardName">${lv.elite}</span><span class="lvGuardBadge">${lv.gate==='BOSS'?'BOSS':'精英'}</span></div>`:'';
  let box=document.querySelector('#lvIntroBox');
  if(!box){box=el('div','');box.id='lvIntroBox';stage.appendChild(box)}
- box.innerHTML=`<div class="modal" style="z-index:80"><div class="creamPanel" style="padding:26px 32px;width:660px;max-height:calc(1120px + var(--extra,0px)*.4);overflow-y:auto">
-  <div style="text-align:center">
-   <div class="title" style="font-size:46px;color:#ffd76a;text-shadow:none">第 ${lvLabel(n)} 关 · ${lv.name}</div>
-   <div style="font-weight:900;font-size:24px;color:${lv.gate?'#e83a2a':'#a86a24'}">${lv.gate==='BOSS'?'BOSS关 · '+lv.elite+'镇守':lv.gate?'精英关 · '+lv.elite+'镇守':lv.valley?'奖励关':'普通关'}${S.stars[n]?' · 最佳 '+'★'.repeat(S.stars[n])+'☆'.repeat(3-S.stars[n]):' · 未通关'}</div>
-   <div style="font-weight:900;font-size:26px;color:#fff3dc;margin-top:6px">🔥 ${power} / ${lv.rec} <span style="color:${ok?'#2e8b1f':'#ff4d4d'}">${ok?'✓':powerDiffHtml(lv.rec,power,24)}</span></div>
-   <div style="font-weight:900;font-size:24px;margin-top:4px;color:${playerLv()>=n?'#7ee787':'#ff4d4d'}">${playerLv()>=n?'✓':'🔒'} 人物 Lv.${playerLv()}/${n}</div>
-   <div style="font-weight:800;font-size:23px;color:#ffd76a;margin-top:4px">地图词缀「${affixOf(n).name}」${affixOf(n).desc}${lv.gate==='BOSS'?' · BOSS机制：'+({summon:'召唤幼鼠',armor:'护甲阶段(>50%血减伤30%)',enrage:'低血狂暴'}[bossMechOf(n)]):''}</div>
-   ${locked&&!levelPlayerLocked(n)?'':stuckGuideHtml(lv)}
-  </div>
-  <div style="font-weight:900;font-size:26px;color:#fff3dc;margin-top:16px">出没怪物</div>
-  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">
-   ${rats.map(r=>`<span style="background:rgba(16,52,74,.92);border:2px solid rgba(245,185,63,.65);border-radius:14px;padding:2px 14px;font-weight:800;font-size:22px;color:#fff3dc">${r.name}</span>`).join('')}
-   ${lv.gate?`<span style="background:#ffe0da;border:2px solid #e83a2a;border-radius:14px;padding:2px 14px;font-weight:900;font-size:22px;color:#c02818">${lv.elite}（${lv.gate==='BOSS'?'BOSS':'精英'}）</span>`:''}
-  </div>
-  <div style="font-weight:900;font-size:26px;color:#fff3dc;margin-top:16px">装备掉落 ${tierOfLevel(n)}阶 · ${t.count}件${t.extra?' +'+Math.round(t.extra*100)+'%多1件':''}</div>
-  ${qRows}
-  <div style="font-weight:800;font-size:22px;color:#ffd76a;margin-top:8px">
-   保底 ${t.quality.blue?'蓝 '+pity.blue+'/'+DROP_PITY.blue+'　':''}${t.quality.purple?'紫 '+pity.purple+'/'+DROP_PITY.purple+'　':''}${t.quality.gold?'金 '+(pity.gold||0)+'/'+DROP_PITY.gold+'　':''}${isBossLevel(n)?'红 '+pity.bossRed+'/'+(DROP_PITY.bossRedHard-1):''}
-  </div>
-  <div style="font-weight:900;font-size:24px;color:#fff3dc;margin-top:10px">宝石 ${isBossLevel(n)?'2~3颗 · 20%出2级':lv.gate||lv.valley?'必掉1颗1级':'30%掉1颗1级'} ${GEM_TYPES.map(t=>img(gemIcon(t,1),'','width:34px;height:34px;object-fit:contain;vertical-align:-8px;border-radius:8px')).join('')}</div>
-  <div style="font-weight:900;font-size:26px;color:#fff3dc;margin-top:14px">关卡奖励</div>
-  <div style="font-weight:800;font-size:24px;color:#fff3dc;margin-top:4px;line-height:1.7">
-   通关 ${rewardIcons({fish:clearRewards(n,true,1).fish,coin:clearRewards(n,true,1).coin,ticket:clearRewards(n,true,1).ticket,expBooks:expBookReward(n,true)})} 人物经验 +${playerExpForLevel(n,true,!S.stars[n],1,1)}<br>
-   首通${fcDone?' ✓':''} ${rewardIcons(fc)}<br>
-   ★★★ ${rewardIcons({gem:1})} ${lv.chapter>=3?'豪华礼包':lv.chapter>=2||n>=4?'招募礼包':'鱼干礼包'}
-  </div>
-  <div style="display:flex;gap:16px;justify-content:center;margin-top:20px">
+ box.innerHTML=`<div class="modal" style="z-index:80"><div class="creamPanel lvIntro">
+  <div class="lvTitle">${lvLabel(n)} · ${lv.name}</div>
+  <div class="lvMeta"><span class="lvStars">${'★'.repeat(best)}<span class="off">${'★'.repeat(3-best)}</span></span>
+   <span>🔥 <span style="color:${ok?'#7ee787':'#ff5b4d'}">${power}/${lv.rec}</span>${ok?'':' '+powerDiffHtml(lv.rec,power,24)}</span>
+   <span style="color:${playerLv()<n&&n>=S.progress?'#ff5b4d':'#7ee787'}">Lv.${playerLv()}/${n}${playerLv()<n&&n>=S.progress?' 🔒':' ✓'}</span></div>
+  <div class="lvSec">怪物</div>
+  ${guard}
+  <div class="lvMons">${rats.map(r=>`<div class="lvMon">${img(A+'rats/'+r.img+'.png')}<div>${r.name}</div></div>`).join('')}</div>
+  <div class="lvSec">掉落</div>
+  <div class="lvDrops">${drops}</div>
+  <div class="lvQ">${qLine}</div>
+  <div class="lvBtns">
    ${btn('关闭','btn-secondary','closeLevelIntro()','style="width:200px;font-size:28px"')}
    ${locked?btn('未解锁','btn-secondary',"toast('先通关前面的关卡解锁')",'style="width:240px;font-size:28px"')
      :levelPlayerLocked(n)?btn('🔒 Lv.'+n+' 解锁','btn-secondary',`toast('🔒 等级不足 Lv.${playerLv()}/${n}')`,'style="width:280px;font-size:28px"')
