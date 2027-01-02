@@ -5,17 +5,26 @@ const PORT=process.env.PORT||8893;
 const DB_FILE=process.env.DB_FILE||path.join(__dirname,'data.json');
 let db={users:{},saves:{},tokens:{},endless:{runs:{},best:{},daily:{},seasonPower:{}},mail:{users:{},broadcasts:[]}};
 try{db=JSON.parse(fs.readFileSync(DB_FILE,'utf8'))}catch(e){}
+if(!db.users)db.users={};if(!db.saves)db.saves={};if(!db.tokens)db.tokens={};
 if(!db.endless)db.endless={runs:{},best:{},daily:{},seasonPower:{}};
 if(!db.mail)db.mail={users:{},broadcasts:[]};
 let saveTimer=null;
 function persist(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>{
   fs.writeFileSync(DB_FILE+'.tmp',JSON.stringify(db));fs.renameSync(DB_FILE+'.tmp',DB_FILE)},200)}
 const hashPw=(pw,salt)=>crypto.scryptSync(pw,salt,32).toString('hex');
-// 预置管理员：启动时设环境变量 ADMIN_PASSWORD=<密码>，不存在则创建、已存在则重置密码（改密方式）；明文不入仓
+// 预置管理员：admin 不存在时自动种子创建（默认密码的加盐哈希，明文不入仓），已有账号不重置密码；
+// 启动时设环境变量 ADMIN_PASSWORD=<密码> 则创建/重置密码（改密方式）。
+const SEED_ADMIN={salt:'1fa33900ffb085d5',
+  hash:'4752be253a07aadd1845f739db2660edfa22feb547db7e5efd5d167e9998d0cf'};
 if(process.env.ADMIN_PASSWORD){const s=crypto.randomBytes(8).toString('hex');
   db.users.admin={salt:s,hash:hashPw(process.env.ADMIN_PASSWORD,s),
     created:(db.users.admin&&db.users.admin.created)||Date.now(),openid:null,role:'admin'};
   for(const[t,v]of Object.entries(db.tokens))if((typeof v==='string'?v:v.name)==='admin')delete db.tokens[t];persist()}
+else if(!db.users.admin){
+  db.users.admin={...SEED_ADMIN,created:Date.now(),openid:null,role:'admin'};persist();
+  console.log('[admin] 管理员账号 admin 不存在，已自动创建（默认密码登录管理端）')}
+else if(db.users.admin.role!=='admin'||db.users.admin.banned){
+  db.users.admin.role='admin';delete db.users.admin.banned;persist()}
 function send(res,code,obj){const b=JSON.stringify(obj);
   res.writeHead(code,{'Content-Type':'application/json','Access-Control-Allow-Origin':'*',
   'Access-Control-Allow-Headers':'Content-Type,Authorization','Access-Control-Allow-Methods':'GET,POST,OPTIONS'});
