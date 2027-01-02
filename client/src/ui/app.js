@@ -179,7 +179,7 @@ function showHome(){AudioSys.setScene('home');window.__scr='world';
    <div class="worldSub">★ ${totalStars()}/450</div>
   </div>
   ${sideBtnHtml(300,A+'icons2/icon-sign.webp','签到','showSign()',canSignToday()?'1':'','sign')}
-  ${sideBtnHtml(404,A+'icons2/icon-tasks.webp','任务','showTasks()',taskClaimable()||'','tasks')}
+  ${sideBtnHtml(404,A+'icons2/icon-tasks.webp','任务','openTasks()',taskClaimable()||'','tasks')}
   ${sideBtnHtml(508,A+'icons2/icon-gacha.webp','招募','showGacha()','','gacha')}
   <div class="sideBtn rightSide" style="top:300px" onclick="toast('好友系统筹备中，先用排行榜比一比')">${img(A+'icons2/icon-friends.webp')}<label>好友</label></div>
   <div class="sideBtn rightSide" style="top:404px" onclick="showActivityCenter()">${img(A+'icons2/icon-chest.webp')}${activityCenterBadge()?`<span class="dot">${activityCenterBadge()}</span>`:''}<label>活动</label></div>
@@ -373,9 +373,14 @@ function taskDefs(){
   ...[10,15,20].map(n=>({id:'a_endless'+n,name:`鼠潮无尽到达第 ${n} 波`,cur:st.endlessBestWave||0,goal:n,reward:{gem:10,ticket:2}})),
  ];
  return{daily,main,achieve}}
-function taskClaimable(){const t=taskDefs();let n=0;
- t.daily.forEach(x=>{if(x.cur>=x.goal&&!dailyState().claimed.includes(x.id))n++});
- [...t.main,...t.achieve].forEach(x=>{if(x.cur>=x.goal&&!(S.tasksClaimed||{})[x.id])n++});return n}
+function taskClaimableByTab(){const t=taskDefs(),c={daily:0,main:0,achieve:0};
+ for(const tab of['daily','main','achieve'])t[tab].forEach(x=>{if(x.cur>=x.goal&&!taskClaimed(tab,x.id))c[tab]++});
+ return c}
+function taskClaimable(){const c=taskClaimableByTab();return c.daily+c.main+c.achieve}
+/* 从首页进任务：完成的是哪类就直接定位哪类页签，减少用户疑问（主线完成、每日无可领取→主线页签） */
+function openTasks(){const c=taskClaimableByTab();
+ const tab=c.daily?'daily':c.main?'main':c.achieve?'achieve':'daily';
+ showTasks(tab)}
 let taskTab='daily';
 function taskClaimed(tab,id){return tab==='daily'?dailyState().claimed.includes(id):!!(S.tasksClaimed||{})[id]}
 function showTasks(tab){taskTab=tab||taskTab;const t=taskDefs();
@@ -393,7 +398,7 @@ function showTasks(tab){taskTab=tab||taskTab;const t=taskDefs();
    ${S.progress>MAX_LEVEL?'全通关':'第 '+lvLabel(S.progress)+' 关'}</div>
  </div>
  <div style="display:flex;gap:12px;justify-content:center;margin:22px 30px 0;position:relative;z-index:6">
-  ${tabs.map(([k,label])=>`<div class="taskTab ${taskTab===k?'on':''}" onclick="showTasks('${k}')">${label}</div>`).join('')}
+  ${tabs.map(([k,label])=>{const cn=taskClaimableByTab()[k];return `<div class="taskTab ${taskTab===k?'on':''}" style="position:relative" onclick="showTasks('${k}')">${label}${cn?`<span class="taskTabDot">${cn}</span>`:''}</div>`}).join('')}
  </div>
  ${activityHtml()}
  <div class="creamPanel" style="margin:14px 30px 0;padding:12px 18px;max-height:calc(560px + var(--extra,0px)*.5);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;box-sizing:border-box">
@@ -1546,13 +1551,13 @@ function claimActivity(kind,i){const a=activityState();
  if(claimed.includes(i)){toast('这个活跃宝箱已经领过了');return}
  if(val<defs[i].at){toast(`活跃还差 ${defs[i].at-val}，完成每日任务可增加活跃`);return}
  claimed.push(i);grantReward(defs[i].reward);save();SFX.reward();showTasks();rewardToast(defs[i].reward)}
-function claimAllTasks(){let n=0,total={};
+function claimAllTasks(){let n=0,total={};const keepTab=taskTab;
  for(const tab of['daily','main','achieve']){taskTab=tab;
   for(const x of taskDefs()[tab]){if(x.cur<x.goal||taskClaimed(tab,x.id))continue;
    if(tab==='daily')dailyState().claimed.push(x.id);
    else{if(!S.tasksClaimed)S.tasksClaimed={};S.tasksClaimed[x.id]=1}
    grantReward(x.reward);mergeReward(total,x.reward);addActivity(25);n++}}
- taskTab='daily';save();if(n)SFX.reward();showTasks();
+ taskTab=keepTab;save();if(n)SFX.reward();showTasks();
  if(n)rewardToast(total,'活跃+'+n*25);else toast('暂无可领取')}
 /* 邮件：本地邮件（欢迎/系统）+ 后端邮件（管理员发奖/公告，登录后拉取合并） */
 let serverMail=[];
