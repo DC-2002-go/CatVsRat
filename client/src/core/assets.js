@@ -32,11 +32,13 @@ async function loadAssetManifest(){
   ASSET_MANIFEST_VERSION=j.version||0;ASSET_REMOTE={};
   Object.entries(j.slots||{}).forEach(([raw,v])=>{const slot=assetCanon(raw);if(ASSET_BY_SLOT[slot]&&v&&v.url)
    ASSET_REMOTE[slot]=/^https?:/.test(v.url)?v.url:assetApiBase()+v.url});
-  // CSS 按下态等走变量注入，换图同样生效
+  // CSS 按下态等走变量注入，换图同样生效。必须注入绝对 URL：CSS 变量里的相对
+  // url() 会按使用它的样式表目录（src/ui/）解析，assets/... 会变成 src/ui/assets/...
+  // 404 破图（2027-01-02 战斗倍速按钮按下时底图消失，文件本身都在）。
   const root=document.documentElement.style;
   [['--asset-ui-btn-primary-pressed','ui.btn.primary.pressed'],
    ['--asset-ui-btn-secondary-pressed','ui.btn.secondary.pressed'],
    ['--asset-ui-btn-icon-pressed','ui.btn.icon.pressed']]
-   .forEach(([v,slot])=>root.setProperty(v,`url("${assetUrl(slot)}")`));
+   .forEach(([v,slot])=>root.setProperty(v,`url("${new URL(assetUrl(slot),location.href).href}")`));
   return Object.keys(ASSET_REMOTE).length>0}catch(e){return false}}
 const ASSET_MANIFEST_READY=loadAssetManifest();
