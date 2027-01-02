@@ -227,9 +227,14 @@ function loop(now){
  let dt=clamp((now-B.last)/1000,0,.05);B.last=now;
  B.frameEma=B.frameEma*.92+dt*1000*.08; // 帧率自适应：慢则降粒子
  B.quality=B.frameEma>27?2:B.frameEma>20?1:0;
- const cap=B.quality===2?260:B.quality===1?460:760;
+ const cap=B.quality===2?180:B.quality===1?300:420; // 粒子上限下调：760粒子+x4绘制是手机卡死主因B.partCap=cap;
  if(B.parts.length>cap)B.parts.splice(0,B.parts.length-cap);
- if(!B.paused){const hs=B.hitStop>0;if(hs)B.hitStop-=dt;const d2=hs?dt*.07:dt;for(let s=0;s<B.speed;s++)tick(d2)}
+ if(!B.paused){const hs=B.hitStop>0;if(hs)B.hitStop-=dt;const d2=hs?dt*.07:dt;
+  // 卡死修复：x4 每帧连跑4个tick且命中全场扫描，帧时间失控会死亡螺旋。
+  // 给单帧逻辑设预算，超时跳过剩余倍速tick（倍速自动降档），三选一暂停立即停。
+  const t0=performance.now();
+  for(let s=0;s<B.speed;s++){tick(d2);if(B.paused||B.over)break;
+   if(s+1<B.speed&&performance.now()-t0>20)break}}
  draw();if(now-B.hudT>90){B.hudT=now;B.ui.updateHud(B)}
  B.raf=requestAnimationFrame(loop);
 }
@@ -269,7 +274,7 @@ function tick(dt){
    cat.atkAnim=1; // 触发后坐/前扑动作
    const sorted=[...B.rats].sort((a,b)=>(b.y-Math.min(b.hp,3200)*.12)-(a.y-Math.min(a.hp,3200)*.12));
    if(B.focus&&B.focus.hp>0){const fi=sorted.indexOf(B.focus);if(fi>0){sorted.splice(fi,1);sorted.unshift(B.focus)}} // 点击集火：全队优先打标记鼠
-   const targets=sorted.slice(0,1+B.mods.multi);
+   const targets=B.bullets.length>240?[]:sorted.slice(0,1+B.mods.multi); // 同屏子弹上限，防分裂叠满后弹幕失控卡死
    const shots=shot.shots||1;
    targets.forEach((t,ti)=>{for(let k=0;k<shots;k++)
     B.bullets.push({x:cat.x+(k-(shots-1)/2)*34,y:cat.y-62,tgt:t,spd:shot.spd,cat,shot,
@@ -281,15 +286,17 @@ function tick(dt){
  // 子弹
  for(const b of B.bullets){
   if(b.delay>0){b.delay-=dt;continue}
-  if(!b.tgt||b.tgt.hp<=0){b.dead=1;continue}
+  b.age=(b.age||0)+dt;if(b.age>6){b.dead=1;continue} // 子弹寿命上限，防穿透改索后永生追逐
+  if(!b.tgt||b.tgt.hp<=0||!isFinite(b.tgt.x)||!isFinite(b.tgt.y)){b.dead=1;continue}
   const dx=b.tgt.x-b.x,dy=(b.tgt.y-10)-b.y,dist=Math.hypot(dx,dy),step=b.spd*dt;
   b.spin+=dt*14;
   // 弹道拖尾粒子（按弹种配色）
-  if(Math.random()<.75)B.parts.push({x:b.x+rnd(-3,3),y:b.y+rnd(-3,3),vx:rnd(-26,26),vy:rnd(10,70),
+  if(B.parts.length<(B.partCap||420)&&Math.random()<(B.bullets.length>90?.18:.75))B.parts.push({x:b.x+rnd(-3,3),y:b.y+rnd(-3,3),vx:rnd(-26,26),vy:rnd(10,70),
    life:rnd(.16,.34),color:b.shot.color,r:rnd(2.5,b.shot.size*.42),grav:-60});
   if(dist<step+26){hitRat(b.tgt,b);
-   if(b.pierce>0){b.pierce--;const nx=B.rats.filter(r=>r.hp>0&&r!==b.tgt&&!b.hit.has(r))
-     .sort((a,c)=>Math.hypot(a.x-b.x,a.y-b.y)-Math.hypot(c.x-b.x,c.y-b.y))[0];
+   if(b.pierce>0){b.pierce--;let nx=null,nd=1e18; // 线性找最近，禁止每次命中全场filter+sort
+    for(const r of B.rats){if(r.hp<=0||r===b.tgt||b.hit.has(r))continue;
+     const dd=(r.x-b.x)*(r.x-b.x)+(r.y-b.y)*(r.y-b.y);if(dd<nd){nd=dd;nx=r}}
     if(nx){b.hit.add(b.tgt);b.tgt=nx}else b.dead=1}
    else b.dead=1}
   else{b.px=b.x;b.py=b.y;b.x+=dx/dist*step;b.y+=dy/dist*step}
@@ -312,6 +319,9 @@ function tick(dt){
   if(r.emerge>0)r.emerge=Math.max(0,r.emerge-dt); // 远处淡入阶段
   const emergeK=r.emerge>0?1-r.emerge/(r.emergeMax||.55):1;
   let vy=r.spd*slow*(.55+.45*emergeK);
+  // 无尽软卡死看门狗：本波刷完120秒仍有残鼠（被击退/冻结钉在顶部），残鼠加速推进保证收束
+  if(B.endless&&B.endless.waveSpawned>=B.endless.waveTotal){const age=B.t-B.endless.waveStartT;
+   if(age>120)vy*=1+Math.min(2,(age-120)/15)}
   if(r.type==='boss'){r.bossT=(r.bossT||0)+dt;
    const frac=r.hp/r.maxHp;
    if(r.bossMech==='summon'){
@@ -338,11 +348,11 @@ function tick(dt){
    addText(r.x,1010,'-'+Math.round(r.d.dmg*B.level.dmg),'#ff5040',40);
    if(B.def<=0){B.def=0;if(B.endless&&B.endless.scored)endBattle(false);else if(!B.revived&&!B.reviveOffered){B.reviveOffered=true;B.paused=true;B.ui.showRevive(B)}else endBattle(false)}}
  }
- B.rats=B.rats.filter(r=>r.hp>0);
+ B.rats=B.rats.filter(r=>r.hp>0&&isFinite(r.hp)&&isFinite(r.x)&&isFinite(r.y)); // 异常鼠清理，防波次永不清完软卡死
  for(const t of B.texts){t.y-=62*dt;t.life-=dt}B.texts=B.texts.filter(t=>t.life>0);
  for(const p of B.parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=(p.grav==null?420:p.grav)*dt;p.life-=dt}
  B.parts=B.parts.filter(p=>p.life>0);
- if(B.parts.length>900)B.parts.splice(0,B.parts.length-900);
+ if(B.parts.length>(B.partCap||420))B.parts.splice(0,B.parts.length-(B.partCap||420));
  for(const g of B.rings){g.r+=(g.grow||260)*dt;g.life-=dt}B.rings=B.rings.filter(g=>g.life>0);
  for(const z of B.zaps)z.life-=dt;B.zaps=B.zaps.filter(z=>z.life>0);
  for(const f of B.flashes)f.life-=dt;B.flashes=B.flashes.filter(f=>f.life>0);
@@ -406,17 +416,19 @@ function hitRat(r,b){lastHitSkin=b.cat.skin;
   B.parts.push({x:b.cat.x+rnd(-40,40),y:b.cat.y-70,vx:rnd(-16,16),vy:rnd(-90,-50),life:.7,color:'#7dff8a',r:5,grav:-60})}
  // 溅射（技能爆裂弹头 + 大橘/花花/船长固有）
  const splashR=Math.max(B.mods.splash,shot.splash||0);
- if(splashR>52||shot.splash){explosion(r.x,r.y-18,(b.cat.skin&&b.cat.skin.fx.ult)||shot.color,Math.min(1.5,splashR/95));
-  B.rats.forEach(o=>{if(o.hp>0&&Math.hypot(o.x-r.x,o.y-r.y)<splashR)applyKnock(o,150)})} // 爆炸推怪
- B.rats.forEach(o=>{if(o!==r&&o.hp>0&&Math.hypot(o.x-r.x,o.y-r.y)<splashR){
-  damage(o,dmg*.38,null,true);
-  if(burnLv>0){o.burnT=Math.max(o.burnT,1.6);o.burnDps=Math.max(o.burnDps,b.dmg*.1*burnLv)}}});
+ if(splashR>52||shot.splash)explosion(r.x,r.y-18,(b.cat.skin&&b.cat.skin.fx.ult)||shot.color,Math.min(1.5,splashR/95));
+ for(const o of B.rats){if(o.hp<=0)continue;const dx=o.x-r.x,dy=o.y-r.y;
+  if(dx*dx+dy*dy>=splashR*splashR)continue;
+  if(splashR>52||shot.splash)applyKnock(o,150); // 爆炸推怪
+  if(o!==r){damage(o,dmg*.38,null,true);
+   if(burnLv>0){o.burnT=Math.max(o.burnT,1.6);o.burnDps=Math.max(o.burnDps,b.dmg*.1*burnLv)}}}
  // 电链：闪电连线跳跃
- if(B.mods.chain>0){let from=r;
+ if(B.mods.chain>0){let from=r;const seen=new Set([r]); // 防回跳+线性最近，禁止每跳全场sort
   for(let i=0;i<B.mods.chain;i++){
-   const nx=B.rats.filter(o=>o.hp>0&&o!==from&&Math.hypot(o.x-from.x,o.y-from.y)<200)
-    .sort((a,c)=>Math.hypot(a.x-from.x,a.y-from.y)-Math.hypot(c.x-from.x,c.y-from.y))[0];
-   if(!nx)break;
+   let nx=null,nd=200*200;
+   for(const o of B.rats){if(o.hp<=0||seen.has(o))continue;
+    const dd=(o.x-from.x)*(o.x-from.x)+(o.y-from.y)*(o.y-from.y);if(dd<nd){nd=dd;nx=o}}
+   if(!nx)break;seen.add(nx);
    zapFx(from.x,from.y-from.d.scale*.45,nx.x,nx.y-nx.d.scale*.45);
    damage(nx,dmg*.55,'#7ee7ff',true);burst(nx.x,nx.y-20,'#7ee7ff',6);from=nx}}
  burst(r.x,r.y-16,crit?'#ffd23e':shot.color,crit?10:5);
@@ -425,6 +437,7 @@ function hitRat(r,b){lastHitSkin=b.cat.skin;
  crit?SFX.crit():SFX.hit();
 }
 function explosion(x,y,color,scale){ // P0爆炸光团:中心高亮+火焰环+烟尘+冲击环,颜色读皮肤
+ if(B.t-(B.lastBoomT||-9)<.04)return;B.lastBoomT=B.t; // 纯表现节流：分裂穿透每发都爆时不刷23粒子/发（伤害不变）
  if(B.booms.length>=6)B.booms.shift();
  B.booms.push({x,y,color,scale:scale||1,life:.42,max:.42});
  B.rings.push({x,y,r:14,life:.34,color:hexRgb(color),grow:520*(scale||1)});

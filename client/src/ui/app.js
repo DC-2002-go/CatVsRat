@@ -586,7 +586,7 @@ const BattleUI={
  banner(txt){const box=$('#bannerBox');if(!box)return;
   box.innerHTML=`<div class="banner">${img(U+'ui-ribbon-banner.png')}<span>${txt}</span></div>`;
   setTimeout(()=>{if(box)box.innerHTML=''},1500)},
- showChoice(b){b.paused=true;SFX.choice();const pool=[...SKILLS];
+ showChoice(b){b.paused=true;SFX.choice();const pool=SKILLS.filter(s=>(b.stacks[s.id]||0)<3); // 层数上限3（卡面/3口径），禁止分裂穿透无限叠加卡死
   const rng=b.endless?b.endless.rng:Math.random;
   const pickFrom=arr=>arr[Math.floor(rng()*arr.length)];
   const topTag=Object.entries(b.stacks).sort((x,y)=>y[1]-x[1])[0];
