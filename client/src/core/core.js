@@ -44,6 +44,7 @@ const CloudStore={ // 自建后端（server/server.js）：默认本地运行 ht
  health:()=>CloudStore.req('/api/health',{}),
  register:(name,hash)=>CloudStore.req('/api/register',{name,hash}),
  login:(name,hash)=>CloudStore.req('/api/login',{name,hash}),
+ loginPw:(name,password)=>CloudStore.req('/api/login',{name,password}),
  wxLogin:code=>CloudStore.req('/api/wx-login',{code}),
  pullSave:()=>CloudStore.req('/api/save/pull',{}),
  pushSave:data=>CloudStore.req('/api/save/push',{data,ver:data.ver||4}),
@@ -84,17 +85,19 @@ function cloudOfflineHint(){ // 本地后端未启动：降级本地存档（游
  if(_offlineHinted)return;_offlineHinted=true;
  console.warn('后端未连接（'+CloudStore.baseUrl+'），已降级本地存档。启动后端：项目根目录双击 start.bat 或运行 node start.js');
  if(typeof toast==='function')toast('本地后端未启动，已用本地存档（双击 start.bat 启动）')}
-function cloudSessionExpired(){ // token 过期/被撤销：清 token 并提示重新登录，不假装云端已登录
+let _expiredHinted=false;
+function cloudSessionExpired(msg){ // token 过期/被撤销：清 token 并提示重新登录，不假装云端已登录；
+ // 不强制跳登录页打断当前页面/玩法（无尽曾因此玩不了），本地存档照常，重新登录后恢复同步/上榜
  CloudStore.setToken('');CUR.cloudExpired=true;
- if(typeof toast==='function')toast('登录已过期，云端同步暂停，请重新登录');
- if(typeof showLogin==='function'&&!B)showLogin('login')}
+ if(_expiredHinted&&!msg)return;_expiredHinted=true;
+ if(typeof toast==='function')toast(msg||'登录已过期，云端同步暂停，请重新登录')}
 async function hashPw(pw,salt){
  const txt=salt+':'+pw;
  if(window.crypto&&crypto.subtle){const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(txt));
   return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('')}
  let h1=0x811c9dc5;for(let i=0;i<txt.length;i++){h1^=txt.charCodeAt(i);h1=Math.imul(h1,0x01000193)}
  return 'fnv'+(h1>>>0).toString(16)}
-function switchUser(uid){save();CUR={uid,name:uid==='guest'?'游客':uid};
+function switchUser(uid){save();CUR={uid,name:uid==='guest'?'游客':uid};_expiredHinted=false;
  DB.session=uid==='guest'?null:uid;
  S=migrateSave(DB.saves[uid]||defaultSave(true));if(!S.cats)S=defaultSave(true);
  DB.saves[uid]=S;save()}
@@ -111,13 +114,26 @@ async function registerAccount(name,pw){
    CloudStore.setToken(r.token)}catch(e){console.warn('后端注册失败，降级本地',e.message);cloudOfflineHint()}}
  switchUser(name);return name}
 async function loginAccount(name,pw){
- name=(name||'').trim();const acc=DB.accounts[name];
- if(CloudStore.baseUrl&&acc){ // 云端登录 + 拉存档（服务器为准），失败降级本地
-  try{const hash=await hashPw(pw||'',acc.salt);
-   const r=await CloudStore.login(name,hash);CloudStore.setToken(r.token);
+ name=(name||'').trim();let acc=DB.accounts[name];
+ if(CloudStore.baseUrl){ // 云端登录 + 拉存档（服务器为准），后端不可达才降级本地
+  try{let r=null;
+   // 游戏注册账号服务端存的是客户端预哈希；管理端种子 admin/后台重置密码存的是明文口径，
+   // 两种口径都试（先预哈希、401 再明文），否则 admin 在游戏里永远登录失败、无尽计分 401 玩不了
+   if(acc){try{r=await CloudStore.login(name,await hashPw(pw||'',acc.salt))}
+    catch(e){if(e.status!==401)throw e}}
+   if(!r)r=await CloudStore.loginPw(name,pw||'');
+   CloudStore.setToken(r.token);
+   if(!acc){const salt=Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+    acc=DB.accounts[name]={salt,hash:await hashPw(pw||'',salt),created:Date.now(),openid:null,
+     ...(name==='admin'?{role:'admin'}:{})}}
+   else acc.hash=await hashPw(pw||'',acc.salt); // 同步本地校验口径（后台重置密码后本地也能登录）
    const pulled=await CloudStore.pullSave();
    if(pulled.data&&pulled.data.cats)DB.saves[name]=migrateSave(pulled.data);
-   switchUser(name);return name}catch(e){if(e.status===401)throw new Error('密码错误');console.warn('后端不可达，降级本地登录',e.message);cloudOfflineHint()}}
+   switchUser(name);return name}
+  catch(e){if(e.status===401)throw new Error('密码错误');
+   if(e.status===404&&!acc)throw new Error('账号不存在，请先注册');
+   if(e.status===403)throw new Error(e.message||'账号已被封禁');
+   console.warn('后端不可达，降级本地登录',e.message);cloudOfflineHint()}}
  if(!acc)throw new Error('账号不存在，请先注册');
  if(await hashPw(pw||'',acc.salt)!==acc.hash)throw new Error('密码错误');
  switchUser(name);return name}

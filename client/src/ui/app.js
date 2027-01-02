@@ -1282,9 +1282,11 @@ async function enterEndless(scored){
    endlessDaily().scored=ENDLESS_DAILY_SCORED-(r.remaining!=null?r.remaining:endlessScoredLeft()-1);
   }catch(e){
    if(e.status===429){toast(e.message);return}
-   if(e.status===401){cloudSessionExpired();return}
-   // 后端未启动：本地计分不上榜，如实提示
-   endlessDaily().scored++;toast('本地后端未启动，本局本地计分不上榜（双击 start.bat 启动）');
+   if(e.status===401){ // 登录过期不拦玩法：降级本地计分不上榜，重新登录后恢复上榜（禁止直接 return 玩不了）
+    endlessDaily().scored++;
+    cloudSessionExpired('登录已过期，本局本地计分不上榜，重新登录后可上榜')}
+   else{ // 后端未启动：本地计分不上榜，如实提示
+    endlessDaily().scored++;toast('本地后端未启动，本局本地计分不上榜（双击 start.bat 启动）')}
   }
   save();
  }
@@ -1571,7 +1573,8 @@ function allMail(){ensureWelcomeMail();
  return[...S.mail,...serverMail.filter(m=>!ids.has(m.id))].filter(m=>!deleted.has(m.id)).sort((a,b)=>b.ts-a.ts)}
 function mailUnread(){return allMail().filter(m=>!m.read).length}
 async function refreshServerMail(){if(CUR.uid==='guest'||!CloudStore.token)return;
- try{const r=await CloudStore.mailList();serverMail=r.list||[]}catch(e){serverMail=[]}}
+ try{const r=await CloudStore.mailList();serverMail=r.list||[]}
+ catch(e){serverMail=[];if(e.status===401)cloudSessionExpired()}}
 async function showMail(){SFX.click();await refreshServerMail();
  const list=allMail();
  screen(`${img(mapBg(viewChapter||1),'bgimg')}${resBar()}
