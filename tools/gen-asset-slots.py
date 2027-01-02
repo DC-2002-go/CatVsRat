@@ -82,7 +82,7 @@ def cn_name(slot,rel,cat):
   if 'res' in parts: w=parts[-1]; return f"{WORDS.get(w,w)}图标（新版）",f"资源{WORDS.get(w,w)}新版图标，奖励/背包展示"
   w=parts[-1]; return f"{WORDS.get(w,w)}图标（新版）",f"{WORDS.get(w,w)}新版物品图标"
  if parts[0]=='decor':
-  name=''.join(WORDS.get(x,x) for x in parts[1:]); return f"装饰·{name}",f"{name}装饰素材，标题/节点点缀"
+  name=''.join(WORDS.get(x,x) for x in '-'.join(parts[1:]).split('-')); return f"装饰·{name}",f"{name}装饰素材，标题/节点点缀"
  if parts[0] in ('ui','ui2') or core.startswith('ui.'):
   name=''.join(WORDS.get(x,x) for x in parts if x not in ('ui','ui2','components','src'))
   return f"UI组件·{name}",f"{name}界面组件，按钮/面板/节点/品质框等"
@@ -90,7 +90,7 @@ def cn_name(slot,rel,cat):
  name=''.join(WORDS.get(x,x) for x in parts)
  return f"{cat}·{name}",f"{cat}素材：{name}"
 
-seen={}; slots=[]
+seen={}; raw=[]
 for rel in files:
  s=slot(rel)
  if s in seen:
@@ -103,11 +103,103 @@ for rel in files:
  for x in seg:
   if x in catmap:cat=catmap[x];break
  if '/bg/' in rel:cat='背景'
- size=os.path.getsize(os.path.join(root,rel))
- slots.append({'slot':s,'name':cn_name(s,rel,cat)[0],'desc':cn_name(s,rel,cat)[1]+('（SVG源文件，非游戏内直接使用）' if cat=='SVG源' else ''),'category':cat,'builtin':'assets/'+rel,'spec':('竖版背景，建议900×1600以上' if cat=='背景' else '透明PNG/WebP，建议256×256以上'),'maxBytes':8388608 if cat=='背景' else 2097152})
+ if rel.startswith('model/ui2/skills/'):cat='技能图标'
+ raw.append({'slot':s,'name':cn_name(s,rel,cat)[0],'desc':cn_name(s,rel,cat)[1],'category':cat,'builtin':'assets/'+rel,'rel':rel,
+  'spec':('竖版背景，建议900×1600以上' if cat=='背景' else '透明PNG/WebP，建议256×256以上'),'maxBytes':8388608 if cat=='背景' else 2097152})
+
+# ---- A 变体合并：一个逻辑资源一张卡 ----
+# canonical=游戏运行时生效槽位（换图只换它）；ui2新版/旧版/源文件/SVG源收进卡内 variants，
+# 不再单独成卡，避免管理端换错同名卡不生效。源文件单独分区（category=源文件，sourceOnly 不可上传）。
+SEASONS=('spring','autumn','winter','night','canyon','castle')
+def logical(e):
+ s,rel=e['slot'],e['rel']
+ if s.startswith('svg.'):
+  core=s[4:]
+  # svg.avatar/cat/portrait.<id> -> char.<id>.avatar/front/portrait
+  m=re.match(r'^(avatar|cat|portrait)\.([a-z]+)$',core)
+  if m: core='char.'+m.group(2)+'.'+{'avatar':'avatar','cat':'front','portrait':'portrait'}[m.group(1)]
+  core=core.replace('decor.node.stump','decor.node-stump').replace('decor.ribbon.red','decor.ribbon-red').replace('decor.shield.paw','decor.shield-paw').replace('decor.wheat.wreath','decor.wheat-wreath')
+  if core=='bg.battle.2x': core='bg.battle'
+  if core=='bg.home.2x': core='bg.home'
+  if core=='item.gacha.box': core='item.gift.box'
+  return core,'SVG源'
+ if s.startswith('ui.src.'): return s[7:],'源文件'
+ if s.startswith('ui2.components.'):
+  rest=s[len('ui2.components.'):]
+  m={'button.primary':'ui.btn.primary','node.current':'ui.node.current','node.locked':'ui.node.locked'}
+  if rest in m: return m[rest],'ui2新版（SVG源）'
+  return 'ui.'+rest,'SVG源'  # 无运行时对应：源文件卡
+ if s.startswith('icon.ui2.'):
+  w=s[len('icon.ui2.'):]
+  if w=='star': return 'icon.ui.star','ui2新版'
+  if w=='task': w='tasks'
+  return 'icon.entry.'+w,'ui2新版'
+ if s.startswith('item.ui2.'):
+  rest=s[len('item.ui2.'):]
+  if rest.startswith('equip.'): return rest,'ui2新版'
+  if rest.startswith('res.'): return 'icon.'+rest,'ui2新版'
+  if rest.startswith('chest.'): return 'item.'+rest,'ui2新版'
+  return 'item.'+rest,'ui2新版'
+ if s=='item.gacha.box': return 'item.gift.box','旧版（已停用）'
+ # 背景变体
+ if rel.startswith('model/bg/bg2-battle-'):
+  return 'bg.battle.'+rel.rsplit('-',1)[1].split('.')[0],'ui2新版'
+ if rel.startswith('model/bg/bg2-map-'):
+  return 'bg.map.'+rel.rsplit('-',1)[1].split('.')[0],'ui2新版'
+ if s=='bg.world.2': return 'bg.world','ui2新版'
+ if s in ('bg.battle.2x','bg.battle.2x.2','bg.battle'):
+  return 'bg.battle',('运行时图' if rel.endswith('bg-battle-2x.webp') else '旧版')
+ if s in ('bg.home.2x','bg.home.2x.2','bg.home'):
+  return 'bg.home',('运行时图' if rel.endswith('bg-home-2x.webp') else '旧版')
+ if s.startswith('preview.sheet'): return 'preview.sheet','源文件'
+ return s,'运行时图'
+
+groups={}
+for e in raw:
+ canon,kind=logical(e); e['canon']=canon; e['kind']=kind
+ groups.setdefault(canon,[]).append(e)
+KIND_ORDER={'运行时图':0,'ui2新版':1,'ui2新版（SVG源）':2,'旧版':3,'旧版（已停用）':3,'源文件':4,'SVG源':5}
+NAME_FIX={'bg.battle':('通用战斗背景','通用战斗背景（无地图专属图时铺底）'),
+ 'bg.home':('首页背景','首页/大厅全屏背景'),
+ 'bg.map.canyon':('枫火峡谷·选关背景','枫火峡谷地图选关页背景'),
+ 'bg.map.castle':('鼠王城堡·选关背景','鼠王城堡地图选关页背景'),
+ 'item.exp.book':('经验书','经验书图标，使用给角色加经验'),
+ 'item.portal':('招募传送门','招募页传送门形象')}
+slots=[]; aliases={}
+for canon,es in groups.items():
+ es.sort(key=lambda e:(KIND_ORDER.get(e['kind'],9),e['builtin']))
+ main=next((e for e in es if e['kind']=='运行时图'),es[0])
+ source_only=all(e['kind'] in ('SVG源','源文件','ui2新版（SVG源）') for e in es)
+ name,desc=(NAME_FIX.get(canon,(main['name'],main['desc'])))
+ name=name.replace('（新版）','')
+ cat='源文件' if source_only else main['category']
+ if canon.startswith('icon.entry.'): cat='入口图标'
+ if canon.startswith('icon.skill.'): cat='技能图标'
+ if cat=='其他': cat='UI组件'
+ variants=[{'kind':e['kind'],'path':e['builtin'],'slot':e['slot']} for e in es if e is not main]
+ entry={'slot':canon,'name':name,'desc':desc,'category':cat,'builtin':main['builtin'],
+  'spec':main['spec'],'maxBytes':main['maxBytes'],'variants':variants}
+ if source_only: entry['sourceOnly']=True
+ slots.append(entry)
+ for e in es:
+  if e['slot']!=canon: aliases[e['slot']]=canon
+# 代码动态拼出的路径别名（文件不存在但逻辑资源存在）：选关背景 canyon/castle
+extra_alias_paths={'assets/model/bg/bg-map-canyon.webp':'bg.map.canyon',
+ 'assets/model/bg/bg-map-castle.webp':'bg.map.castle'}
+slots.sort(key=lambda x:(x['category'],x['slot']))
+# 自检：无重名（源文件区除外也应无）、变体全覆盖
+names={}
+for x in slots:
+ assert x['name'] not in names, ('重名',x['name'],names.get(x['name']),x['slot'])
+ names[x['name']]=x['slot']
+assert sum(1+len(x['variants']) for x in slots)==len(raw), '变体覆盖不全'
 out=os.path.expanduser('~/workspace/projects/CatVsRat/client/src/data/asset-slots.js')
 with open(out,'w') as f:
- f.write('// 资源槽位注册表（自动生成：tools/gen-asset-slots.mjs；槽位≠文件，后台换图只切清单指针）\n')
+ f.write('// 资源槽位注册表（自动生成：tools/gen-asset-slots.py；一个逻辑资源一张卡，variants=ui2/旧版/SVG源等变体，换图只换卡本身）\n')
  f.write('const ASSET_SLOTS='+json.dumps(slots,ensure_ascii=False,separators=(',',':'))+';\n')
- f.write("if(typeof module!=='undefined'&&module.exports)module.exports=ASSET_SLOTS;\n")
-print(len(slots),slots[:3])
+ f.write('const ASSET_SLOT_ALIASES='+json.dumps(aliases,ensure_ascii=False,separators=(',',':'))+';\n')
+ f.write('const ASSET_PATH_ALIASES='+json.dumps(extra_alias_paths,ensure_ascii=False,separators=(',',':'))+';\n')
+ f.write("if(typeof module!=='undefined'&&module.exports){module.exports=ASSET_SLOTS;module.exports.aliases=ASSET_SLOT_ALIASES;module.exports.pathAliases=ASSET_PATH_ALIASES}\n")
+print('raw',len(raw),'logical cards',len(slots),'aliases',len(aliases))
+import collections; print(collections.Counter(x['category'] for x in slots))
+print('with variants',sum(1 for x in slots if x['variants']))

@@ -2,6 +2,8 @@
 const fs=require('fs'),path=require('path'),crypto=require('crypto');
 const SLOTS=require('../../client/src/data/asset-slots.js');
 const SLOT_MAP=Object.fromEntries(SLOTS.map(s=>[s.slot,s]));
+const SLOT_ALIASES=SLOTS.aliases||{};
+const canonSlot=slot=>SLOT_ALIASES[slot]||slot; // 变体合并前旧槽位 -> 逻辑资源卡
 const RES=[['fish','鱼干'],['coin','金币'],['ticket','招募券'],['gem','钻石'],['expBooks','经验书'],['frag','角色碎片']];
 const ITEMS=[['gift_small','新手礼包'],['gift_fish','鱼干礼包'],['gift_ticket','招募礼包'],['gift_mix','豪华礼包']];
 const CATS=[['daju','大橘'],['yeying','夜影'],['tuantuan','团团'],['shandian','闪电'],['xueqiu','雪球'],['ahui','阿灰'],['huahua','花花'],['chuanzhang','船长']];
@@ -58,6 +60,12 @@ module.exports=function createAdmin(ctx){
  const manifestFile=path.join(serverDir,'assets-manifest.json');
  let manifest={version:0,published:{},draft:{},history:[]};
  try{manifest={...manifest,...JSON.parse(fs.readFileSync(manifestFile,'utf8'))}}catch(e){}
+ // 变体合并迁移：旧清单按变体槽位存的已发布/草稿归到逻辑资源卡（卡本身优先）
+ for(const k of['published','draft']){const src=manifest[k]||{},dst={};
+  for(const[slot,v]of Object.entries(src))if(canonSlot(slot)===slot)dst[slot]=v;
+  for(const[slot,v]of Object.entries(src)){const c=canonSlot(slot);
+   if(c!==slot&&SLOT_MAP[c]&&!dst[c])dst[c]=v}
+  manifest[k]=dst}
  const saveManifest=()=>{fs.mkdirSync(libDir,{recursive:true});
   fs.writeFileSync(manifestFile+'.tmp',JSON.stringify(manifest,null,1));
   fs.renameSync(manifestFile+'.tmp',manifestFile)};
@@ -225,13 +233,14 @@ module.exports=function createAdmin(ctx){
   if(url==='/api/admin/assets'&&req.method==='GET'){
    const q=(query.get('q')||'').toLowerCase(),cat=query.get('cat')||'';
    const list=SLOTS.filter(s=>(!cat||s.category===cat)&&
-     (!q||s.slot.includes(q)||s.name.includes(q)||(s.desc||'').includes(q)||s.builtin.includes(q)))
+     (!q||s.slot.includes(q)||s.name.includes(q)||(s.desc||'').includes(q)||s.builtin.includes(q)||(s.variants||[]).some(v=>v.path.includes(q)||v.slot.includes(q))))
     .map(s=>({...s,published:manifest.published[s.slot]||null,draft:manifest.draft[s.slot]||null}));
    return send(res,200,{version:manifest.version,total:SLOTS.length,list,
     history:manifest.history.slice(-20).reverse()}),true}
   if(url==='/api/admin/assets/upload'&&req.method==='POST'){
-   const slot=query.get('slot'),def=SLOT_MAP[slot];
+   const slot=canonSlot(query.get('slot')),def=SLOT_MAP[slot];
    if(!def)return send(res,400,{error:'槽位不存在'}),true;
+   if(def.sourceOnly)return send(res,400,{error:'源文件不参与游戏换图，请换对应的运行时资源卡'}),true;
    let buf;try{buf=await rawBody(req,def.maxBytes||2097152)}
    catch(e){return send(res,413,{error:'文件超过槽位上限 '+(def.maxBytes/1048576)+'MB'}),true}
    const info=sniff(buf);
@@ -246,7 +255,7 @@ module.exports=function createAdmin(ctx){
    return send(res,200,{ok:true,slot,draft:manifest.draft[slot],
     note:'已存草稿，发布后玩家下次启动生效'}),true}
   if(url==='/api/admin/assets/publish'&&req.method==='POST'){
-   const{slot}=await body(req);
+   const{slot:rawSlot}=await body(req);const slot=rawSlot?canonSlot(rawSlot):null;
    const targets=slot?[slot]:Object.keys(manifest.draft);
    if(!targets.length)return send(res,400,{error:'没有草稿可发布'}),true;
    const changed={};
@@ -259,10 +268,10 @@ module.exports=function createAdmin(ctx){
    saveManifest();audit(admin,'assets.publish',Object.keys(changed).join(','),{version:manifest.version});
    return send(res,200,{ok:true,version:manifest.version,changed:Object.keys(changed)}),true}
   if(url==='/api/admin/assets/draft/discard'&&req.method==='POST'){
-   const{slot}=await body(req);delete manifest.draft[slot];saveManifest();
+   const{slot:rawSlot}=await body(req);delete manifest.draft[canonSlot(rawSlot)];saveManifest();
    return send(res,200,{ok:true}),true}
   if(url==='/api/admin/assets/rollback'&&req.method==='POST'){
-   const{slot,version}=await body(req);
+   const{slot:rawSlot,version}=await body(req);const slot=rawSlot?canonSlot(rawSlot):null;
    if(slot){ // 单槽位回退到内置
     const from=manifest.published[slot]||null;delete manifest.published[slot];
     manifest.version++;manifest.history.push({version:manifest.version,ts:Date.now(),by:admin,
@@ -274,7 +283,7 @@ module.exports=function createAdmin(ctx){
    if(!target)return send(res,404,{error:'历史版本不存在'}),true;
    const published={};
    for(const h of manifest.history){if(h.version>version)break;
-    for(const[s,c]of Object.entries(h.changed||{})){if(c.to)published[s]=c.to;else delete published[s]}}
+    for(const[raw,c]of Object.entries(h.changed||{})){const s=canonSlot(raw);if(c.to)published[s]=c.to;else delete published[s]}}
    manifest.published=published;manifest.version++;
    manifest.history.push({version:manifest.version,ts:Date.now(),by:admin,
     action:'rollback-to-'+version,changed:{}});

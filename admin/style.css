@@ -42,3 +42,5 @@ td{padding:12px 8px;border-bottom:1px solid #f0f0f3;vertical-align:middle}
  .side button{width:auto;white-space:nowrap}.main{padding:26px 18px 60px}.grid2,.grid3{grid-template-columns:1fr}}
 
 [hidden]{display:none!important}
+
+.variants{margin:8px 0;font-size:13px;color:#6e6e73}.variants summary{cursor:pointer;color:#0071e3}

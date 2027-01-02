@@ -165,25 +165,27 @@ let assetCat='',assetQ='';
 async function vAssets(){const r=await api('/api/admin/assets?cat='+encodeURIComponent(assetCat)+
    '&q='+encodeURIComponent(assetQ));
  $('#main').innerHTML=`<h1>资源管理</h1>
- <p class="sub">共 ${r.total} 个槽位，清单 v${r.version}。上传新图→草稿预览→发布，玩家下次启动生效；可回退内置或整版回滚。</p>
+ <p class="sub">共 ${r.total} 个逻辑资源（一资源一张卡，ui2/旧版/SVG源等变体收在卡内），清单 v${r.version}。换图只换卡本身→草稿预览→发布，玩家下次启动生效；源文件区只查看不换图。</p>
  <div class="row"><div><select id="a-cat" onchange="assetCat=this.value;vAssets()">
    <option value="">全部分类</option>${meta.categories.map(c=>
    `<option ${c===assetCat?'selected':''}>${c}</option>`).join('')}</select></div>
   <div><input id="a-q" placeholder="搜索名称/描述/槽位" value="${esc(assetQ)}"></div>
   <div class="narrow"><button class="pill primary" onclick="assetQ=document.getElementById('a-q').value;vAssets()">搜索</button></div>
   <div class="narrow"><button class="pill" onclick="publishAll()">发布全部草稿</button></div></div>
- <p class="muted" style="margin-top:16px">显示 ${r.list.length} 个槽位${r.list.length>120?'（只渲染前120个，请搜索/选分类缩小）':''}</p>
+ <p class="muted" style="margin-top:16px">显示 ${r.list.length} 个资源${r.list.length>120?'（只渲染前120个，请搜索/选分类缩小）':''}</p>
  <div class="assetGrid" style="margin-top:14px">
  ${r.list.slice(0,120).map(s=>{const cur=s.draft||s.published;
    const src=cur?API+cur.url:GAME+'/'+s.builtin;
    return `<div class="assetCard"><img src="${src}" loading="lazy" alt="">
    <div><b>${esc(s.name)}</b></div><div class="small">${esc(s.desc||'')}</div><div class="slot">${esc(s.slot)} · ${esc(s.builtin)}</div>
    <div class="small">${esc(s.spec)} · 上限 ${(s.maxBytes/1048576)}MB</div>
+   ${(s.variants&&s.variants.length)?`<details class="variants"><summary>变体 ${s.variants.length} 个（不单独换图）</summary>
+    ${s.variants.map(v=>`<div class="slot">${esc(v.kind)} · ${esc(v.path)}</div>`).join('')}</details>`:''}
    <div style="margin:8px 0">${s.draft?'<span class="badge blue">草稿待发布</span>'
      :s.published?'<span class="badge green">已换图</span>':'<span class="badge">内置图</span>'}</div>
-   <input type="file" accept="image/png,image/webp,image/jpeg" id="up-${CSS.escape(s.slot)}">
+   ${s.sourceOnly?'<div class="small">源文件 · 游戏内不直接使用</div>':`<input type="file" accept="image/png,image/webp,image/jpeg" id="up-${CSS.escape(s.slot)}">`}
    <div class="row" style="margin-top:10px">
-    <div class="narrow"><button class="pill" onclick="uploadAsset('${s.slot}')">上传草稿</button></div>
+    ${s.sourceOnly?'':`<div class="narrow"><button class="pill" onclick="uploadAsset('${s.slot}')">上传草稿</button></div>`}
     ${s.draft?`<div class="narrow"><button class="pill primary" onclick="publishAsset('${s.slot}')">发布</button></div>
     <div class="narrow"><button class="pill" onclick="discardDraft('${s.slot}')">弃草稿</button></div>`:''}
     ${s.published?`<div class="narrow"><button class="pill danger" onclick="rollbackSlot('${s.slot}')">回退内置</button></div>`:''}
