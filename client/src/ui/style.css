@@ -788,3 +788,8 @@ button img,.btn img{pointer-events:none}
 .resBtns{display:flex;gap:16px;justify-content:center;align-items:center;margin-top:16px;flex:none;position:relative;z-index:6}
 .resWrap>*{flex:none}
 .resWrap>.resPanel{flex:1 1 auto;min-height:0}
+/* 领取提示图标化：+图标 数量横排换行，图标与数字同高 */
+.rewardToast{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px 22px}
+.rewGain{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;font-weight:900}
+.rewGain img{width:42px;height:42px;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(90,45,5,.35))}
+.rewExtra{font-size:24px;color:#ffd76a;white-space:nowrap}
