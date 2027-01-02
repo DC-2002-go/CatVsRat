@@ -8,7 +8,7 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-echo 正在启动后端(8893) + 前端(8892)...
+echo 正在启动后端(8893) + 游戏(8892) + 管理端(8894)...
 start "" http://localhost:8892
 node start.js
 pause

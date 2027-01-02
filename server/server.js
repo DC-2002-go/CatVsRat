@@ -27,7 +27,7 @@ const TOKEN_TTL=30*24*3600*1000; // token 有效期 30 天，过期需重新登�
 for(const[t,v]of Object.entries(db.tokens))if(typeof v==='string')db.tokens[t]={name:v,exp:Date.now()+TOKEN_TTL};
 function auth(req){const t=(req.headers.authorization||'').replace('Bearer ','');
   const tk=db.tokens[t];
-  if(!tk||!db.users[tk.name])return null;
+  if(!tk||!db.users[tk.name]||db.users[tk.name].banned)return null;
   if(tk.exp<Date.now()){delete db.tokens[t];persist();return null}
   return tk.name}
 function issueToken(name){const t=crypto.randomBytes(24).toString('hex');
@@ -90,11 +90,13 @@ function boardList(weekKey,type,divisionId){
   .filter(b=>b.week===weekKey&&(type==='total'||b.division===divisionId))
   .sort((a,b)=>b.score-a.score||a.ts-b.ts)}
 
+const adminApi=require('./routes/admin')({db,persist,send,body,auth,hashPw,revokeTokens,serverTeamPower,serverDir:__dirname});
 const server=http.createServer(async(req,res)=>{
   if(req.method==='OPTIONS')return send(res,204,{});
   const url=req.url.split('?')[0];
   try{
     if(url==='/api/health')return send(res,200,{ok:true,service:'catvsrat',users:Object.keys(db.users).length,time:Date.now()});
+    if(await adminApi.handle(req,res,url,new URL(req.url,'http://x').searchParams))return;
     if(url==='/api/register'&&req.method==='POST'){const{name,password,hash,salt}=await body(req);
       if(!/^[\w\u4e00-\u9fa5]{2,16}$/.test(name||''))return send(res,400,{error:'账号需 2-16 位中文/字母/数字'});
       if(db.users[name])return send(res,409,{error:'账号已存在，请直接登录'});
@@ -104,7 +106,7 @@ const server=http.createServer(async(req,res)=>{
       db.users[name]={salt:s,hash:hashPw(String(pw),s),created:Date.now(),openid:null};
       persist();return send(res,200,{token:issueToken(name),name})}
     if(url==='/api/login'&&req.method==='POST'){const{name,password,hash}=await body(req);
-      const u=db.users[name];if(!u)return send(res,404,{error:'账号不存在，请先注册'});
+      const u=db.users[name];if(!u)return send(res,404,{error:'账号不存在，请先注册'});if(u.banned)return send(res,403,{error:'账号已被封禁'});
       const pw=password||hash;
       if(!pw||hashPw(String(pw),u.salt)!==u.hash)return send(res,401,{error:'密码错误'});
       return send(res,200,{token:issueToken(name),name})}
@@ -113,7 +115,9 @@ const server=http.createServer(async(req,res)=>{
     if(url==='/api/wx-login'&&req.method==='POST')return send(res,501,{error:'wx-login 需配置微信 appid/secret 后启用'});
     const name=auth(req);
     if(url==='/api/save/pull'&&req.method==='POST'){if(!name)return send(res,401,{error:'未登录'});
-      const sv=db.saves[name];return send(res,200,sv?{data:sv.data,ver:sv.ver,updated:sv.updated}:{data:null,ver:0})}
+      const sv=db.saves[name];const granted=sv?adminApi.applyPending(name,sv.data):null;
+      if(granted){sv.updated=Date.now();persist()}
+      return send(res,200,sv?{data:sv.data,ver:sv.ver,updated:sv.updated,granted}:{data:null,ver:0})}
     if(url==='/api/save/push'&&req.method==='POST'){if(!name)return send(res,401,{error:'未登录'});
       const{data,ver}=await body(req);if(!data||typeof data!=='object')return send(res,400,{error:'存档数据无效'});
       db.saves[name]={data,ver:ver||data.ver||4,updated:Date.now()};persist();
@@ -219,8 +223,8 @@ const server=http.createServer(async(req,res)=>{
     /* ----- 邮件系统：发奖/公告（管理员发，broadcasts 全服、users 定向） ----- */
     if(url==='/api/mail'&&req.method==='GET'){
       if(!name)return send(res,401,{error:'未登录'});
-      const mine=(db.mail.users[name]||[]).map(m=>({...m,src:'user'}));
-      const bc=db.mail.broadcasts.map(m=>{const st=(m.state||{})[name]||{};
+      const mine=(db.mail.users[name]||[]).filter(m=>!m.revoked&&!(m.expiresAt&&m.expiresAt<Date.now())).map(m=>({...m,src:'user'}));
+      const bc=db.mail.broadcasts.filter(m=>!m.revoked&&!(m.expiresAt&&m.expiresAt<Date.now())).map(m=>{const st=(m.state||{})[name]||{};
         return{id:m.id,title:m.title,body:m.body,reward:m.reward,ts:m.ts,src:'broadcast',
           read:!!st.read,claimed:!!st.claimed,deleted:!!st.deleted}});
       const list=[...mine,...bc].filter(m=>!m.deleted).sort((a,b)=>b.ts-a.ts);
@@ -230,14 +234,13 @@ const server=http.createServer(async(req,res)=>{
         return send(res,403,{error:'只有管理员可以发邮件'});
       const{to,title,body:mb,reward}=await body(req);
       if(!title)return send(res,400,{error:'标题不能为空'});
-      const clean={};for(const key of['fish','coin','ticket','gem','expBooks','frag'])
-        if(reward&&reward[key]>0)clean[key]=Math.floor(reward[key]);
+      const clean=adminApi.cleanReward(reward);
       const m={id:crypto.randomBytes(8).toString('hex'),title:String(title).slice(0,60),
         body:String(mb||'').slice(0,500),reward:clean,ts:Date.now(),read:false,claimed:false};
       if(!to||to==='all'){m.state={};db.mail.broadcasts.push(m)}
       else{if(!db.users[to])return send(res,404,{error:'收件账号不存在'});
         (db.mail.users[to]=db.mail.users[to]||[]).push(m)}
-      persist();return send(res,200,{ok:true,id:m.id})}
+      persist();adminApi.audit(name,'mail.send',to||'all',{id:m.id,title:m.title});return send(res,200,{ok:true,id:m.id})}
     if(url.startsWith('/api/mail/')&&req.method==='POST'){
       if(!name)return send(res,401,{error:'未登录'});
       const{id}=await body(req);

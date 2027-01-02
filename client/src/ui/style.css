@@ -101,9 +101,9 @@ body{background:#5d8f3e;font-family:"PingFang SC","Microsoft YaHei",sans-serif;o
 .statRow .v{margin-left:auto;font-size:30px}
 .statRow .up{color:#3d9b1f;font-size:26px}
 
-.btn-primary:active img.bg{content:url(../../assets/runtime/ui/ui-btn-primary-pressed.png)}
-.btn-secondary:active img.bg{content:url(../../assets/runtime/ui/ui-btn-secondary-pressed.png)}
-.iconRound:active img{content:url(../../assets/runtime/ui/ui-btn-icon-pressed.png)}
+.btn-primary:active img.bg{content:var(--asset-ui-btn-primary-pressed,url(../../assets/runtime/ui/ui-btn-primary-pressed.png))}
+.btn-secondary:active img.bg{content:var(--asset-ui-btn-secondary-pressed,url(../../assets/runtime/ui/ui-btn-secondary-pressed.png))}
+.iconRound:active img{content:var(--asset-ui-btn-icon-pressed,url(../../assets/runtime/ui/ui-btn-icon-pressed.png))}
 
 /* ===== 光效与紧凑度（对照原型：辉光/光泽/投影/氛围光） ===== */
 .screen:after{content:'';position:absolute;inset:0;pointer-events:none;z-index:60;

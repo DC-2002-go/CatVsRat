@@ -21,9 +21,9 @@ addEventListener('resize',()=>{fit();if(window.__scr==='map')showMapLevels(viewM
 addEventListener('orientationchange',()=>setTimeout(()=>{fit();if(window.__scr==='map')showMapLevels(viewMap||1);else if(window.__scr==='world')showHome()},80));fit();
 /* 空闲预加载常用素材并预解码，避免首次切屏图片解码卡顿（实测172-242ms） */
 (function(){const pre=['bg/bg-world.webp','bg/bg-map-spring.webp','avatars/avatar-daju.png','icons2/icon-sign.webp','icons2/icon-tasks.webp','icons2/icon-gacha.webp','icons2/icon-bag.webp','icons2/icon-shop.webp','icons2/icon-rank.webp','icons2/icon-mail.webp','icons2/icon-settings.webp'];
- const run=()=>pre.forEach(u=>{const i=new Image();i.decoding='async';i.src='assets/model/'+u;i.decode&&i.decode().catch(()=>{})});
+ const run=()=>pre.forEach(u=>{const i=new Image();i.decoding='async';i.src=assetUrl('assets/model/'+u);i.decode&&i.decode().catch(()=>{})});
  if(window.requestIdleCallback)requestIdleCallback(run,{timeout:2500});else setTimeout(run,1200)})();
-const img=(src,cls,style)=>`<img ${cls?`class="${cls}"`:''} src="${src}" ${style?`style="${style}"`:''} draggable="false" decoding="async">`;
+const img=(src,cls,style)=>`<img ${cls?`class="${cls}"`:''} src="${assetUrl(src)}" data-builtin="${src}" onerror="assetFallbackImg(this)" ${style?`style="${style}"`:''} draggable="false" decoding="async">`;
 const fmtRes=n=>n>=100000?Math.floor(n/10000)+'万':n>=10000?(n/10000).toFixed(1).replace('.0','')+'万':''+n;
 const MAP_SEASONS=['spring','autumn','winter','night'];
 const mapBg=chapter=>A+'bg/bg-map-'+MAP_SEASONS[(chapter-1)%4]+'.webp';
@@ -59,12 +59,16 @@ function powerToast(before,after){const t=el('div','toast powerToast',`🔥 ${af
 /* 资源奖励统一映射：禁止各页面自写小表（曾漏 expBooks 显示 undefined）；图标用素材图不用 emoji（部分系统显示方框） */
 const RES_META={fish:['鱼干','icon-res-fish'],coin:['金币','icon-res-coin'],ticket:['招募券','icon-res-ticket'],gem:['钻石','icon-res-gem'],expBooks:['经验书','icon-ui-star'],frag:['角色碎片','icon-elem-paw']};
 function rewardText(r,sign='+'){return Object.entries(r||{}).filter(([,v])=>v).map(([k,v])=>((RES_META[k]||[k])[0])+sign+v).join(' ')}
-function rewardIcons(r){return Object.entries(r||{}).filter(([,v])=>v).map(([k,v])=>{const m=RES_META[k]||[k,'icon-ui-star'];
- return `<span class="rewItem" title="${m[0]}">${img(A+'icons/'+m[1]+'.png')}${v}</span>`}).join('')}
+function rewardIcons(r){let h=Object.entries(r||{}).filter(([k,v])=>v&&RES_META[k]).map(([k,v])=>{const m=RES_META[k];
+ return `<span class="rewItem" title="${m[0]}">${img(A+'icons/'+m[1]+'.png')}${v}</span>`}).join('');
+ if(r&&r.items)for(const[id,n]of Object.entries(r.items)){const it=ITEMS[id];if(it)h+=`<span class="rewItem" title="${it.name}">${img(A+it.icon)}${n}</span>`}
+ if(r&&r.gems)for(const[key,n]of Object.entries(r.gems)){const[t,lv]=key.split('_');h+=`<span class="rewItem">${img(gemIcon(t,+lv))}${n}</span>`}
+ return h}
 /* 领取提示统一图标化（2027-01-02用户）：只 +图标 数量，禁止领取成功/物品名长描述；多来源先合并同类 */
-const mergeReward=(acc,r)=>{Object.entries(r||{}).forEach(([k,v])=>{if(v)acc[k]=(acc[k]||0)+v});return acc};
-const rewardGainHtml=r=>Object.entries(r||{}).filter(([,v])=>v).map(([k,v])=>{const m=RES_META[k]||[k,'icon-ui-star'];
- return `<span class="rewGain" title="${m[0]}">+${img(A+'icons/'+m[1]+'.png')} ${v}</span>`}).join('');
+const mergeReward=(acc,r)=>{Object.entries(r||{}).forEach(([k,v])=>{if(!v)return;
+ if(k==='items'||k==='gems'){acc[k]=acc[k]||{};for(const[id,n]of Object.entries(v))acc[k][id]=(acc[k][id]||0)+n}
+ else acc[k]=(acc[k]||0)+v});return acc};
+const rewardGainHtml=r=>rewardIcons(r).replaceAll('rewItem','rewGain');
 function rewardToast(r,extra=''){const t=el('div','toast rewardToast',rewardGainHtml(r)+(extra?`<span class="rewExtra">${extra}</span>`:''));
  stage.appendChild(t);setTimeout(()=>t.remove(),1900)}
 /* 资源消耗统一：图标 + 持有/所需，禁止 × 与文字描述；持有不足数字红色（2027-01-02用户反馈） */
@@ -431,7 +435,9 @@ function signInfo(now=new Date()){
  let streak=0;for(let i=day;i>=1;i--){if(S.sign.signed.includes(i)||i===day)streak++;else break}
  return{day,signed:S.sign.signed,canSign:!S.sign.signed.includes(day),streak}}
 function canSignToday(){return signInfo().canSign}
-function grantReward(r){S.fish+=r.fish||0;S.coin+=r.coin||0;S.ticket+=r.ticket||0;S.gem+=r.gem||0;S.frag=(S.frag||0)+(r.frag||0);S.expBooks=(S.expBooks||0)+(r.expBooks||0);
+function grantReward(r){r=r||{};S.fish+=r.fish||0;S.coin+=r.coin||0;S.ticket+=r.ticket||0;S.gem+=r.gem||0;S.frag=(S.frag||0)+(r.frag||0);S.expBooks=(S.expBooks||0)+(r.expBooks||0);
+ if(r.items){S.items=S.items||{};for(const[id,n]of Object.entries(r.items))S.items[id]=(S.items[id]||0)+n}
+ if(r.gems)for(const[key,n]of Object.entries(r.gems)){const[t,lv]=key.split('_');addGem(t,+lv,n)}
  return {...r}}
 function doSignDay(day,makeup){
  const info=signInfo();
@@ -1178,13 +1184,12 @@ function showAccount(){const names=Object.keys(DB.accounts);
    ${btn('切换账号','btn-secondary',"showLogin('login')",'style="width:440px"')}
    ${btn('回主界面','btn-secondary','showHome()','style="width:440px"')}
    ${btn('重置存档（从头开始：1只猫）','btn-secondary','doReset()','style="width:440px"')}
-   ${isAdmin()?btn('管理员：发放资源','btn-secondary','doAdminGrant()','style="width:440px"'):''}
   </div>
   ${names.length?`<div style="margin-top:26px;font-size:24px;font-weight:800;color:#b98d55">本机已注册账号：${names.join('、')}</div>`:''}
  </div>`)}
 function doLogout(){logoutAccount();toast('已退出，当前为游客存档');showHome()}
 function doReset(){if(confirm('重置存档，从第1关重新开始？（回到1只大橘、无装备）')){resetSave();toast('存档已重置，从头开始');showHome()}}
-function doAdminGrant(){adminGrant();toast('已发放鱼干/金币各10000、招募券/钻石各100');showAccount()}
+// 管理员发放已收回后台管理端（8894），游戏内不再写死发放
 
 /* ---------- 无限模式「鼠潮无尽」+ 本地排行榜（设计见 docs/无限模式与排行榜设计.md） ----------
    通关1-10解锁；每日3次计分（服务端计数，离线本地计数不上榜）+练习不限；
@@ -1826,6 +1831,9 @@ async function showLoading(label){
 
 // 启动：有登录会话直接进主界面，否则先登录页（可游客进入）
 if(DB.session&&DB.accounts[DB.session]){showHome();
- // 云端 token 启动校验：过期/失效提示重新登录，不假装云端已登录（本地进度不受影响）
- if(CloudStore.baseUrl&&CloudStore.token)CloudStore.pullSave().catch(e=>{if(e.status===401)cloudSessionExpired()});
+ if(CloudStore.baseUrl&&CloudStore.token)CloudStore.pullSave().then(r=>{
+  if(r&&r.granted&&r.granted.length){if(r.data&&r.data.cats){S=migrateSave(r.data);DB.saves[CUR.uid]=S;LocalStore.write(DB)}
+   showHome();toast('管理员发放已到账（'+r.granted.length+'笔）')}
+ }).catch(e=>{if(e.status===401)cloudSessionExpired()});
 }else showLogin('login');
+ASSET_MANIFEST_READY.then(changed=>{if(changed&&!B){if(DB.session&&DB.accounts[DB.session])showHome();else showLogin('login')}});

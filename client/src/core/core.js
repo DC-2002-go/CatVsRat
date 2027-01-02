@@ -64,7 +64,7 @@ if(!DB.accounts.admin)DB.accounts.admin={salt:'e3a50fbbc9aa',hash:'056bbc86eb232
 const isAdmin=()=>CUR.uid==='admin'||(DB.accounts[CUR.uid]&&DB.accounts[CUR.uid].role==='admin');
 function resetSave(){S=defaultSave(true);DB.saves[CUR.uid]=S;save()}
 function adminResetSave(){if(!isAdmin())return;resetSave()}
-function adminGrant(){if(!isAdmin())return;S.fish+=10000;S.coin+=10000;S.ticket+=100;S.gem+=100;save()}
+// 管理员发放走后台管理端 pendingGrants/邮件，禁止客户端自发
 // 旧版单存档迁移为游客存档
 if(!DB.saves.guest){let old=null;try{old=JSON.parse(localStorage.getItem('catvsrat-v3'))}catch(e){}
  DB.saves.guest=(old&&old.cats)?old:defaultSave(true);}

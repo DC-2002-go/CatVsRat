@@ -9,3 +9,7 @@ screenshots/
 .DS_Store
 *.log
 node_modules/
+
+server/data.json
+server/assets-lib/
+server/assets-manifest.json

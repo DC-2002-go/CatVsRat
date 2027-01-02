@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>灭鼠行动 · 管理端</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header class="topbar"><div class="brand">灭鼠行动 <span>管理端</span></div>
+<div class="topRight"><span id="who"></span><button class="pill ghost" id="logoutBtn" hidden>退出</button></div></header>
+<div id="loginView" class="loginWrap">
+ <div class="loginCard"><h1>管理员登录</h1><p>使用游戏管理员账号（admin）登录，与游戏同一后端。</p>
+ <label>账号<input id="loginName" value="admin" autocomplete="username"></label>
+ <label>密码<input id="loginPw" type="password" autocomplete="current-password"></label>
+ <button class="pill primary big" id="loginBtn">登录</button><div class="err" id="loginErr"></div></div>
+</div>
+<div id="appView" class="layout" hidden>
+ <aside class="side" id="sideNav"></aside>
+ <main class="main" id="main"></main>
+</div>
+<div id="toast"></div>
+<script src="app.js"></script>
+</body></html>

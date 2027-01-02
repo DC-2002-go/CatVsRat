@@ -4,7 +4,7 @@
 const http = require('http'), fs = require('fs'), path = require('path');
 const { spawn } = require('child_process');
 const ROOT = __dirname, CLIENT = path.join(ROOT, 'client');
-const FRONT_PORT = process.env.FRONT_PORT || 8892, BACK_PORT = process.env.PORT || 8893;
+const FRONT_PORT = process.env.FRONT_PORT || 8892, BACK_PORT = process.env.PORT || 8893, ADMIN_PORT = process.env.ADMIN_PORT || 8894;
 
 // 后端子进程（server/server.js，数据文件 server/data.json）
 const back = spawn(process.execPath, [path.join(ROOT, 'server', 'server.js')],
@@ -26,6 +26,20 @@ const front = http.createServer((req, res) => {
     res.end(data);
   });
 });
+const ADMIN = path.join(ROOT, 'admin');
+const adminFront = http.createServer((req, res) => {
+  let p = decodeURIComponent(req.url.split('?')[0]); if (p === '/') p = '/index.html';
+  const file = path.normalize(path.join(ADMIN, p));
+  if (!file.startsWith(ADMIN)) { res.writeHead(403); return res.end(); }
+  fs.readFile(file, (e, data) => {
+    if (e) { res.writeHead(404); return res.end('not found'); }
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream',
+      'Cache-Control': 'no-cache' });
+    res.end(data);
+  });
+});
+adminFront.listen(ADMIN_PORT, () => console.log(' 管理端:   http://localhost:' + ADMIN_PORT + '（管理员账号登录）'));
+adminFront.on('error', e => console.log('[管理端] 启动失败（端口 ' + ADMIN_PORT + ' 可能被占用）: ' + e.message));
 front.listen(FRONT_PORT, () => {
   console.log('========================================');
   console.log(' 灭鼠行动 本地运行中');

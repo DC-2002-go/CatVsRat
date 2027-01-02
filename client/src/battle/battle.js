@@ -3,7 +3,7 @@
 // 动画：鼠走动（起伏+摇摆+挤压+脚步尘土）、猫攻击动作（后坐/前扑/武器闪光）
 // 差异化：每名角色弹道形态/颜色/效果不同（见 CAT_SHOT）
 const IMG={};
-function loadImg(key,src){return new Promise(r=>{const i=new Image();i.onload=()=>{IMG[key]=i;r()};i.onerror=()=>r();i.src=src})}
+function loadImg(key,src){return new Promise(r=>{const i=new Image();i.onload=()=>{IMG[key]=i;r()};i.onerror=()=>{if(i.src!==new URL(src,location.href).href){i.onerror=()=>r();i.src=src}else r()};i.src=assetUrl(src)})}
 async function preload(){const jobs=[];
  CATS.forEach(c=>{jobs.push(loadImg('cat-'+c.id,A+'cats/cat-'+c.id+'.png'));jobs.push(loadImg('skin-'+c.id,A+'skins/skin-'+c.id+'.png'));jobs.push(loadImg('cat-back-'+c.id,A+'cats-back/cat-back-'+c.id+'.png'));jobs.push(loadImg('skin-back-'+c.id,A+'skins-back/skin-back-'+c.id+'.png'))});
  Object.keys(RATS).forEach(k=>jobs.push(loadImg('rat-'+k,A+'rats/'+RATS[k].img+'.png')));
