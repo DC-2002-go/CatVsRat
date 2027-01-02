@@ -586,7 +586,7 @@ const BattleUI={
  banner(txt){const box=$('#bannerBox');if(!box)return;
   box.innerHTML=`<div class="banner">${img(U+'ui-ribbon-banner.png')}<span>${txt}</span></div>`;
   setTimeout(()=>{if(box)box.innerHTML=''},1500)},
- showChoice(b){b.paused=true;SFX.choice();const pool=SKILLS.filter(s=>(b.stacks[s.id]||0)<3); // 层数上限3（卡面/3口径），禁止分裂穿透无限叠加卡死
+ showChoice(b){b.paused=true;SFX.choice();const pool=SKILLS.filter(s=>(b.stacks[s.id]||0)<(s.max||3)); // 层数上限（多重2/极寒1/其余3），禁止分裂穿透无限叠加卡死
   const rng=b.endless?b.endless.rng:Math.random;
   const pickFrom=arr=>arr[Math.floor(rng()*arr.length)];
   const topTag=Object.entries(b.stacks).sort((x,y)=>y[1]-x[1])[0];
@@ -604,7 +604,7 @@ const BattleUI={
     <div class="skillCard"  onclick="pickSkill('${s.id}')">
      ${img(U+'ui-card-frame.png','frame')}<span class="tag">${s.tag}</span>
      ${img(A+'ui2/skills/'+(s.id==='limit'?'ult':s.id)+'.png','icon')}<h3>${s.name}</h3><p>${s.desc}</p>
-     <div class="stack">已持有 ${[1,2,3].map(i=>`<span class="dot ${(b.stacks[s.id]||0)>=i?'on':''}"></span>`).join('')}<span>${b.stacks[s.id]||0}/3</span></div></div>`).join('')}</div>
+     <div class="stack">已持有 ${Array.from({length:s.max||3},(_,i)=>`<span class="dot ${(b.stacks[s.id]||0)>i?'on':''}"></span>`).join('')}<span>${b.stacks[s.id]||0}/${s.max||3}</span></div></div>`).join('')}</div>
    <div style="margin-top:24px">${b.refresh>0?btn('↻ 免费刷新 '+b.refresh,'btn-secondary','refreshChoice()','style="width:400px;height:84px;font-size:30px"')
     :b.endless&&b.endless.scored?btn('排名挑战不可钻石刷新','btn-secondary',"toast('排名挑战禁用钻石刷新')",'style="width:440px;height:84px;font-size:30px"')
     :btn('↻ 刷新 '+priceIcon('icon-res-gem',3,S.gem,30),'btn-secondary','refreshChoiceGem()','style="width:360px;height:84px;font-size:30px"')}</div>

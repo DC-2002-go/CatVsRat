@@ -101,14 +101,15 @@ function startBattle(level,ui,opts){
  opts=opts||{};
  const power=teamPower(), ratio=power/level.rec;
  const total=level.total, dur=level.dur; // 难度表见 config LEVELS：随玩家成长提升
- B={level,ui,t:0,spawned:0,total,dur,kills:0,defMax:8500,def:8500,exp:0,expNeed:8,lv:1,
+ const defBase=Math.round(8500*(level.n>25?1+0.012*(level.n-25):1)); // 防线耐久25关后每关+1.2%（装备生命口径）
+ B={level,ui,t:0,spawned:0,total,dur,kills:0,defMax:defBase,def:defBase,exp:0,expNeed:8,lv:1,
   rats:[],bullets:[],texts:[],parts:[],rings:[],zaps:[],flashes:[],booms:[],corpses:[],speed:1,paused:false,over:false,refresh:2,stacks:{},
-  mods:{atk:1,spd:1,crit:0,critDmg:1.8,multi:0,pierce:0,splash:48,burn:0,ice:0,chain:0,poison:0,ultRate:1,expMul:1,eliteMul:1,freezeT:0,defAtk:0},supply:opts.supply||null,
+  mods:{atk:1,spd:1,crit:0,critDmg:1.8,multi:0,pierce:0,splashLv:0,burn:0,ice:0,chain:0,poison:0,ultRate:1,expMul:1,eliteMul:1,fullHpMul:1,freezeT:0,defAtk:0},supply:opts.supply||null,
   lineup:S.lineup.slice(),cats:S.lineup.map((id,i)=>{const c=catById(id),st=S.cats[id];
    const xs=S.lineup.length===1?[375]:S.lineup.length===2?[290,460]:[205,375,545]; // 站位收紧
    const skin=equippedSkin(id);return{id,c,skin,x:xs[i],y:Math.round(VIEW_H*.905)-96, // 脚踏城墙平台，y=身体中心，脚底=VIEW_H*.905
    cd:rnd(0,.4),ult:rnd(20,35),ultRateMul:st.star>=3?1.15:1,star:st.star,atkAnim:0,ultAnim:0,phase:rnd(0,6.28),
-    atk:(c.atk*(1+(st.lv-1)*.055)+equipStatsFor(id).atk*.9)*0.60, // 删隐藏橡皮筋，固定0.60
+    atk:(c.atk*(1+(st.lv-1)*.055)+equipStatsFor(id).atk*.9)*0.68, // 基础攻击系数0.68（2027-01-02数值+难度同批）
     spd:c.spd,crit:c.crit+equipStatsFor(id).crit,healBonus:equipStatsFor(id).heal}}),
   bannerShown:{},quality:0,frameEma:16,hudT:0,shake:0,hitStop:0,skinFxCount:0,focus:null,focusT:0,pawCd:0,pawFx:null,last:performance.now(),raf:0,freezeCd:20};
  B.defMax+=Math.round(S.lineup.reduce((a,id)=>a+equipStatsFor(id).hp,0)*1.6);
@@ -259,7 +260,7 @@ function tick(dt){
  if(B.ultFlash>0)B.ultFlash-=dt;
  if(B.focusT>0){B.focusT-=dt;if(B.focusT<=0||!B.focus||B.focus.hp<=0)B.focus=null}
  if(B.pawCd>0)B.pawCd-=dt;if(B.focusCd>0)B.focusCd-=dt;if(B.pawFx){B.pawFx.life-=dt;if(B.pawFx.life<=0)B.pawFx=null}
- if(B.mods.freezeT>0){B.freezeCd-=dt;if(B.freezeCd<=0){B.freezeCd=22;
+ if(B.mods.freezeT>0){B.freezeCd-=dt;if(B.freezeCd<=0){B.freezeCd=16;
   B.rats.forEach(r=>{r.frozen=Math.max(r.frozen,1.5);iceBurst(r)});B.ui.banner('极寒领域！');
   B.rings.push({x:375,y:520,r:60,life:.7,color:'140,220,255',grow:900})}}
  // 猫攻击：动作动画 + 差异化弹道
@@ -272,13 +273,15 @@ function tick(dt){
    const shot={...baseShot,color:fx.shot,core:fx.core,muzzle:fx.muzzle,proj:fx.proj,boom:fx.boom,kill:fx.kill,premium:isPremiumSkin(cat.skin)};
    cat.cd=1/(cat.spd*B.mods.spd);
    cat.atkAnim=1; // 触发后坐/前扑动作
-   const sorted=[...B.rats].sort((a,b)=>(b.y-Math.min(b.hp,3200)*.12)-(a.y-Math.min(a.hp,3200)*.12));
+   const sorted=[...B.rats].filter(r=>r.hp>0).sort((a,b)=>(b.y-Math.min(b.hp,3200)*.12)-(a.y-Math.min(a.hp,3200)*.12));
    if(B.focus&&B.focus.hp>0){const fi=sorted.indexOf(B.focus);if(fi>0){sorted.splice(fi,1);sorted.unshift(B.focus)}} // 点击集火：全队优先打标记鼠
-   const targets=B.bullets.length>240?[]:sorted.slice(0,1+B.mods.multi); // 同屏子弹上限，防分裂叠满后弹幕失控卡死
+   // 三猫分散索敌：无集火时各猫主目标错开，避免全队溢出伤害浪费在同一只鼠
+   const catIdx=B.cats.indexOf(cat),off=(B.focus&&B.focus.hp>0)?0:Math.min(catIdx===2?1:0,Math.max(0,sorted.length-1)); // 前两猫集火前排、第三猫分散
+   const targets=B.bullets.length>240?[]:sorted.slice(off,off+1+B.mods.multi); // 同屏子弹上限，防分裂叠满后弹幕失控卡死
    const shots=shot.shots||1;
    targets.forEach((t,ti)=>{for(let k=0;k<shots;k++)
-    B.bullets.push({x:cat.x+(k-(shots-1)/2)*34,y:cat.y-62,tgt:t,spd:shot.spd,cat,shot,
-     dmg:cat.atk*B.mods.atk*rnd(.9,1.1)/shots,pierce:B.mods.pierce+(shot.pierce||0),hit:new Set(),delay:k*.07,spin:rnd(0,6.28)})});
+    B.bullets.push({x:cat.x+(k-(shots-1)/2)*34,y:cat.y-62,tgt:t,spd:shot.spd,cat,shot,sub:ti>0,hitIdx:0,
+     dmg:cat.atk*B.mods.atk*rnd(.9,1.1)/shots*(ti>0?0.35:1),pierce:B.mods.pierce+(shot.pierce||0),hit:new Set(),delay:k*.07,spin:rnd(0,6.28)})}); // 副弹35%伤害、不触发连锁/溅射/状态
    B.flashes.push({x:cat.x,y:cat.y-70,r:shot.size*2.6,life:.11,color:shot.muzzle});
    SFX.shoot(cat.id);
   }
@@ -287,14 +290,17 @@ function tick(dt){
  for(const b of B.bullets){
   if(b.delay>0){b.delay-=dt;continue}
   b.age=(b.age||0)+dt;if(b.age>6){b.dead=1;continue} // 子弹寿命上限，防穿透改索后永生追逐
-  if(!b.tgt||b.tgt.hp<=0||!isFinite(b.tgt.x)||!isFinite(b.tgt.y)){b.dead=1;continue}
+  if(!b.tgt||b.tgt.hp<=0||!isFinite(b.tgt.x)||!isFinite(b.tgt.y)){ // 目标死亡子弹改索最近存活鼠，不直接作废
+   let nx=null,nd=1e18;for(const r of B.rats){if(r.hp<=0||b.hit.has(r))continue;
+    const dd=(r.x-b.x)*(r.x-b.x)+(r.y-b.y)*(r.y-b.y);if(dd<nd){nd=dd;nx=r}}
+   if(nx)b.tgt=nx;else{b.dead=1;continue}}
   const dx=b.tgt.x-b.x,dy=(b.tgt.y-10)-b.y,dist=Math.hypot(dx,dy),step=b.spd*dt;
   b.spin+=dt*14;
   // 弹道拖尾粒子（按弹种配色）
   if(B.parts.length<(B.partCap||420)&&Math.random()<(B.bullets.length>90?.18:.75))B.parts.push({x:b.x+rnd(-3,3),y:b.y+rnd(-3,3),vx:rnd(-26,26),vy:rnd(10,70),
    life:rnd(.16,.34),color:b.shot.color,r:rnd(2.5,b.shot.size*.42),grav:-60});
   if(dist<step+26){hitRat(b.tgt,b);
-   if(b.pierce>0){b.pierce--;let nx=null,nd=1e18; // 线性找最近，禁止每次命中全场filter+sort
+   if(b.pierce>0){b.pierce--;b.hitIdx++;let nx=null,nd=1e18; // 线性找最近，禁止每次命中全场filter+sort
     for(const r of B.rats){if(r.hp<=0||r===b.tgt||b.hit.has(r))continue;
      const dd=(r.x-b.x)*(r.x-b.x)+(r.y-b.y)*(r.y-b.y);if(dd<nd){nd=dd;nx=r}}
     if(nx){b.hit.add(b.tgt);b.tgt=nx}else b.dead=1}
@@ -395,42 +401,54 @@ function zapFx(x1,y1,x2,y2){ // 闪电连线：锯齿折线
 let lastHitSkin=null;
 function hitRat(r,b){lastHitSkin=b.cat.skin;
  const shot=b.shot,crit=Math.random()*100<(b.cat.crit+B.mods.crit);
- let dmg=b.dmg*(crit?B.mods.critDmg:1)*(1+Math.min(.12,(B.mods.defAtk||0)*Math.floor((B.def/B.defMax)*10)*.015));
+ const PIERCE_DECAY=[1,.55,.32,.20],CHAIN_DECAY=[.50,.32,.20];
+ const decay=PIERCE_DECAY[Math.min(b.hitIdx||0,3)]; // 穿透次目标衰减100/55/32/20
+ const proc=!b.sub&&(b.hitIdx||0)===0; // 只有主弹首命中触发溅射/连锁；副弹不触发状态，穿透次级可上状态
+ let dmg=b.dmg*decay*(crit?B.mods.critDmg:1)*(1+Math.min(.12,(B.mods.defAtk||0)*Math.floor((B.def/B.defMax)*10)*.015));
  if(r.d.armor)dmg*=1-r.d.armor;
  if(r.type==='elite'||r.type==='boss')dmg*=B.mods.eliteMul;
+ if(r.hp>=r.maxHp*.999)dmg*=(B.mods.fullHpMul||1); // 弱点洞悉：满血+15%/层
  if(B.focus===r&&B.focusT>0)dmg*=1.25; // 集火标记受伤+25%
  damage(r,dmg,crit?'#ffd23e':'#ffffff',false,crit);applyKnock(r,crit?95:42);
- // —— 技能与猫固有效果（看得见） ——
+ // —— 技能与猫固有效果（看得见）；副弹不触发状态 ——
  const burnLv=B.mods.burn+(shot.burn||0);
- if(burnLv>0){r.burnT=2.6;r.burnDps=Math.max(r.burnDps,b.dmg*.16*burnLv);
+ if(!b.sub&&burnLv>0){r.burnT=3;r.burnStacks=Math.min(3,(r.burnStacks||0)+1);
+  r.burnDps=Math.max(r.burnDps,b.dmg*decay*(.34*Math.min(3,r.burnStacks)*(B.mods.burn?.6+.2*B.mods.burn:0)+.16*(shot.burn||0))); // 叠层封顶：层数与天赋层不双重乘算
   for(let i=0;i<6;i++)B.parts.push({x:r.x+rnd(-24,24),y:r.y-r.d.scale*.45,vx:rnd(-30,30),vy:rnd(-170,-80),
    life:rnd(.3,.55),color:'#ff8a2a',r:rnd(4,8),grav:-260,flame:1})}
- if(B.mods.poison>0){r.poisonT=3.2;r.poisonDps=Math.max(r.poisonDps,b.dmg*.13*B.mods.poison)}
+ if(!b.sub&&B.mods.poison>0){r.poisonT=3.2;r.poisonStacks=Math.min(3,(r.poisonStacks||0)+1);
+  r.poisonDps=Math.max(r.poisonDps,b.dmg*decay*.30*Math.min(3,r.poisonStacks)*(.6+.2*B.mods.poison))} // 叠层封顶同灼烧
  const slowLv=B.mods.ice+(shot.slow?1:0);
- if(slowLv>0){r.slow=clamp((.16*slowLv+(shot.slow||0))*(B.endless&&B.endless.affix.id==='winter'?.7:1),0,.68);r.slowT=1.8;
-  if(B.mods.ice>=3&&Math.random()<.12){r.frozen=Math.max(r.frozen,1);iceBurst(r)}}
+ if(!b.sub&&slowLv>0){r.slow=clamp((.22*B.mods.ice+(shot.slow||0))*(B.endless&&B.endless.affix.id==='winter'?.7:1),0,.65);r.slowT=1.8;
+  if(B.mods.ice>0&&Math.random()<.06*B.mods.ice){r.frozen=Math.max(r.frozen,.8);iceBurst(r)}}
  if(shot.knock)applyKnock(r,shot.knock*3.2);
- if(shot.heal&&B.def<B.defMax){let h=B.defMax*.0016*shot.heal*10*(1+(b.cat.healBonus||0)*.04);
+ if(proc&&shot.heal&&B.def<B.defMax){let h=B.defMax*.0016*shot.heal*10*(1+(b.cat.healBonus||0)*.04);
   if(B.endless){h=Math.min(h,Math.max(0,B.defMax*.15-B.endless.healedWave));B.endless.healedWave+=h}
   B.def=clamp(B.def+h,0,B.defMax);
   B.parts.push({x:b.cat.x+rnd(-40,40),y:b.cat.y-70,vx:rnd(-16,16),vy:rnd(-90,-50),life:.7,color:'#7dff8a',r:5,grav:-60})}
- // 溅射（技能爆裂弹头 + 大橘/花花/船长固有）
- const splashR=Math.max(B.mods.splash,shot.splash||0);
- if(splashR>52||shot.splash)explosion(r.x,r.y-18,(b.cat.skin&&b.cat.skin.fx.ult)||shot.color,Math.min(1.5,splashR/95));
- for(const o of B.rats){if(o.hp<=0)continue;const dx=o.x-r.x,dy=o.y-r.y;
-  if(dx*dx+dy*dy>=splashR*splashR)continue;
-  if(splashR>52||shot.splash)applyKnock(o,150); // 爆炸推怪
-  if(o!==r){damage(o,dmg*.38,null,true);
-   if(burnLv>0){o.burnT=Math.max(o.burnT,1.6);o.burnDps=Math.max(o.burnDps,b.dmg*.1*burnLv)}}}
- // 电链：闪电连线跳跃
- if(B.mods.chain>0){let from=r;const seen=new Set([r]); // 防回跳+线性最近，禁止每跳全场sort
-  for(let i=0;i<B.mods.chain;i++){
+ // 溅射：默认0；天赋半径70/95/120伤害32/38/44%（实机模拟校准，批准表40/48/56%溅射独大），固有溅射保留35%（内圈45/外圈22距离衰减）
+ const splashLv=Math.min(3,B.mods.splashLv||0);
+ const talentR=[0,70,95,120][splashLv],talentPct=[0,.32,.38,.44][splashLv];
+ const splashR=proc?Math.max(talentR,shot.splash||0):0;
+ if(splashR>0){
+  if(splashR>52)explosion(r.x,r.y-18,(b.cat.skin&&b.cat.skin.fx.ult)||shot.color,Math.min(1.5,splashR/95));
+  for(const o of B.rats){if(o.hp<=0||o===r)continue;const dx=o.x-r.x,dy=o.y-r.y,dd=dx*dx+dy*dy;
+   if(dd>=splashR*splashR)continue;
+   if(splashR>52)applyKnock(o,150); // 爆炸推怪
+   const pct=splashLv?talentPct*(Math.sqrt(dd)<splashR*.5?1:.55):(Math.sqrt(dd)<splashR*.5?.45:.22); // 溅射距离衰减：外圈55%
+   damage(o,dmg*pct,null,true);
+   if(burnLv>0){o.burnT=Math.max(o.burnT,1.6);o.burnStacks=Math.min(3,(o.burnStacks||0)+1);
+    o.burnDps=Math.max(o.burnDps,b.dmg*.17*B.mods.burn)}}}
+ // 电链：衰减50/32/20、防回跳、按主弹伤害不吃暴击；只有主弹首命中触发
+ if(proc&&B.mods.chain>0){let from=r;const seen=new Set([r]);
+  for(let i=0;i<Math.min(3,B.mods.chain);i++){
    let nx=null,nd=200*200;
    for(const o of B.rats){if(o.hp<=0||seen.has(o))continue;
     const dd=(o.x-from.x)*(o.x-from.x)+(o.y-from.y)*(o.y-from.y);if(dd<nd){nd=dd;nx=o}}
    if(!nx)break;seen.add(nx);
    zapFx(from.x,from.y-from.d.scale*.45,nx.x,nx.y-nx.d.scale*.45);
-   damage(nx,dmg*.55,'#7ee7ff',true);burst(nx.x,nx.y-20,'#7ee7ff',6);from=nx}}
+   damage(nx,b.dmg*CHAIN_DECAY[i]*((nx.type==='elite'||nx.type==='boss')?B.mods.eliteMul:1),'#7ee7ff',true);
+   burst(nx.x,nx.y-20,'#7ee7ff',6);from=nx}}
  burst(r.x,r.y-16,crit?'#ffd23e':shot.color,crit?10:5);
  if(shot.premium){B.skinFxCount++;skinBoomFx(r.x,r.y-18,shot,crit);if(crit)B.hitStop=Math.max(B.hitStop,.045)}
  B.rings.push({x:r.x,y:r.y-18,r:8,life:.28,color:crit?'255,210,62':'255,160,60'});
@@ -447,10 +465,14 @@ function explosion(x,y,color,scale){ // P0爆炸光团:中心高亮+火焰环+�
 function damage(r,dmg,color,silent,crit){
  if(r.hp<=0)return;
  if(r.type==='boss'&&r.bossMech==='armor'&&r.hp>r.maxHp*.5)dmg*=0.7; // 护甲阶段减伤30%
+ if(r.poisonT>0&&B.mods.poison>0)dmg*=1+.10*B.mods.poison; // 中毒易伤+10%/层
  r.hp-=dmg;r.flash=.09;
  if(!silent){const now=B.t; // 数字分层:普通白小26/暴击红大40,同怪0.15s合并小数字,同屏上限40保暴击
   if(crit||now-(r.lastTextT||-9)>=.15){if(B.texts.length<40||crit){addText(r.x+rnd(-24,24),r.y-58,Math.round(dmg)+(crit?'!':''),crit?'#ff4030':(color||'#fff'),crit?40:26);r.lastTextT=now}}}
- if(r.hp<=0&&!r.escaped){B.kills++;if(r.type==='boss')B.bossKillT=B.t;SFX.die();burst(r.x,r.y-10,'#ffe9a8',12);
+ if(r.hp<=0&&!r.escaped){B.kills++;
+  if(r.burnT>0&&B.mods.burn>0){let spread=0;for(const o of B.rats){if(o===r||o.hp<=0||spread>=2)continue;
+   const dx=o.x-r.x,dy=o.y-r.y;if(dx*dx+dy*dy<90*90){o.burnT=Math.max(o.burnT,2);o.burnStacks=Math.min(3,(o.burnStacks||0)+1);
+    o.burnDps=Math.max(o.burnDps,r.burnDps*.5);spread++}}} // 灼烧传染：死亡向90范围2只传染50%强度if(r.type==='boss')B.bossKillT=B.t;SFX.die();burst(r.x,r.y-10,'#ffe9a8',12);
   if(lastHitSkin&&isPremiumSkin(lastHitSkin)){B.skinFxCount++;for(let i=0;i<16;i++)B.parts.push({x:r.x+rnd(-34,34),y:r.y-r.d.scale*.45+rnd(-30,30),vx:rnd(-130,130),vy:rnd(-190,-30),life:rnd(.45,.9),color:i%3?lastHitSkin.fx.shot:lastHitSkin.fx.core,r:rnd(3,8),grav:lastHitSkin.fx.kill==='launched'?520:-70,shape:lastHitSkin.fx.proj})}
   B.corpses.push({x:r.x,y:r.y,type:r.type,scale:r.d.scale,life:.45,rot:rnd(.9,1.4)*(Math.random()<.5?-1:1)}); // 死亡倒地淡出
   if(r.type==='elite'||r.type==='boss')explosion(r.x,r.y-r.d.scale*.45,r.type==='boss'?'#ff5040':'#ffb02a',r.type==='boss'?1.7:1.25);
@@ -460,7 +482,7 @@ function damage(r,dmg,color,silent,crit){
   gainExp(r.d.exp);B.cats.forEach(c=>c.ult=clamp(c.ult+0.35*B.mods.ultRate*(c.ultRateMul||1),0,100))}
 }
 function gainExp(n){B.exp+=n*B.mods.expMul;
- if(B.exp>=B.expNeed&&!B.over){B.exp-=B.expNeed;B.lv++;B.expNeed=Math.round(B.expNeed*1.22+2);SFX.level();
+ if(B.exp>=B.expNeed&&!B.over){B.exp-=B.expNeed;B.lv++;B.expNeed=Math.round(B.expNeed*1.15+2);SFX.level();
   if(B.endless)queueEndlessChoice();else B.ui.showChoice(B)}}
 function queueEndlessChoice(){if(!B||B.over)return;B.endless.pendingChoices++;
  if(!B.paused){B.endless.pendingChoices--;B.ui.showChoice(B)}}
@@ -506,8 +528,9 @@ function castUlt(i){const cat=B.cats[i];if(!cat||cat.ult<100||B.paused||B.over)r
 }
 function applySkill(s){const before={...B.mods};B.stacks[s.id]=(B.stacks[s.id]||0)+1;
  if(s.apply)s.apply(B.mods,B);
- if(B.stacks[s.id]>=3){ // 同词条第3层起效果×0.7，鼓励混搭
-  for(const k in B.mods){if(typeof B.mods[k]==='number'&&typeof before[k]==='number')
+ if(B.stacks[s.id]>=3){ // 同词条第3层起乘算效果×0.7，鼓励混搭；离散计数（多重/穿透/溅射层/极寒）不缩放
+  for(const k in B.mods){if(['multi','pierce','splashLv','freezeT'].includes(k))continue;
+   if(typeof B.mods[k]==='number'&&typeof before[k]==='number')
    B.mods[k]=before[k]+(B.mods[k]-before[k])*.7}}}
 function endBattle(win){if(B.over)return;
  if(B.endless)return endEndless(win);

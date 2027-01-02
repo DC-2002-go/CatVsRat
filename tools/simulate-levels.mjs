@@ -26,7 +26,7 @@ function expectedPlayer(n){
  const equipAtk=(6*24*mul*F*0.45+6*affixAtk)*fill;      // 每猫装备总攻击（6部位均值，阶数×品质）
  const basePower=(340*(1+(lv-1)*.055)*.5+46)*(1+(star-1)*.12);
  const power=cats*(basePower+equipAtk*1.15);
- const dps=cats*(340*(1+(lv-1)*.055)+equipAtk*.9)*0.6*1.3;   // 战斗基础DPS（未含三选一）
+ const dps=cats*(340*(1+(lv-1)*.055)+equipAtk*.9)*0.68*1.3;   // 战斗基础DPS（未含三选一）
  return{cats,lv,star,equipLv,power,dps};
 }
 function ratPool(lv){ // 怪血池：普通鼠权重均值（含章节权重倾斜）×波次涨幅均值1.1 + 精英/BOSS

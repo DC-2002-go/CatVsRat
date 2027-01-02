@@ -61,6 +61,10 @@ const CH1=[
  {name:'鼠王巢穴',rec:1750,total:380,dur:245,hp:3200,dmg:2.3,spd:1.18},
 ];
 const stageRecMul=s=>s===5?1.35:s===6?.90:s===10?1.4:1;
+// 难度分段鼠血倍率（2027-01-02数值+难度同批）：普通/精英分段，BOSS按精英段再×1.25
+const hpSegMul=n=>{const s=stageOf(n),elite=s===5||s===10;
+ const seg=n<=25?(elite?1.00:0.95):n<=50?(elite?0.82:0.72):n<=100?(elite?0.72:0.62):(elite?0.64:0.54);
+ return s===10?seg*1.25:seg};
 const stageHpMul=s=>s===5?1.15:s===6?.92:s===10?1.6:1;
 /* 预期养成模型（与 tools/simulate-levels.mjs 同口径，禁止两处各写一份数值）：
    阵容台阶 1-1~1-2 单角色、1-3~1-5 双角色、1-6 起三角色；等级/星级/装备期望见模拟工具。
@@ -95,7 +99,7 @@ function levelFormula(n){ // 11..150 关难度公式（锚点 1-10：rec1750/hp3
  const s=stageOf(n),k=n-10,sat=1-Math.exp(-k/25);
  return{
   rec:recOf(n),
-  hp:Math.round(3200*Math.exp(.5*sat+.0042*k)*stageHpMul(s)/1.6),
+  hp:Math.round(3200*Math.exp(.5*sat+.0042*k)*stageHpMul(s)/1.6*hpSegMul(n)),
   total:Math.round(380+90*(1-Math.exp(-k/45))+(s===10?25:s===5?15:0)),
   dur:Math.round(245+40*(1-Math.exp(-k/50))),
   dmg:Math.round(Math.min(3.6,(2.3+.75*sat+.0035*k)*(s===5?1.08:s===10?1.15:s===6?.95:1))*100)/100,
@@ -106,7 +110,7 @@ for(let n=1;n<=MAX_LEVEL;n++){
  const base=n<=10?CH1[n-1]:levelFormula(n);
  registerLevel({n,chapter:c,stage:s,hue:ch.hue,theme:ch.name,
   name:n<=10?base.name:ch.place+STAGE_SUFFIX[s-1],
-  rec:recOf(n),total:base.total,dur:base.dur,hp:base.hp,dmg:base.dmg,spd:base.spd,
+  rec:recOf(n),total:base.total,dur:base.dur,hp:n<=10?Math.round(base.hp*hpSegMul(n)):base.hp,dmg:base.dmg,spd:base.spd,
   x:NODE_POS[s-1][0],y:NODE_POS[s-1][1],
   ...(s===5?{gate:'elite',elite:ch.elite}:s===10?{gate:'BOSS',elite:ch.boss}:s===6?{valley:1}:{})});
 }

@@ -14,7 +14,7 @@ const ENDLESS_TIERS=[
 ];
 // 波次公式（锚点主线 1-10：普通鼠血3200/推荐1750/鼠攻2.30/鼠速1.18）
 // HP_MUL 为战斗校准系数：鼠血基数乘它后与猫 DPS/出怪节奏匹配（实玩校准，见 simulate-endless）
-const ENDLESS_HP_MUL=0.33; // 实玩校准：战力2933层级I到达15波/9分钟(0.30)，略抬至0.33
+const ENDLESS_HP_MUL=0.42; // 2027-01-02数值同批重校：副弹/穿透衰减后构筑约2.5x，固定流派模拟校准（见simulate-balance）
 const endlessHpBase=w=>3200*(1+0.16*(w-1)+0.010*(w-1)*(w-1))*Math.pow(1.06,Math.max(0,w-20));
 const endlessHp=w=>Math.round(endlessHpBase(w)*ENDLESS_HP_MUL);
 const endlessRec=w=>Math.round(1750*(1+0.14*(w-1)+0.008*(w-1)*(w-1))*Math.pow(1.05,Math.max(0,w-20)));
